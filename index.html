@@ -2740,6 +2740,18 @@ function autoCam(dt){
    else if(battleT-(S.camFT??-9)<2.5&&S.camFP)P=S.camFP}
   if(P&&P.length){const f=fit(P,3),d=Math.max(minD,Math.min(80,f.d)),c=ctr(f,d);autoMode=S.camM+'M';const t=controls.target,len=camDist()||40,k=1-Math.exp(-dt*1.2),kz=1-Math.exp(-dt*(d>len?1.6:.8));camGoal={x:c.x,z:c.z,d,t:battleT};t.x+=(c.x-t.x)*k;t.z+=(c.z-t.z)*k;const nl=len+(d-len)*kz;camera.position.set(t.x,t.y+nl*.8,t.z+nl*.6);return}
  }
+ // 기본 모드: 방어 진형은 늘 화면에 담고, 교전이 일어난 곳(여러 곳이면 전부)을 함께 담음
+ if(S.camM!=="fight"&&S.camM!=="cmd"){const dd=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=[];
+  const al=units.filter(u=>u.team===0&&u.alive&&!(u.wait>0));
+  if(!ATK){const sv=MAP.srv||[];sv.forEach(v=>P.push({x:v.x,y:MAP.baseH||0,z:v.z}));
+   for(const u of al){if(u.patrol||u.hunt)continue;const h=u.home||u.g.position;if(!sv.length||sv.some(v=>dd(v,h)<16))P.push(u.g.position)}}
+  else{const cm=al.find(u=>TYPES[u.type].cmd)||al[0];if(cm)for(const u of al)if(dd(u.g.position,cm.g.position)<14)P.push(u.g.position)}
+  if(!P.length)al.forEach(u=>P.push(u.g.position));
+  for(const u of units){if(!u.alive||u.wait>0||u.stealth||TYPES[u.type].fixed)continue;if(battleT-(u.lastAtk??-9)<2||battleT-(u.lastHitT??-9)<2){P.push(u.g.position);const h=u.lastHitBy;if(h&&h.alive&&!h.isBase&&!h.stealth&&battleT-(u.lastHitT??-9)<2.5)P.push(h.g.position)}}
+  {const aE=units.filter(u=>u.team===1&&!TYPES[u.type].fixed),rE=aE.filter(u=>u.alive&&!u.stealth);if(aE.length>=3&&rE.length&&rE.length<aE.length*.2)rE.forEach(u=>P.push(u.g.position))}
+  if(P.length){const f=fit(P,2.6),d=Math.max(26,Math.min(115,f.d)),c=ctr(f,d);autoMode='base';
+   if(!camGoal||camGoal.t>battleT)camGoal={x:c.x,z:c.z,d,t:battleT};const kg=1-Math.exp(-dt*1.5);camGoal.x+=(c.x-camGoal.x)*kg;camGoal.z+=(c.z-camGoal.z)*kg;camGoal.d+=(d-camGoal.d)*kg;camGoal.t=battleT;
+   const t=controls.target,len=camDist()||40,k=1-Math.exp(-dt*1.5),kz=1-Math.exp(-dt*(camGoal.d>len?1.3:.8));t.x+=(camGoal.x-t.x)*k;t.z+=(camGoal.z-t.z)*k;const nl=len+(camGoal.d-len)*kz;camera.position.set(t.x,t.y+nl*.8,t.z+nl*.6);return}}
  // 첫 화면(배치 화면 구도)에 적이 아직 안 보이면 그 구도를 그대로 유지
  // 남은 적이 20% 미만이면 남은 병력 전체 보기
  const allE=units.filter(u=>u.team===1&&!TYPES[u.type].fixed),remE=allE.filter(u=>u.alive),rest=allE.length>=3&&remE.length>0&&remE.length<allE.length*.2;
@@ -3143,7 +3155,7 @@ loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
-<script>(()=>{const V="535fee8169";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="e4e242f205";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){shown=1;const b=document.createElement("div");b.textContent="🔄 새 버전이 나왔어요 · 눌러서 업데이트";
 b.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:99999;background:#4c8dff;color:#fff;font:700 15px sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer";
 b.onclick=()=>{try{if(typeof save==="function")save()}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
