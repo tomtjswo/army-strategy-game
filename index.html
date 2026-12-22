@@ -426,13 +426,15 @@ const TYPES={
  boss4:{name:'증원 지휘관',cost:0,hp:520,dmg:14,range:11,cd:1.1,spd:1.7,unlock:999,shot:'bullet',acc:.85,snd:'rifle',run:1,armor:.15,scale:1.9,boss:1,model:'sword',desc:'무전으로 증원 병력을 계속 불러냄. 먼저 잡아야 함'},
  dmr:{name:'지정사수',cost:40,hp:70,dmg:22,range:13,cd:1.6,spd:2.5,unlock:8,shot:'bullet',acc:.93,snd:'rifle',desc:'저격수보다 짧지만 빠르게 쏘는 정밀 소총. 최대 3명'},
  spec:{name:'특수부대원',cost:70,hp:160,dmg:9,range:6.5,cd:.3,spd:4.0,unlock:14,shot:'bullet',acc:.82,snd:'smg',run:1,armor:.2,desc:'방탄복을 입은 정예 돌격병. 빠르고 달리면서 연사. 최대 2명'},
- apc:{name:'장갑차',cost:150,hp:700,dmg:8,range:10,cd:.22,spd:2.7,unlock:20,shot:'bullet',acc:.7,snd:'mg',run:1,armor:.45,veh:1,scale:1.55,desc:'기관포를 단 장갑차. 단단하고 달리면서 쏨. 최대 1대'},
+ apc:{name:'장갑차',cost:260,hp:1150,dmg:20,range:10,cd:.55,spd:2.7,unlock:20,shot:'bullet',acc:.75,snd:'mg',run:1,armor:.5,veh:1,scale:2.1,desc:'대구경 기관포를 단 장갑차. 아주 단단하고 한 발이 셈. 연사는 느림. 최대 2대'},
  tank:{name:'전차',cost:240,hp:1100,dmg:90,range:12,cd:4.2,spd:1.7,unlock:26,shot:'bomb',splash:3.2,minR:2.5,los:1,armor:.6,veh:1,scale:1.85,desc:'주포로 먼 곳을 범위 폭발. 엄청 단단하지만 느림. 로켓에 약함. 최대 1대'},
- heli:{name:'공격 헬기',cost:260,hp:520,dmg:10,range:10,cd:.18,spd:4.2,unlock:34,shot:'bullet',acc:.75,snd:'mg',run:1,fly:1,veh:1,armor:.2,scale:1.6,desc:'하늘을 날아 건물·지형을 무시하고 사격. 근접병은 공격 못 함. 극후반 병종. 최대 1대'},
+ heli:{name:'공격 헬기',cost:380,hp:380,dmg:10,range:10,cd:.18,spd:4.2,unlock:34,shot:'bullet',acc:.75,snd:'mg',run:1,fly:1,veh:1,armor:.1,scale:2.2,desc:'하늘을 떠다니며 건물·지형을 무시하고 빠르게 사격. 근접병은 공격 못 함. 화력은 강하지만 기체가 약함. 극후반 병종. 최대 2대'},
  giant:{name:'화염방사병',cost:170,hp:480,dmg:14,range:2.6,cd:.35,spd:2.9,unlock:8,cleave:1.8,armor:.25,scale:1.25,flame:1,desc:'짧은 거리에 불을 뿜어 앞쪽 적을 한꺼번에 태움. 두꺼운 방호복'}
 };
 // 병사 수를 줄이고 한 명 한 명을 강하게: 가격·체력·공격력 2배 (아군·적 동일 → 난이도 유지)
 for(const k in TYPES){const T=TYPES[k];if(T.cmd){T.dmg*=2;T.hp=Math.round(T.hp*1.5)}else{T.cost*=2;T.hp*=2;T.dmg*=2}}
+// 상위 병종: 비싼 만큼 그 이상으로 강하게 (가격 최대 +50%, 능력치는 그보다 더 크게)
+for(const k in TYPES){const T=TYPES[k];if(T.cmd||T.boss||T.hidden||T.prop||T.cost<70)continue;const cm=1+Math.min(.5,(T.cost-70)/600),pm=Math.pow(cm,1.6);T.cost=Math.round(T.cost*cm/5)*5;T.hp=Math.round(T.hp*(T.fly?cm:pm));T.dmg=+(T.dmg*pm).toFixed(1)}
 for(const k in TYPES){const T=TYPES[k];if(T.shot&&T.shot!=='mine'&&T.cd>=2.5&&!T.boss)T.slow=1;if(T.boss)T.hp=Math.round(T.hp*.28)}
 const KEYS=Object.keys(TYPES).filter(k=>!TYPES[k].hidden&&!TYPES[k].cmd&&!TYPES[k].boss&&!TYPES[k].enemy&&!TYPES[k].prop),EKEYS=Object.keys(TYPES).filter(k=>TYPES[k].enemy);
 // ---- 상성
@@ -484,7 +486,7 @@ const themeOf=t=>THEMES[themeIdx(t)];
 function mapNameOf(t){const th=themeOf(t);let c=0;for(let q=0;q<t;q++)if(themeIdx(q)===themeIdx(t))c++;return th.names[c%th.names.length]+(c>=th.names.length?' '+(Math.floor(c/th.names.length)+1):'')}
 const tierOf=r=>Math.floor((r-1)/5);
 const cap=r=>Math.max(3,Math.min(30,6+r*2)+cardFx().cap);
-const LIM2={bow:1,fist:8,stone:8,sword:8,dmr:3,spec:2,apc:1,tank:1,heli:1};
+const LIM2={bow:1,fist:8,stone:8,sword:8,dmr:3,spec:2,apc:2,tank:1,heli:2};
 const limOf=k=>{if(LIM2[k])return LIM2[k];if(TYPES[k].lim)return TYPES[k].lim;const c=TYPES[k].cost;return c>=300?2:c>=170?3:c>=100?4:6};
 const cntOf=k=>units.filter(u=>u.team===0&&u.type===k).length;
 const enemyBudget=r=>Math.round((70+(r-1)*66+.4*r*r)*1.08*(1.2+.8*Math.max(0,1-(r-1)/12))*(1+curseFx().ecnt/100));
@@ -582,8 +584,9 @@ const colS=c=>typeof c==='number'?'#'+new THREE.Color(c).getHexString():c;
 function drawVehicle(c,u,H,L,fx,fz,type){const tc=L.team?'#a8473a':'#3f6fb8',dk=L.team?'#5e2420':'#22406f',ink='rgba(20,18,16,.9)',lw=Math.max(1,H*.03),a=Math.atan2(fz*.6,fx);
  const tg=u.target&&u.target.alive&&u.target.g?u.target.g.position:null,p=u.g.position,ta=tg?Math.atan2(rZ(tg.x-p.x,tg.z-p.z)*.6,rX(tg.x-p.x,tg.z-p.z)):a;
  const ol=()=>{c.lineWidth=lw;c.strokeStyle=ink;c.stroke()};
- if(type==='heli'){const y=-H*.85,t=performance.now()/1000;
-  c.save();c.translate(0,y);c.rotate(a);
+ if(type==='heli'){const t=performance.now()/1000,ph=(u.id||u.walk||0)*1.7,y=-H*(1.25+Math.sin(t*1.8+ph)*.07),dx=Math.sin(t*.9+ph)*H*.05;
+  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(0,0,H*.36,H*.12,0,0,7);c.fill();c.translate(dx,0);
+  c.save();c.translate(0,y);c.rotate(a+Math.sin(t*1.3+ph)*.06);
   c.fillStyle=dk;rr(c,-H*.62,-H*.05,H*.45,H*.1,H*.04);c.fill();ol();c.fillStyle=tc;rr(c,-H*.7,-H*.14,H*.08,H*.28,H*.03);c.fill();ol();
   c.fillStyle=tc;c.beginPath();c.ellipse(0,0,H*.34,H*.19,0,0,7);c.fill();ol();c.fillStyle='rgba(170,220,255,.85)';c.beginPath();c.ellipse(H*.16,0,H*.12,H*.11,0,0,7);c.fill();ol();
   c.fillStyle='#2b2b2e';rr(c,H*.18,H*.12,H*.22,H*.05,H*.02);c.fill();rr(c,H*.18,-H*.17,H*.22,H*.05,H*.02);c.fill();c.restore();
@@ -1801,7 +1804,7 @@ function genEnemy(r){
  const R=rngF(r*7919+13),tier=tierOf(r),k=(r-1)%5;
  let b=enemyBudget(r)*(isBossR(r)?.75:1);const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].fixed&&!TYPES[q].special),list=[];
  while(list.length<90){const c=pool.filter(q=>TYPES[q].cost<=b);if(!c.length)break;
-  c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?.6:1)*c.length));
+  c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?Math.max(.3,.6-(r-5)*.008):1)*c.length));
   list.push(c[i]);b-=TYPES[c[i]].cost}
  if(!list.includes('bomb'))list.push('bomb');
  // 대가 카드: 추가 적
@@ -1845,13 +1848,13 @@ function genEnemy(r){
 const bossMul=r=>(1+.08*tierOf(r))*(.8+r*.03);
 // 적 저격수는 최대 3명 (넘치면 소총병으로)
 function capSnipers(list,have=0){let nb=have;for(let i=0;i<list.length;i++)if(list[i]==='bow'&&++nb>3)list[i]='sword';
- const VC={apc:2,tank:2,heli:S.round>=45?2:1,spec:4,dmr:4},al=units.filter(u=>u.team===1&&u.alive),cn={};for(const k in VC)cn[k]=al.filter(u=>u.type===k).length;
+ const VC={apc:2,tank:2,heli:2,spec:4,dmr:4},al=units.filter(u=>u.team===1&&u.alive),cn={};for(const k in VC)cn[k]=al.filter(u=>u.type===k).length;
  for(let i=0;i<list.length;i++){const k=list[i];if(VC[k]!=null&&++cn[k]>VC[k])list[i]=k==='dmr'?'sword':k==='spec'?'spear':'gun'}return list}
 function genDefenders(r){
  const R=rngF(r*7919+29),tier=tierOf(r);
  let b=Math.round(enemyBudget(r)*.72*(isBossR(r)?.75:1));const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].kami&&q!=='turret'&&q!=='flag'),list=[];
  while(list.length<90){const c=pool.filter(q=>TYPES[q].cost<=b);if(!c.length)break;
-  c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?.6:1)*c.length));list.push(c[i]);b-=TYPES[c[i]].cost}
+  c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?Math.max(.3,.6-(r-5)*.008):1)*c.length));list.push(c[i]);b-=TYPES[c[i]].cost}
  if(!list.includes('bomb'))list.push('bomb');capSnipers(list);
  list.unshift('turret');
  list.forEach(t=>{const T=TYPES[t],r0=t==='turret'?3:T.shot?3.5:6,r1=T.shot?10:ZONE-.5;let x=0,z=0,ok=false;
@@ -2851,15 +2854,15 @@ function autoPlace(){if(S.phase!=='prep')return;
  if(!ATK&&MAP.srv)MAP.srv.forEach(sv=>{const near=lanes.filter(l=>Math.hypot(l.mel.x-sv.x,l.mel.z-sv.z)<9).length;const[lx,lz]=WL(sv.x,sv.z),m=LW(lx+4,lz),rg=LW(lx+1,lz+(lz>0?3.2:-3.2)),pp=LW(0,1);lanes.push({w:near?.6:1.4,mel:{x:m[0],z:m[1]},rng:{x:rg[0],z:rg[1]},px:pp[0],pz:pp[1]})});
  if(!lanes.length)lanes=[{w:1,mel:{x:0,z:6},rng:{x:0,z:3}}];
  lanes.forEach(l=>l.n=0);
- const power=k=>{const T=TYPES[k];return (rec[k]+1.2)*Math.sqrt(T.cost)};
+ const power=k=>{const T=TYPES[k],sup=T.heal||T.shot==='mine'||T.fixed||k==='shield';return (rec[k]+1.2)*Math.pow(T.cost,.75)*(sup?.45:1)};
  const role=k=>TYPES[k].heal?'h':TYPES[k].shot&&k!=='trap'?'r':'m';
- let placed=0,nm=0,nr=0,nh=0,guard=0;const tgtN=Math.max(4,Math.min(cap(S.round)-soldiers().length,Math.round(S.gold/85)));
+ let placed=0,nm=0,nr=0,nh=0,guard=0;const tgtN=Math.max(4,Math.min(cap(S.round)-soldiers().length,Math.round(S.gold/140)));
  while(guard++<200){const left=cap(S.round)-soldiers().length;if(left<=0||!lanes.length)break;
   const want=nh<1&&placed>=5&&pool.includes('medic')?'h':(nr<(nm+nr)*.4?'r':'m');
   let c=pool.filter(k=>role(k)===want&&TYPES[k].cost<=S.gold&&cntOf(k)<limOf(k));
   if(!c.length)c=pool.filter(k=>TYPES[k].cost<=S.gold&&cntOf(k)<limOf(k));if(!c.length)break;
   const minC=Math.min(...pool.map(k=>TYPES[k].cost)),need=Math.min(left,3);const c2=c.filter(k=>S.gold-TYPES[k].cost>=minC*Math.max(0,need-1)*.5);if(c2.length)c=c2;
-  {const bud=S.gold/Math.max(1,tgtN-placed)*1.45,c3=c.filter(k=>TYPES[k].cost<=bud);if(c3.length)c=c3}
+  {const bud=S.gold/Math.max(1,tgtN-placed)*2.3,c3=c.filter(k=>TYPES[k].cost<=bud);if(c3.length)c=c3}
   c.sort((a,b)=>power(b)-power(a));const k=c[Math.random()<.75?0:Math.min(1,c.length-1)];
   const L=lanes.slice().sort((a,b)=>a.n/a.w-b.n/b.w)[0],R=role(k);const a0=R==='m'?L.mel:L.rng,off=[0,3.2,-3.2,6.4,-6.4,1.6,-1.6,4.8,-4.8][L.n%9]*(L.px!=null?(ATK?1:1.45):0),dp=((L.n/3|0)%3-1)*(ATK?2.2:3.2),ja=Math.random()*7,jr=L.px!=null?0:1.5+Math.random()*2.5,an={x:a0.x+(L.px||0)*off+(L.pz||0)*dp+Math.cos(ja)*jr,z:a0.z+(L.pz||0)*off-(L.px||0)*dp+Math.sin(ja)*jr};
   const SP=ATK?1:1.35,p=spotNear(k,an.x,an.z,(R==='m'?2.8:2.4)*SP,2.6*SP)||spotNear(k,an.x,an.z,5*SP,2.2*SP)||spotNear(k,an.x,an.z,6*SP,1.7*SP)||spotNear(k,a0.x,a0.z,7,1.3*SP)||spotNear(k,a0.x,a0.z,7,1.3)||spotNear(k,a0.x,a0.z,5);if(!p){lanes.splice(lanes.indexOf(L),1);continue}
@@ -3068,7 +3071,7 @@ function promoUI(k){if(!PROMO[k])return'';const p=promoOf(k);
 function enemyPreview(r){const atk=isAtk(r),R=rngF(r*7919+(atk?29:13));
  let b=atk?Math.round(enemyBudget(r)*.9*(isBossR(r)?.75:1)):enemyBudget(r)*(isBossR(r)?.75:1);
  const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&(atk?!TYPES[q].kami:!TYPES[q].fixed)),list=[];
- while(list.length<90){const c=pool.filter(q=>TYPES[q].cost<=b);if(!c.length)break;c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?.6:1)*c.length));list.push(c[i]);b-=TYPES[c[i]].cost}
+ while(list.length<90){const c=pool.filter(q=>TYPES[q].cost<=b);if(!c.length)break;c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?Math.max(.3,.6-(r-5)*.008):1)*c.length));list.push(c[i]);b-=TYPES[c[i]].cost}
  if(!list.includes('bomb'))list.push('bomb');if(isBossR(r))list.push(bossOf(r));return list}
 function infoTab(){const r=S.round,F=relicFx(),atk=isAtk(r),L=enemyPreview(r),cnt={};L.forEach(k=>cnt[k]=(cnt[k]||0)+1);
  const C=TYPES.cmd,cst=statsFor('cmd',0),chp=Math.round(C.hp*cst.hpm),cdm=Math.round(C.dmg*cst.mul);
@@ -3312,7 +3315,7 @@ function loop(){
   ic.position.set(p.x,p.y+2.45*sc+k*.5+(u.bar.visible?.25:0),p.z);ic.scale.set(k,k,1)});
  else units.forEach(u=>{if(u.icon)u.icon.visible=false});
  units.forEach(u=>{const b=u.bar;b.visible=S.phase==='battle'&&u.alive&&!u.stealth&&(u.hp<u.max||follow===u||TYPES[u.type].cmd||TYPES[u.type].boss)&&!(follow===u&&fpv);if(!b.visible)return;const s=TYPES[u.type].scale||1,r=Math.max(.001,u.hp/u.max);
-  b.position.set(u.g.position.x,u.g.position.y+2.2*s,u.g.position.z);b.quaternion.copy(camera.quaternion);b.fg.scale.x=r;b.trail+=(r-b.trail)*Math.min(1,raw*2.5);b.tr.scale.x=Math.max(r,b.trail);b.scale.setScalar(.85*s)});
+  b.position.set(u.g.position.x,u.g.position.y+2.2*s+(u.fly?1.4*s:0),u.g.position.z);b.quaternion.copy(camera.quaternion);b.fg.scale.x=r;b.trail+=(r-b.trail)*Math.min(1,raw*2.5);b.tr.scale.x=Math.max(r,b.trail);b.scale.setScalar(.85*s)});
  {const now=performance.now()/1000;units.forEach(u=>{if(!u.alive||!u.head||!u.head.rotation)return;const calm=u.face==='normal'||u.face==='happy';u.head.rotation.y+=((calm?Math.sin(now*.9+u.blinkO*3)*.45:0)-u.head.rotation.y)*.08})}
  {const now=performance.now();units.forEach(u=>updFace(u,now))}
  {const r=Math.max(.001,base.hp/base.max);baseBar.quaternion.copy(camera.quaternion);baseBar.fg.scale.x=r;baseBar.trail+=(r-baseBar.trail)*Math.min(1,raw*2.5);baseBar.tr.scale.x=Math.max(r,baseBar.trail);baseBar.visible=false}
@@ -3326,7 +3329,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="babf6e3e23",L="2026.12.22 20:37",M="새 병종(지정사수·특수부대·장갑차·전차·공격 헬기)·해금 확률·유물 등급 조정";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="69da769c3b",L="2026.12.22 20:55",M="헬기·장갑차 강화·상위 병종 가성비·자동 배치 상위 병종 우선";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3336,7 +3339,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="babf6e3e23";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="69da769c3b";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
