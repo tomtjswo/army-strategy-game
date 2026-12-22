@@ -1139,6 +1139,8 @@ function genMap(m){
 }
 // 수비전 논리 좌표(적은 +x에서 옴) <-> 실제 좌표 (수비전은 맵을 270도 돌려 적이 화면 위에서 내려옴)
 const LW=(x,z)=>MAP&&MAP.dturn?[z,-x]:[x,z],WL=(x,z)=>MAP&&MAP.dturn?[-z,x]:[x,z];
+// 수비전: 적이 오는 90도 방향 쪽을 조금 더 보여 주기 위한 점
+function enemyLean(){const a=S.eWA;if(a==null||ATK||(S.ch&&S.ch.kind==='endless'))return[];return[0,-.35,.35].map(k=>[Math.cos(a+k)*ZONE*1.35,Math.sin(a+k)*ZONE*1.35])}
 // 진입 지점: 4곳 중 서로 이웃한(90도) 2곳만 매 라운드 랜덤 (반대 방향 2곳은 안 나옴)
 // 공격 출발 구역: 가운데에서 봤을 때 90도 안쪽(부채꼴), 가운데에서 일정 거리 이상인 곳 어디든
 const angD=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
@@ -1828,7 +1830,7 @@ function setupRound(){
  if(!S.unlocked.includes(S.sel))S.sel='sword';
  ensureCmd();
  setZone(true);markers.visible=true;syncFormation();ui();
- let zp=ATK?eZone():[[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE]],zOpt=(()=>{const tp=e=>{const r=$(e)&&$(e).getBoundingClientRect();return r&&r.height?r.top:VH};const bt=e=>{const r=$(e)&&$(e).getBoundingClientRect();return r&&r.height?r.bottom:0};const pT0=Math.max(bt('topRow'),VW<700?bt('topR'):0)+8;const pB=Math.max(120,VH-(VW<700?Math.min(tp('shopRow'),tp('wallet')):tp('shop'))+6);return VW<700?{flat:1,pad:.3,pT:pT0,pB,pL:6,pR:6}:{flat:1,pad:.3,pT:Math.max(84,pT0),pB,pL:12,pR:12}})(),zf=fitView(zp.map(([x,z])=>new V3(x,MAP.baseH||0,z)),zOpt),d1=zf.d*(VW<700?(ATK?.66:.56):.8),_cap=(S.capD=(ATK?fitView([[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE]].map(([x,z])=>new V3(x,0,z)),zOpt).d:zf.d)*(VW<700?.66:.8)),t1=(()=>{const sh=0;  const sc=Math.min(VW,VH)*1.6/d1,P=zp.map(([x,z])=>[rX(x,z),rZ(x,z)*KY-(MAP.baseH||0)*HU]);const x0=Math.min(...P.map(q=>q[0])),x1=Math.max(...P.map(q=>q[0])),y0=Math.min(...P.map(q=>q[1]));
+ let zp=ATK?eZone():[[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE],...enemyLean()],zOpt=(()=>{const tp=e=>{const r=$(e)&&$(e).getBoundingClientRect();return r&&r.height?r.top:VH};const bt=e=>{const r=$(e)&&$(e).getBoundingClientRect();return r&&r.height?r.bottom:0};const pT0=Math.max(bt('topRow'),VW<700?bt('topR'):0)+8;const pB=Math.max(120,VH-(VW<700?Math.min(tp('shopRow'),tp('wallet')):tp('shop'))+6);return VW<700?{flat:1,pad:.3,pT:pT0,pB,pL:6,pR:6}:{flat:1,pad:.3,pT:Math.max(84,pT0),pB,pL:12,pR:12}})(),zf=fitView(zp.map(([x,z])=>new V3(x,MAP.baseH||0,z)),zOpt),d1=zf.d*(ATK?(VW<700?.66:.8):1),_cap=(S.capD=(ATK?fitView([[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE]].map(([x,z])=>new V3(x,0,z)),zOpt).d:zf.d)*(VW<700?.66:.8)),t1=(()=>{const sh=0;  const sc=Math.min(VW,VH)*1.6/d1,P=zp.map(([x,z])=>[rX(x,z),rZ(x,z)*KY-(MAP.baseH||0)*HU]);const x0=Math.min(...P.map(q=>q[0])),x1=Math.max(...P.map(q=>q[0])),y0=Math.min(...P.map(q=>q[1]));
   const cxp=(x0+x1)/2+sh,cyp=y0-(zOpt.pT-VH/2)/sc+(ATK?VH*(VW<700?.035:.07)/sc:0),zr=cyp/KY;return new V3(cxp*cR-zr*sR,0,cxp*sR+zr*cR)})(),E=units.filter(u=>u.team===1);S.pvTok=(S.pvTok||0)+1;
  // 공격전 배치 화면: 적 거점(가운데) + 우리 진입 지점 2곳이 모두 보이게
  if(ATK){const P=eZone().map(([x,z])=>new V3(x,MAP.baseH||0,z));wedgePts().forEach(([x,z])=>P.push(new V3(x,heightAt(x,z),z)));const wf=fitView(P,{...zOpt,pT:zOpt.pT+(VW<700?6:40),pL:zOpt.pL+(VW<700?22:0),pR:zOpt.pR+(VW<700?22:0),maxD:140});t1.set(wf.tx,wf.ty,wf.tz);d1=wf.d}
@@ -2820,7 +2822,7 @@ function autoCam(dt){
  // 기본 모드: 방어 진형은 늘 화면에 담고, 교전이 일어난 곳(여러 곳이면 전부)을 함께 담음
  if(S.camM!=="fight"&&S.camM!=="cmd"){const dd=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=[];
   const al=units.filter(u=>u.team===0&&u.alive&&!(u.wait>0));
-  if(!ATK){const sv=MAP.srv||[];sv.forEach(v=>P.push({x:v.x,y:MAP.baseH||0,z:v.z}));
+  if(!ATK){const sv=MAP.srv||[];sv.forEach(v=>P.push({x:v.x,y:MAP.baseH||0,z:v.z}));enemyLean().forEach(([x,z])=>P.push({x,y:MAP.baseH||0,z}));
    for(const u of al){if(u.patrol||u.hunt)continue;const h=u.home||u.g.position;if(!sv.length||sv.some(v=>dd(v,h)<16))P.push(u.g.position)}}
   else{const sv=MAP.srv||[];sv.forEach(v=>P.push({x:v.x,y:MAP.baseH||0,z:v.z}));for(const e of units)if(e.team===1&&e.alive&&!(e.wait>0)&&!e.stealth&&sv.some(v=>dd(v,e.g.position)<16))P.push(e.g.position)}
   if(!P.length)al.forEach(u=>P.push(u.g.position));
@@ -3231,7 +3233,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="c66569b6da",L="2026.12.22 19:05",M="공격 출발 구역: 가운데 기준 90도 부채꼴 어디든";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="167050e668",L="2026.12.22 19:08",M="배치 화면: 방어 구역 전체 + 적 쪽 조금 더";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3241,7 +3243,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="c66569b6da";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="167050e668";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
