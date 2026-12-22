@@ -479,7 +479,7 @@ const themeOf=t=>THEMES[themeIdx(t)];
 function mapNameOf(t){const th=themeOf(t);let c=0;for(let q=0;q<t;q++)if(themeIdx(q)===themeIdx(t))c++;return th.names[c%th.names.length]+(c>=th.names.length?' '+(Math.floor(c/th.names.length)+1):'')}
 const tierOf=r=>Math.floor((r-1)/5);
 const cap=r=>Math.max(3,Math.min(30,6+r*2)+cardFx().cap);
-const LIM2={bow:3,fist:8,stone:8,sword:8};
+const LIM2={bow:1,fist:8,stone:8,sword:8};
 const limOf=k=>{if(LIM2[k])return LIM2[k];if(TYPES[k].lim)return TYPES[k].lim;const c=TYPES[k].cost;return c>=300?2:c>=170?3:c>=100?4:6};
 const cntOf=k=>units.filter(u=>u.team===0&&u.type===k).length;
 const enemyBudget=r=>Math.round((70+(r-1)*66+.4*r*r)*1.08*(1.2+.8*Math.max(0,1-(r-1)/12))*(1+curseFx().ecnt/100));
@@ -1778,6 +1778,7 @@ function genEnemy(r){
  if(!list.includes('bomb'))list.push('bomb');
  // 대가 카드: 추가 적
  {const B=curseFx();for(let i=0;i<B.xmed;i++)list.push('medic');for(let i=0;i<B.xsh;i++)list.push('shield');for(let i=0;i<B.xsn;i++)list.push('bow')}
+ capSnipers(list);
  // 난이도가 오를수록 특수병 추가
  if(r>=6)for(let i=0;i<Math.min(3,1+Math.floor((r-6)/7));i++)list.push('mortar');
  if(r>=11)for(let i=0;i<Math.min(3,1+Math.floor((r-11)/8));i++)list.push('radio');
@@ -1814,12 +1815,14 @@ function genEnemy(r){
 
 // 측면 우회: 가장자리를 따라 크게 돌아서 서버실 옆쪽으로 들어옴
 const bossMul=r=>(1+.08*tierOf(r))*(.8+r*.03);
+// 적 저격수는 최대 3명 (넘치면 소총병으로)
+function capSnipers(list,have=0){let nb=have;for(let i=0;i<list.length;i++)if(list[i]==='bow'&&++nb>3)list[i]='sword';return list}
 function genDefenders(r){
  const R=rngF(r*7919+29),tier=tierOf(r);
  let b=Math.round(enemyBudget(r)*.72*(isBossR(r)?.75:1));const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].kami&&q!=='turret'&&q!=='flag'),list=[];
  while(list.length<90){const c=pool.filter(q=>TYPES[q].cost<=b);if(!c.length)break;
   c.sort((a,b2)=>TYPES[a].cost-TYPES[b2].cost);const i=Math.min(c.length-1,Math.floor(Math.pow(R(),r>4?.6:1)*c.length));list.push(c[i]);b-=TYPES[c[i]].cost}
- if(!list.includes('bomb'))list.push('bomb');
+ if(!list.includes('bomb'))list.push('bomb');capSnipers(list);
  list.unshift('turret');
  list.forEach(t=>{const T=TYPES[t],r0=t==='turret'?3:T.shot?3.5:6,r1=T.shot?10:ZONE-.5;let x=0,z=0,ok=false;
   for(let tries=0;tries<80&&!ok;tries++){const a=R()*Math.PI*2,d=r0+R()*(r1-r0);x=Math.cos(a)*d;z=Math.sin(a)*d;
@@ -1893,7 +1896,7 @@ function endRandSpot(){const EB=MAP.box?MAP.box.X1-2:28;for(let t=0;t<200;t++){c
 function endlessEnemies(){const T=battleT,lv=1+Math.floor(T/45),r=Math.min(40,1+Math.floor(T/40)),mul=endEMul(T);
  const alive=units.filter(u=>u.team===1&&u.alive).length,n=Math.min(2+Math.floor(T/60),40-alive);if(n<=0)return;
  const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].fixed&&q!=='trap'),main=MAP.spawns[0];
- const list=[];for(let i=0;i<n;i++)list.push(pool[Math.random()*pool.length|0]);if(r>=6&&Math.random()<.35)list.push('mortar');if(r>=11&&Math.random()<.25)list.push('radio');if(!list.includes('bomb')&&Math.random()<.6)list.push('bomb');
+ const list=[];for(let i=0;i<n;i++)list.push(pool[Math.random()*pool.length|0]);if(r>=6&&Math.random()<.35)list.push('mortar');if(r>=11&&Math.random()<.25)list.push('radio');if(!list.includes('bomb')&&Math.random()<.6)list.push('bomb');capSnipers(list,units.filter(u=>u.team===1&&u.alive&&u.type==='bow').length);
  if(T>=S.end.boss){list.push(BOSSES[Math.floor(S.end.boss/180-1)%4]);S.end.boss+=180}
  const G=[endRandSpot()];if(list.length>=4)G.push(endRandSpot());if(list.length>=8&&Math.random()<.5)G.push(endRandSpot());
  list.forEach((t,i)=>{const g=G[i%G.length];let P=null;for(let k=0;k<12&&!P;k++){const x=g.x+(Math.random()-.5)*4,z=g.z+(Math.random()-.5)*4,c=cIdx(x,z);if(c>=0&&!MAP.blk[c]&&MAP.baseField[c]<1e8&&okPt(x,z,heightAt(x,z)))P={x,z}}P=P||g;
@@ -3286,7 +3289,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="b250c6662b",L="2026.12.22 19:56",M="공격전 배치 화면 조금 확대";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="6f7a8588ed",L="2026.12.22 20:03",M="저격수 최대: 아군 1명·적 3명";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3296,7 +3299,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="b250c6662b";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="6f7a8588ed";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
