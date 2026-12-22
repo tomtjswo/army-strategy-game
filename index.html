@@ -929,8 +929,8 @@ function drawScene(o){
  // 체력바·아이콘·말풍선
  const mob=VW<700,bw0=mob?30:36;
  for(const u of units){if(u._sx===undefined||!u.alive)continue;const sx=u._sx,sy=u._sy,top=sy-(u._h||SC);let y=top-6;
-  if(u.bar.visible){const s=TYPES[u.type].scale||1,w=bw0*Math.min(1.6,s),h=6;c.fillStyle='rgba(12,14,18,.85)';rr(c,sx-w/2-2,y-h-2,w+4,h+4,4);c.fill();c.fillStyle='rgba(255,255,255,.8)';c.fillRect(sx-w/2,y-h,w*u.bar.tr.scale.x,h);c.fillStyle=u.team?'#ff5a4e':'#5aa0ff';c.fillRect(sx-w/2,y-h,w*u.bar.fg.scale.x,h);y-=h+6}
-  if(S.icons!==false&&u.icon&&u.icon.visible&&TYPES[u.type].cmd){const im=imgOf(u.icon),T=TYPES[u.type],z=(mob?18:22)*(T.cmd?1.2:T.boss?1.45:1);if(im)c.drawImage(im,sx-z/2,y-z,z,z);y-=z+2}
+  if(u.bar.visible){const s=TYPES[u.type].scale||1,w=Math.max(14,Math.min(48,SC*1.3))*Math.min(1.6,s),h=Math.max(2.5,Math.min(6,SC*.19)),pd=h<4?1:2;c.fillStyle='rgba(12,14,18,.85)';rr(c,sx-w/2-pd,y-h-pd,w+pd*2,h+pd*2,Math.min(4,h*.7));c.fill();c.fillStyle='rgba(255,255,255,.8)';c.fillRect(sx-w/2,y-h,w*u.bar.tr.scale.x,h);c.fillStyle=u.team?'#ff5a4e':'#5aa0ff';c.fillRect(sx-w/2,y-h,w*u.bar.fg.scale.x,h);y-=h+Math.max(3,h)}
+  if(S.icons!==false&&u.icon&&u.icon.visible&&TYPES[u.type].cmd){const im=imgOf(u.icon),T=TYPES[u.type],z=Math.max(12,Math.min(mob?22:26,SC*.85))*(T.cmd?1.2:T.boss?1.45:1);if(im)c.drawImage(im,sx-z/2,y-z,z,z);y-=z+2}
   u._top=y}
  drawPops(c);
  for(const b of bubbles){const u=b.u,im=imgOf(b.m);if(!im||u._sx===undefined)continue;const h=mob?24:30,w=h*b.a;c.globalAlpha=b.m.material.opacity;c.drawImage(im,u._sx-w/2,(u.alive?u._top:u._sy-SC)-h-b.y*SC*2,w,h);c.globalAlpha=1}
@@ -2752,7 +2752,8 @@ function autoCam(dt){
    for(const u of al){if(u.patrol||u.hunt)continue;const h=u.home||u.g.position;if(!sv.length||sv.some(v=>dd(v,h)<16))P.push(u.g.position)}}
   else{const sv=MAP.srv||[];sv.forEach(v=>P.push({x:v.x,y:MAP.baseH||0,z:v.z}));for(const e of units)if(e.team===1&&e.alive&&!(e.wait>0)&&!e.stealth&&sv.some(v=>dd(v,e.g.position)<16))P.push(e.g.position)}
   if(!P.length)al.forEach(u=>P.push(u.g.position));
-  for(const u of units){if(!u.alive||u.wait>0||u.stealth||TYPES[u.type].fixed)continue;if(battleT-(u.lastAtk??-9)<2||battleT-(u.lastHitT??-9)<2){P.push(u.g.position);const h=u.lastHitBy;if(h&&h.alive&&!h.isBase&&!h.stealth&&battleT-(u.lastHitT??-9)<2.5)P.push(h.g.position)}}
+  const many=units.filter(u=>u.alive&&!(u.wait>0)&&!TYPES[u.type].fixed).length>14,far=o=>many&&(TYPES[o.type].range||0)>=12;
+  for(const u of units){if(!u.alive||u.wait>0||u.stealth||TYPES[u.type].fixed)continue;if(battleT-(u.lastAtk??-9)<2||battleT-(u.lastHitT??-9)<2){if(far(u)&&battleT-(u.lastHitT??-9)>=2)continue;P.push(u.g.position);const h=u.lastHitBy;if(h&&h.alive&&!h.isBase&&!h.stealth&&battleT-(u.lastHitT??-9)<2.5&&!(far(h)||(many&&dd(h.g.position,u.g.position)>12)))P.push(h.g.position)}}
   {const aE=units.filter(u=>u.team===1&&!TYPES[u.type].fixed),rE=aE.filter(u=>u.alive&&!u.stealth);if(aE.length>=3&&rE.length&&rE.length<aE.length*.2)rE.forEach(u=>P.push(u.g.position))}
   if(P.length){const f=fit(P,2.6),d=Math.max(26,Math.min(125,f.d*(ATK?1.2:1))),c=ctr(f,d);autoMode='base';
    if(!camGoal||camGoal.t>battleT)camGoal={x:c.x,z:c.z,d,t:battleT};const kg=1-Math.exp(-dt*1.5);camGoal.x+=(c.x-camGoal.x)*kg;camGoal.z+=(c.z-camGoal.z)*kg;camGoal.d+=(d-camGoal.d)*kg;camGoal.t=battleT;
@@ -3162,7 +3163,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}</style>
-<script>(()=>{const V="dfb3344620",L="2026.12.22 17:12",M="버전 정보·업데이트 버튼 추가";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="f42b822052",L="2026.12.22 17:15",M="체력바 크기 자동 조절·카메라 개선";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><div id="verS"></div>';
@@ -3171,7 +3172,7 @@ p.addEventListener('click',e=>e.stopPropagation());
 document.getElementById('verC').onclick=async()=>{const s=document.getElementById('verS'),d=document.getElementById('verD');s.textContent='확인 중…';try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v===V){s.textContent='✅ 최신 버전이에요';d.disabled=true}else{nv=j;s.textContent='🆕 새 버전 '+(j.label||'')+(j.msg?' · '+j.msg:'');d.disabled=false}}catch(e){s.textContent='⚠ 인터넷 연결을 확인해 주세요'}};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="dfb3344620";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="f42b822052";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){shown=1;const b=document.createElement("div");b.innerHTML="🔄 새 버전"+(j.label?" "+j.label:"")+(j.msg?": <b>"+String(j.msg).replace(/[<>&]/g,"")+"</b>":"이 나왔어요")+"<br><small style='font-weight:400;opacity:.85'>눌러서 업데이트</small>";b.style.textAlign="center";
 b.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:99999;background:#4c8dff;color:#fff;font:700 15px sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer";
 b.onclick=()=>{try{if(typeof save==="function")save()}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
