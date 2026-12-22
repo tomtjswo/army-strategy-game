@@ -2889,11 +2889,12 @@ function autoPlace(){if(S.phase!=='prep')return;
  lanes.forEach(l=>l.n=0);
  const power=k=>{const T=TYPES[k],sup=T.heal||T.shot==='mine'||T.fixed||k==='shield';return (rec[k]+1.2)*Math.pow(T.cost,.75)*(sup?.45:1)};
  const role=k=>TYPES[k].heal?'h':TYPES[k].shot&&k!=='trap'?'r':'m';
- let placed=0,nm=0,nr=0,nh=0,guard=0;const tgtN=Math.max(4,Math.min(cap(S.round)-soldiers().length,Math.round(S.gold/140)));
+ let placed=0,nm=0,nr=0,nh=0,guard=0;const g0=S.gold+soldiers().reduce((a,u)=>a+TYPES[u.type].cost,0);const tgtN=Math.max(4,Math.min(cap(S.round)-soldiers().length,Math.round(S.gold/140)));
  while(guard++<200){const left=cap(S.round)-soldiers().length;if(left<=0||!lanes.length)break;
   const want=nh<1&&placed>=5&&pool.includes('medic')?'h':(nr<(nm+nr)*.4?'r':'m');
   let c=pool.filter(k=>role(k)===want&&TYPES[k].cost<=S.gold&&cntOf(k)<limOf(k));
   if(!c.length)c=pool.filter(k=>TYPES[k].cost<=S.gold&&cntOf(k)<limOf(k));if(!c.length)break;
+  {const hvS=soldiers().reduce((a,u)=>a+(TYPES[u.type].cost>=250?TYPES[u.type].cost:0),0);const hv=pool.filter(k=>{const T=TYPES[k];return T.cost>=250&&T.cost<=S.gold&&hvS+T.cost<=g0*.55&&cntOf(k)<limOf(k)&&T.shot!=='mine'&&!T.heal&&!T.fixed&&k!=='shield'}).sort((a,b)=>TYPES[b].cost-TYPES[a].cost);if(hv.length)c=[hv[0]]}// 비싼 공격 병종(헬기·전차 등) 먼저
   const minC=Math.min(...pool.map(k=>TYPES[k].cost)),need=Math.min(left,3);const c2=c.filter(k=>S.gold-TYPES[k].cost>=minC*Math.max(0,need-1)*.5);if(c2.length)c=c2;
   {const bud=S.gold/Math.max(1,tgtN-placed)*2.3,c3=c.filter(k=>TYPES[k].cost<=bud);if(c3.length)c=c3}
   c.sort((a,b)=>power(b)-power(a));const k=c[Math.random()<.75?0:Math.min(1,c.length-1)];
@@ -3362,7 +3363,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="14d2f1fe77",L="2026.12.22 21:05",M="미래 병종(안드로이드·레이저·외골격)·중장비 강화·헬기 안정·세뇌 기계 제외";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="992cf264bc",L="2026.12.22 21:08",M="자동 배치: 비싼 공격 병종 먼저";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3372,7 +3373,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="14d2f1fe77";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="992cf264bc";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
