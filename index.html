@@ -1140,11 +1140,16 @@ function genMap(m){
 // 수비전 논리 좌표(적은 +x에서 옴) <-> 실제 좌표 (수비전은 맵을 270도 돌려 적이 화면 위에서 내려옴)
 const LW=(x,z)=>MAP&&MAP.dturn?[z,-x]:[x,z],WL=(x,z)=>MAP&&MAP.dturn?[-z,x]:[x,z];
 // 진입 지점: 4곳 중 서로 이웃한(90도) 2곳만 매 라운드 랜덤 (반대 방향 2곳은 안 나옴)
+// 화면 기준 시계 방향: 9시+12시(왼쪽·위) 또는 3시+6시(오른쪽·아래) 두 곳씩 묶음
+function clockPair(pts,R){const sx=p=>rX(p.x,p.z),sy=p=>rZ(p.x,p.z)*KY,ix=k=>pts.indexOf(k);
+ const by=(f,s)=>pts.slice().sort((a,b)=>s*(f(a)-f(b)));
+ const left=by(sx,1)[0],top=by(sy,1)[0],right=by(sx,-1)[0],bot=by(sy,-1)[0];
+ let pr=R()<.5?[left,top]:[right,bot];if(pr[0]===pr[1]){const alt=pr[0]===left||pr[0]===right?by(sy,pr[0]===left?1:-1):by(sx,pr[0]===top?1:-1);pr[1]=alt.find(q=>q!==pr[0])}
+ return pr.map(ix)}
 function pickEntry(){if(!MAP.spawnsAll)MAP.spawnsAll=MAP.spawns;const A=MAP.spawnsAll;
  if(!MAP.atk||A.length<3){MAP.spawns=A;return}
- const R=rngF(S.round*131+17),ang=s=>Math.atan2(s.z,s.x),P=[];
- for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){let d=Math.abs(ang(A[i])-ang(A[j]));if(d>Math.PI)d=2*Math.PI-d;if(d<Math.PI*.75)P.push([i,j])}
- const pr=P.length?P[Math.floor(R()*P.length)]:[0,1];MAP.spawns=pr.map(i=>A[i]);mapFor=null}
+ const R=rngF(S.round*131+17);
+ const pr=clockPair(A,R);MAP.spawns=pr.map(i=>A[i]);mapFor=null}
 // 공격전: 맵을 90도 돌려 내 병사가 화면 아래에서 위(적 서버)로 진격하게 함  (x,z)->(-z,x)
 function turnMapForAttack(){const M=MAP,ri=k=>{const i=k%N,j=k/N|0;return i*N+(N-1-j)};
  for(const key of['L','blk','bld','lw','res','mask','kind','out']){const a=M[key];if(!a)continue;const b=new a.constructor(N*N);for(let k=0;k<N*N;k++)b[ri(k)]=a[k];M[key]=b}
@@ -1752,12 +1757,13 @@ function genEnemy(r){
  const near=(sp,mx,gap)=>{let x=sp.x,z=sp.z;for(let tries=0;tries<80;tries++){const rd=Math.min(mx,.6+tries*.09)*Math.sqrt(R()),a=R()*Math.PI*2;x=sp.x+Math.cos(a)*rd;z=sp.z+Math.sin(a)*rd;
   if(okXZ(x,z)&&units.every(o=>Math.hypot(o.g.position.x-x,o.g.position.z-z)>gap))break}return{x,z}};
  // 출현 위치: 웨이브마다 맵 곳곳의 랜덤 지점 1~2곳
- const EB=MAP.box?MAP.box.X1:30,inSec=(sec,lx,lz)=>sec==null||(sec===0?lx>EB*.62&&Math.abs(lz)<EB*.45:sec===1?lz<-EB*.62&&Math.abs(lx)<EB*.45:sec===2?lz>EB*.62&&Math.abs(lx)<EB*.45:lx<-EB*.62&&Math.abs(lz)<EB*.45);
+ const EB=MAP.box?MAP.box.X1:30,inSec=(sec,lx,lz)=>{if(sec==null)return true;const[x,z]=LW(lx,lz),a=Math.atan2(rZ(x,z)*KY,rX(x,z))*180/Math.PI,c={R:0,B:90,L:180,T:-90}[sec];let d=Math.abs(a-c);if(d>180)d=360-d;return d<34};
  const rSpot=sec=>{for(let t=0;t<300;t++){const[lx,lz]=[(R()*2-1)*(EB-2),(R()*2-1)*(EB-2)];if(t<240&&!inSec(sec,lx,lz))continue;const[x,z]=LW(lx,lz);if(!okXZ(x,z))continue;if(Math.max(Math.abs(x),Math.abs(z))<Math.max(ZONE+10,EB*.68)||(Math.abs(x)<ZONE+6&&Math.abs(z)<ZONE+6))continue;return{x,z}}return{x:main.x,z:main.z}};
  const dirName=g=>{const[lx,lz]=WL(g.x,g.z),a=Math.atan2(lz,lx)*180/Math.PI;return Math.abs(a)<=45?'동쪽':Math.abs(a)>=135?'서쪽':a<0?'북쪽':'남쪽'};
  // 웨이브마다 동·북·남 중 2~3방향으로 나눠 출발 (한쪽 쏠림 방지)
  // 0:동 1:북 2:남 3:서 → 동/서 중 하나 + 북/남 중 하나 (서로 이웃한 두 방향)
- const SEC=[R()<.5?0:3,R()<.5?1:2];S.eSec=SEC;const per=[...Array(waves)].map((_,w)=>{const n=list.filter((_,i)=>Math.floor(i*waves/list.length)===w).length;const ng=n>=8?4:n>=3?2:1;const o=R()<.5?0:1;return [...Array(ng)].map((_,i)=>rSpot(SEC[(o+i)%2]))});
+ // 화면 기준 9시+12시 또는 3시+6시
+ const SEC=R()<.5?['L','T']:['R','B'];S.eSec=SEC;const per=[...Array(waves)].map((_,w)=>{const n=list.filter((_,i)=>Math.floor(i*waves/list.length)===w).length;const ng=n>=8?4:n>=3?2:1;const o=R()<.5?0:1;return [...Array(ng)].map((_,i)=>rSpot(SEC[(o+i)%2]))});
  const gi=per.map(()=>0),dc={};
  list.forEach((t,i)=>{const wave=Math.floor(i*waves/list.length),G=per[wave],g=G[gi[wave]++%G.length],P=near(g,4.2,.75);
   const u=spawn(t,1,P.x,P.z,1+.05*tier);u.wait=wave*15;u.wave=wave;{const W=wm[wave]||wm[0];if(W.m==='one')u.srv=W.s;else if(W.m==='split')u.srv=(spi++)%2}const dn=dirName(g);dc[dn]=(dc[dn]||0)+1;
@@ -3225,7 +3231,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="a1a099ff32",L="2026.12.22 18:01",M="배치 화면: 공격은 진입 2곳+거점, 수비는 적+방어 구역";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="1207b35eab",L="2026.12.22 18:26",M="진입 지점: 9시+12시 또는 3시+6시로 고정";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3235,7 +3241,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="a1a099ff32";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="1207b35eab";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
