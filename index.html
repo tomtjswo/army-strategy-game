@@ -1139,6 +1139,12 @@ function genMap(m){
 }
 // 수비전 논리 좌표(적은 +x에서 옴) <-> 실제 좌표 (수비전은 맵을 270도 돌려 적이 화면 위에서 내려옴)
 const LW=(x,z)=>MAP&&MAP.dturn?[z,-x]:[x,z],WL=(x,z)=>MAP&&MAP.dturn?[-z,x]:[x,z];
+// 진입 지점: 4곳 중 서로 이웃한(90도) 2곳만 매 라운드 랜덤 (반대 방향 2곳은 안 나옴)
+function pickEntry(){if(!MAP.spawnsAll)MAP.spawnsAll=MAP.spawns;const A=MAP.spawnsAll;
+ if(!MAP.atk||A.length<3){MAP.spawns=A;return}
+ const R=rngF(S.round*131+17),ang=s=>Math.atan2(s.z,s.x),P=[];
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){let d=Math.abs(ang(A[i])-ang(A[j]));if(d>Math.PI)d=2*Math.PI-d;if(d<Math.PI*.75)P.push([i,j])}
+ const pr=P.length?P[Math.floor(R()*P.length)]:[0,1];MAP.spawns=pr.map(i=>A[i]);mapFor=null}
 // 공격전: 맵을 90도 돌려 내 병사가 화면 아래에서 위(적 서버)로 진격하게 함  (x,z)->(-z,x)
 function turnMapForAttack(){const M=MAP,ri=k=>{const i=k%N,j=k/N|0;return i*N+(N-1-j)};
  for(const key of['L','blk','bld','lw','res','mask','kind','out']){const a=M[key];if(!a)continue;const b=new a.constructor(N*N);for(let k=0;k<N*N;k++)b[ri(k)]=a[k];M[key]=b}
@@ -1750,14 +1756,15 @@ function genEnemy(r){
  const rSpot=sec=>{for(let t=0;t<300;t++){const[lx,lz]=[(R()*2-1)*(EB-2),(R()*2-1)*(EB-2)];if(t<240&&!inSec(sec,lx,lz))continue;const[x,z]=LW(lx,lz);if(!okXZ(x,z))continue;if(Math.max(Math.abs(x),Math.abs(z))<Math.max(ZONE+10,EB*.68)||(Math.abs(x)<ZONE+6&&Math.abs(z)<ZONE+6))continue;return{x,z}}return{x:main.x,z:main.z}};
  const dirName=g=>{const[lx,lz]=WL(g.x,g.z),a=Math.atan2(lz,lx)*180/Math.PI;return Math.abs(a)<=45?'동쪽':Math.abs(a)>=135?'서쪽':a<0?'북쪽':'남쪽'};
  // 웨이브마다 동·북·남 중 2~3방향으로 나눠 출발 (한쪽 쏠림 방지)
- let sec0=Math.floor(R()*4);const per=[...Array(waves)].map((_,w)=>{const n=list.filter((_,i)=>Math.floor(i*waves/list.length)===w).length;const ng=n>=8?4:n>=5?3:n>=3?2:1;const ord=[0,1,2,3].sort(()=>R()-.5);if(ng<4&&R()<.5){const i0=ord.indexOf(sec0%4);[ord[0],ord[i0]]=[ord[i0],ord[0]]}sec0++;return ord.slice(0,ng).map(sc=>rSpot(sc))});
+ // 0:동 1:북 2:남 3:서 → 동/서 중 하나 + 북/남 중 하나 (서로 이웃한 두 방향)
+ const SEC=[R()<.5?0:3,R()<.5?1:2];S.eSec=SEC;const per=[...Array(waves)].map((_,w)=>{const n=list.filter((_,i)=>Math.floor(i*waves/list.length)===w).length;const ng=n>=8?4:n>=3?2:1;const o=R()<.5?0:1;return [...Array(ng)].map((_,i)=>rSpot(SEC[(o+i)%2]))});
  const gi=per.map(()=>0),dc={};
  list.forEach((t,i)=>{const wave=Math.floor(i*waves/list.length),G=per[wave],g=G[gi[wave]++%G.length],P=near(g,4.2,.75);
   const u=spawn(t,1,P.x,P.z,1+.05*tier);u.wait=wave*15;u.wave=wave;{const W=wm[wave]||wm[0];if(W.m==='one')u.srv=W.s;else if(W.m==='split')u.srv=(spi++)%2}const dn=dirName(g);dc[dn]=(dc[dn]||0)+1;
   if(R()<pd&&!TYPES[t].boss){const a0=Math.atan2(P.z,P.x);for(let tt=0;tt<10;tt++){const a=a0+(R()<.5?-1:1)*(.6+R()*.7),rd=ZONE+2+R()*Math.max(2,EB-ZONE-6),x=Math.cos(a)*rd,z=Math.sin(a)*rd;if(okXZ(x,z)){u.via={x,z};break}}}
  });
- {const ne=curseFx().elite;const top=pool.slice().sort((a,b2)=>TYPES[b2].cost-TYPES[a].cost).slice(0,3);for(let i=0;i<ne&&top.length;i++){const g=rSpot(),P=near(g,4,1);const eu=spawn(top[i%top.length],1,P.x,P.z,(1+.05*tier)*2);eu.elite=1;eu.wait=Math.min(waves-1,i)*15;eu.wave=Math.min(waves-1,i);const dn=dirName(g);dc[dn]=(dc[dn]||0)+1}}
- if(isBossR(r)){const g=rSpot(),P=near(g,5,1.2);const bs=spawn(bossOf(r),1,P.x,P.z,bossMul(r));bs.wait=Math.max(6,(waves-1)*15+8);bs.wave=waves-1;const dn=dirName(g);dc[dn]=(dc[dn]||0)+1}
+ {const ne=curseFx().elite;const top=pool.slice().sort((a,b2)=>TYPES[b2].cost-TYPES[a].cost).slice(0,3);for(let i=0;i<ne&&top.length;i++){const g=rSpot(SEC[R()<.5?0:1]),P=near(g,4,1);const eu=spawn(top[i%top.length],1,P.x,P.z,(1+.05*tier)*2);eu.elite=1;eu.wait=Math.min(waves-1,i)*15;eu.wave=Math.min(waves-1,i);const dn=dirName(g);dc[dn]=(dc[dn]||0)+1}}
+ if(isBossR(r)){const g=rSpot(SEC[R()<.5?0:1]),P=near(g,5,1.2);const bs=spawn(bossOf(r),1,P.x,P.z,bossMul(r));bs.wait=Math.max(6,(waves-1)*15+8);bs.wave=waves-1;const dn=dirName(g);dc[dn]=(dc[dn]||0)+1}
  if(markers){scene.remove(markers)}markers=new THREE.Group();scene.add(markers);
  dirInfo=Object.keys(dc).map(k=>({name:k,n:dc[k]}));
  per.forEach((G,w)=>G.forEach(g=>{const n=units.filter(u=>u.team===1&&u.wave===w&&Math.hypot(u.g.position.x-g.x,u.g.position.z-g.z)<6).length;if(!n)return;const l=makeLabel(`${w+1}차 · ${n}명`);l.position.set(g.x,heightAt(g.x,g.z)+5,g.z);markers.add(l)}));
@@ -1806,6 +1813,7 @@ function setupRound(){
  clearUnits();clearBubbles();hush();setBgm('calm');S.phase='prep';document.body.classList.remove('clean');S.clean=false;controls.autoRotate=false;endT=-1;battleT=0;unfollow();undoStack.length=0;
  ATK=isAtk(S.round);S.einfo=isBossR(S.round)&&!(S.ch&&S.ch.kind==='endless');
  if(!MAP||MAP.tier!==tierOf(S.round)){genMap(tierOf(S.round));buildMapScene()}
+ pickEntry();
  base.max=base.hp=100;base.capT=0;base.team=ATK?1:0;baseBar.fg.material=barMat[base.team];base.alive=true;base.mats.forEach(m=>m.emissive&&m.emissive.setRGB(0,0,0));
  genEnemy(S.round);
  S.gold=budgetNow();let n=0;S.formation.forEach(f=>{const T=TYPES[f.t];if(T&&T.prop){if(T.cost<=S.gold&&!placeWhy('sand',new V3(f.x,0,f.z),true)&&covers.length<COVER_MAX){placeCover(f.x,f.z);S.gold-=T.cost}return}if(!T||(!S.unlocked.includes(f.t)&&!T.cmd)||(S.ch&&banned(f.t)))return;
@@ -1947,7 +1955,7 @@ function crateTick(dt){const e=curEv();if(!e||e.k!=='supply'||S.phase!=='battle'
   if(w){c.got=1;for(const u of units)if(u.alive&&u.team===w.team&&Math.hypot(u.g.position.x-c.x,u.g.position.z-c.z)<5){u.hp=Math.min(u.max,u.hp+u.max*.4)}spark(new V3(c.x,heightAt(c.x,c.z)+1,c.z),w.team?0xff6a5a:0x6fb6ff,1);announce(w.team?'📦 적이 보급을 챙겼어요':'📦 아군 보급 획득! 체력 회복','#ffd77a')}}
  crates=crates.filter(c=>!c.got)}
 function rangeOf(u,t){const T=TYPES[u.type];return (T.range+(u.addR||0))*u.rm*evRng(T)*(T.shot&&t&&u.g.position.y-(t.isBase?MAP.baseH:t.g.position.y)>1.2?1.25:1)}
-function canHit(u,o){return o.alive&&o.team!==u.team&&o.wait<=0&&!(o===u.ign&&battleT<u.ignT)&&!(o.stealth&&o.g.position.distanceTo(u.g.position)>2.6)}
+function canHit(u,o){return o.alive&&o.team!==u.team&&(o.wait<=0||Math.hypot(o.g.position.x-u.g.position.x,o.g.position.z-u.g.position.z)<11)&&!(o===u.ign&&battleT<u.ignT)&&!(o.stealth&&o.g.position.distanceTo(u.g.position)>2.6)}
 function pickTarget(u){
  const T=TYPES[u.type],p=u.g.position,rg=rangeOf(u);let best=null,bd=1e9;
  if(T.hacker||(T.decoy&&u.team===1))return base;
@@ -2365,6 +2373,15 @@ function goTo(u,tx,tz,dt,isBase){
  const dx=u.wp.x-p.x,dz=u.wp.z-p.z,d=Math.hypot(dx,dz);if(d<.05){u.pathT=0;return false}
  turn(u,Math.atan2(dx,dz),dt);const st=Math.min(d,TYPES[u.type].spd*u.sm*dt);tryMove(u,p.x+dx/d*st,p.z+dz/d*st);return true;
 }
+// 출발 대기 중인 병사: 가까이 온 적이나 때린 적과 그 자리에서 싸움. 출발 시간은 그대로
+function stageFight(u,dt,T,p){if(S.phase!=='battle'||T.heal||T.shot==='mine'||T.hacker||T.decoy||T.jammer||T.fixed)return null;
+ const H=u.home||p,okT=o=>o&&!o.isBase&&o.alive&&o.team!==u.team&&!(o.wait>0)&&!(o.stealth&&o.g.position.distanceTo(p)>2.6)&&Math.hypot(o.g.position.x-H.x,o.g.position.z-H.z)<18;
+ let t=okT(u.target)?u.target:null;
+ if(!t||u.retT<=0){u.retT=.4;if(okT(u.aggro)&&battleT<u.aggroT)t=u.aggro;else{let bd=1e9,b=null;const lim=T.shot?Math.max(9,rangeOf(u)+2):9;for(const o of units){if(!okT(o))continue;const d=Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z),hot=o.target&&o.target.team===u.team&&battleT-(o.lastAtk??-9)<2.5;if(d<(hot?15:lim)&&d<bd){bd=d;b=o}}if(b)t=b}}
+ u.target=t;if(!t){if(Math.hypot(H.x-p.x,H.z-p.z)>2.5)return goTo(u,H.x,H.z,dt,false);return null}
+ const d=distTo(u,t),ap=aimPt(t,p),inR=d<=rangeOf(u,t)+u.rad&&(!T.los&&T.shot!=='arrow'&&T.shot!=='bullet'||losShot(p,ap));
+ if(inR){turn(u,Math.atan2(ap.x-p.x,ap.z-p.z),dt);if(u.cd<=0&&(!T.shot||T.run||u.stillT>=(T.aim||(T.slow?.55:.3)))){attack(u,t);u.cd=T.cd*u.cm*(.9+Math.random()*.2)}return 0}
+ return goTo(u,t.g.position.x,t.g.position.z,dt,false)}
 function idleStep(u,dt,r){
  const p=u.g.position,T=TYPES[u.type];u.idleT=(u.idleT===undefined?Math.random()*2:u.idleT)-dt;
  if(u.idleT<=0){const pat=r>2;u.idleT=pat?2.5+Math.random()*4:1.5+Math.random()*3;
@@ -2392,7 +2409,7 @@ function stepUnit(u,dt){
  if(u.slowT>0){u.slowT-=dt;if(u.slowT<=0)u.sm=u.smB||1}
  if(T.charge){const q=u.lp||(u.lp={x:p.x,z:p.z});u.runD=(u.runD||0)+Math.hypot(p.x-q.x,p.z-q.z);q.x=p.x;q.z=p.z;if(u.horse){const k=Math.sin(u.walk*1.6);u.hl.forEach((l,i)=>l.rotation.x=(i%3?1:-1)*k*.6)}}
  if(T.fixed){if(u.retT<=0||!u.target||!u.target.alive||u.target.isBase){u.target=pickTarget(u);u.retT=.3}const t=u.target;if(t&&!t.isBase&&t.alive){const d=distTo(u,t),ap=aimPt(t,p);if(d<=rangeOf(u,t)+u.rad&&losShot(p,ap)){turn(u,Math.atan2(ap.x-p.x,ap.z-p.z),dt*2);if(u.cd<=0){attack(u,t);u.cd=T.cd*u.cm*(.9+Math.random()*.2)}}else u.target=null}legs(u,0,dt);return}
- if(u.wait>0){u.wait-=dt;moving=idleStep(u,dt,1.2)}
+ if(u.wait>0){u.wait-=dt;const sf=stageFight(u,dt,T,p);moving=sf==null?idleStep(u,dt,1.2):sf}
  else if(T.shot==='mine'&&!units.some(o=>o.alive&&o.team===u.team&&o!==u&&!(o.wait>0)&&!TYPES[o.type].heal&&TYPES[o.type].shot!=='mine'&&!TYPES[o.type].fixed)){
   u.type='stone';u.look.wpn='stone';u.cd=.8;u.target=null;u.retT=0;say(u,'trapgun',{force:1});return}
  else if(T.heal){legs(u,healStep(u,dt,T),dt);return}
@@ -2411,6 +2428,10 @@ function stepUnit(u,dt){
    if(f){u.fleeAcc=(u.fleeAcc||0)+dt;if(u.fleeAcc>1.4){u.fleeAcc=0;u.fleeCD=battleT+3.5}else if(fleeFrom(u,f.o,dt,T,1.05)){u.flee=true;legs(u,1,dt);return}}else u.fleeAcc=Math.max(0,(u.fleeAcc||0)-dt)}
   if(T.slow&&u.repo&&u.cd>.3){const r=u.repo,dx=r.x-p.x,dz=r.z-p.z,dd=Math.hypot(dx,dz);if(dd>.12){turn(u,Math.atan2(dx,dz),dt);const st=Math.min(dd,T.spd*u.sm*dt);tryMove(u,p.x+dx/dd*st,p.z+dz/dd*st);legs(u,1,dt);return}u.repo=null}
   // 근접병: 한 번 붙은 적은 죽을 때까지 쫓음 (단, 너무 멀리 가면 포기하고 돌아옴)
+  if(u.team===base.team&&!u.patrol&&!u.hunt&&!T.fixed&&u.home&&S.phase==='battle'&&base.alive){const dh=Math.hypot(u.home.x-p.x,u.home.z-p.z),idl=battleT-Math.max(u.lastAtk??-99,u.lastHitT??-99);
+   const near=units.some(o=>canHit(u,o)&&Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<=(T.shot?rangeOf(u,o):2.5)+1);
+   if(dh>7&&idl>3&&!near&&!(tac==='all'&&u.team===0))u.goHome=1;
+   if(u.goHome){if(dh<2.5||idl<.5||near)u.goHome=0;else{u.target=null;u.lock=null;u.wan=null;legs(u,goTo(u,u.home.x,u.home.z,dt,false),dt);return}}}
   const mel=!T.shot&&!T.heal&&!T.boss&&!T.kami;
   if(mel&&u.lock){const o=u.lockO;if(!u.lock.alive||!(u.team===0&&tac==='all')&&Math.hypot(p.x-o.x,p.z-o.z)>(u.team===0&&tac==='def'?9:13)){if(u.lock.alive){u.ign=u.lock;u.ignT=battleT+4;u.target=null;u.retT=0}u.lock=null}}
   if(u.retT<=0||(u.target&&!u.target.alive)){let nt=mel&&u.lock?u.lock:pickTarget(u);nt=closerFoe(u,nt,T);if(mel&&u.lock&&nt!==u.lock&&nt&&!nt.isBase){u.lock=nt;u.lockO={x:p.x,z:p.z}}if(nt!==u.target)u.chaseT=0;u.target=nt;u.retT=.35+Math.random()*.3;
@@ -3203,7 +3224,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="0bcab01dcc",L="2026.12.22 17:25",M="초보자 안내·맵 이벤트·현황 화면 정리·업데이트 내역";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="ca53826956",L="2026.12.22 17:59",M="진입 지점 2곳(이웃 방향)·대기 적과 교전·수비병 복귀";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3213,7 +3234,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="0bcab01dcc";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="ca53826956";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
