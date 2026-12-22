@@ -1932,13 +1932,13 @@ function makeLabel(text,blue){
 // 적 편성: 라운드별 포인트를 받아 우리 자동 배치처럼 나눠 씀 (필수 특수병 → 고가 병종 → 역할 비율)
 const ECAP={bow:3,apc:2,tank:2,heli:2,spec:4,dmr:4,android:4,laser:4,exo:3,medic:3,shield:5,mortar:3,radio:3};
 function eSpecials(r,atk){if(SOLO()&&r<4)return[];const L=['bomb'];if(!atk){if(r>=6)for(let i=0;i<Math.min(3,1+Math.floor((r-6)/7));i++)L.push('mortar');if(r>=11)for(let i=0;i<Math.min(3,1+Math.floor((r-11)/8));i++)L.push('radio')}return L}
-function ePts(r,atk){if(SOLO())return 60+r*42+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.68-Math.max(0,r-15)*.004)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
+function ePts(r,atk){if(SOLO())return 115+r*68+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.68-Math.max(0,r-15)*.004)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
 function composeEnemy(r,atk,pool,R){const total=ePts(r,atk);let left=total;const list=eSpecials(r,atk).slice();list.forEach(k=>left-=TYPES[k].cost);
  const cnt=k=>list.filter(q=>q===k).length,capOk=k=>ECAP[k]==null||cnt(k)<ECAP[k],role=k=>{const T=TYPES[k];return T.heal||k==='shield'||k==='trap'?'s':T.shot&&T.shot!=='mine'?'r':'m'};
- const skew=r>4?Math.max(.3,.6-(r-5)*.008):1,minC=Math.min(...pool.map(k=>TYPES[k].cost));
+ const skew=SOLO()?Math.max(.25,.55-r*.012):r>4?Math.max(.3,.6-(r-5)*.008):1,minC=Math.min(...pool.map(k=>TYPES[k].cost));
  // 1) 고가 공격 병종 먼저 (포인트의 45%까지)
  const hv=pool.filter(k=>TYPES[k].cost>=250&&role(k)!=='s').sort((a,b)=>TYPES[b].cost-TYPES[a].cost);let hs=0;
- for(const k of hv)while(capOk(k)&&TYPES[k].cost<=left&&hs+TYPES[k].cost<=total*(atk?.2:.45)&&R()<.8){list.push(k);left-=TYPES[k].cost;hs+=TYPES[k].cost}
+ for(const k of hv)while(capOk(k)&&TYPES[k].cost<=left&&hs+TYPES[k].cost<=total*(SOLO()?.35:atk?.2:.45)&&R()<.8){list.push(k);left-=TYPES[k].cost;hs+=TYPES[k].cost}
  // 2) 역할 비율: 원거리 45% · 근접 40% · 지원 15%
  const want=atk?{r:.54,m:.32,s:.14}:{r:.45,m:.4,s:.15};
  for(let g=0;g<120&&left>=minC;g++){const n=list.length+1,have={r:0,m:0,s:0};list.forEach(k=>have[role(k)]++);
@@ -1993,7 +1993,7 @@ function capSnipers(list,have=0){let nb=have;for(let i=0;i<list.length;i++)if(li
  for(let i=0;i<list.length;i++){const k=list[i];if(VC[k]!=null&&++cn[k]>VC[k])list[i]=k==='dmr'||k==='laser'?'sword':k==='spec'||k==='android'?'spear':'gun'}return list}
 function genDefenders(r){
  const R=rngF(r*7919+29),tier=tierOf(r);
- const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].kami&&!TYPES[q].fixed&&!TYPES[q].ex&&q!=='flag'),list=composeEnemy(r,true,pool,R);capSnipers(list);
+ const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=(SOLO()?r+8:r)&&!TYPES[q].kami&&!TYPES[q].fixed&&!TYPES[q].ex&&q!=='flag'),list=composeEnemy(r,true,pool,R);capSnipers(list);
  if(!SOLO()||r>=4)list.unshift('turret');
  list.forEach(t=>{const T=TYPES[t],r0=t==='turret'?3:T.shot?3.5:6,r1=T.shot?10:ZONE-.5;let x=0,z=0,ok=false;
   for(let tries=0;tries<80&&!ok;tries++){const a=R()*Math.PI*2,d=r0+R()*(r1-r0);x=Math.cos(a)*d;z=Math.sin(a)*d;
@@ -3503,7 +3503,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="a146d22a68",L="2026.12.22 22:05",M="소총 사거리 10→8";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="1af8253a1d",L="2026.12.22 22:22",M="대장 돌파 난이도 대폭 상향";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3513,7 +3513,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="a146d22a68";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="1af8253a1d";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
