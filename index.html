@@ -1024,7 +1024,11 @@ function drawBase(c,bi){const sv=(MAP.srv||[{x:0,z:0}])[bi||0],W=(x,z,yy)=>w2s(x
   c.fillStyle='#fff';c.font=`bold ${Math.max(8,R0*.55)}px sans-serif`;c.fillText(cap?'탈취':Math.round(pr*100)+'%',px,py+1)}
  if(base.flash>0){const a=base.flash,[hx,hy]=W(0,0,y+1),R0=SC*(2.6+(1-a)*1.2),g=c.createRadialGradient(hx,hy,0,hx,hy,R0);g.addColorStop(0,`rgba(255,80,50,${a*.4})`);g.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=g;c.beginPath();c.ellipse(hx,hy,R0,R0*.8,0,0,7);c.fill()}
  drawBase.top=ty-SC*.9}
-function draw2D(){drawScene();drawPip()}
+// 화면 크기가 잠깐 0이 되거나(앱 복귀 등) 카메라 값이 깨지면 기본 시점으로 복구
+let camLast=null;function camGuard(){const p=camera.position,t=controls.target,ok=v=>Number.isFinite(v.x)&&Number.isFinite(v.y)&&Number.isFinite(v.z)&&Math.abs(v.x)+Math.abs(v.z)<1e4;
+ if(ok(p)&&ok(t)&&p.y>1&&p.y<1e4){camLast={p:p.clone(),t:t.clone()};return}
+ if(camLast){p.copy(camLast.p);t.copy(camLast.t)}else{t.set(0,0,0);setDist(50)}camGoal=null;camTw=null;shake=0}
+function draw2D(){if((canvas.clientWidth||innerWidth)<20||(canvas.clientHeight||innerHeight)<20)return;camGuard();try{drawScene();drawPip()}catch(e){if(/non-finite/.test(e.message)){camLast=null;controls.target.set(0,0,0);setDist(50);camGoal=null;camTw=null}else throw e}}
 function drawScene(o){
  const c=o?o.c:ctx;VW=o?o.w:(canvas.clientWidth||innerWidth);VH=o?o.h:(canvas.clientHeight||innerHeight);
  if(!o)camNorm();SC=o?o.sc:scNow();
@@ -2848,7 +2852,7 @@ function cycle(dir){if(!follow)return;const L=units.filter(u=>u.team===follow.te
 let fZoom=1;
 function panScr(dx,dy){const xr=-dx/SC,zr=-dy/(SC*KY);panBy(xr*cR-zr*sR,xr*sR+zr*cR)}
 function panBy(dx,dz){controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz}
-function setDist(nd){const t=controls.target;camera.position.set(t.x,t.y+nd*.8,t.z+nd*.6)}
+function setDist(nd){if(!Number.isFinite(nd)||nd<=0)return;const t=controls.target;camera.position.set(t.x,t.y+nd*.8,t.z+nd*.6)}
 function camFollow(dt){fpv=false;const u=follow,p=u.g.position;let tx=p.x,tz=p.z,want=15;
  const ft=u.alive&&u.target&&u.target.alive&&!u.target.isBase&&!u.target.stealth?u.target:null;
  if(ft){const fd=Math.hypot(ft.g.position.x-p.x,ft.g.position.z-p.z);if(fd<14){tx=(p.x+ft.g.position.x)/2;tz=(p.z+ft.g.position.z)/2;want=Math.max(15,fd*1.5+9)}}
@@ -3515,7 +3519,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="8c64702750",L="2026.12.22 22:30",M="맵 이벤트 효과 표시·대장 돌파 자동 진행";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="bdaad56c77",L="2026.12.22 22:39",M="화면 오류(non-finite) 자동 복구";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3525,7 +3529,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="8c64702750";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="bdaad56c77";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
