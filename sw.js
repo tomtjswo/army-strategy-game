@@ -1,6 +1,6 @@
 const V='army-07972d0ef8';const CORE=['index.html','three.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.pathname.endsWith('version.json')||u.pathname.endsWith('changelog.json'))return;
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.pathname.includes('/rpg/'))return;if(u.pathname.endsWith('version.json')||u.pathname.endsWith('changelog.json'))return;
  if(u.origin===location.origin&&(r.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/'))){e.respondWith(fetch(u.origin+(u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname)+'?t='+Date.now(),{cache:'no-store'}).then(res=>{if(!res.ok)throw 0;return res.text()}).then(t=>{caches.open(V).then(x=>x.put('index.html',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})));return new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})}).catch(()=>caches.match('index.html').then(m=>m||fetch(r))));return}
  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m)))});

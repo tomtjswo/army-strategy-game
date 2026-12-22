@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아르덴 전기</title>
+<meta name="claude:search" content="리그 오브 레전드풍 조작의 2D 오픈월드 클래식 RPG. 여섯 직업 중 하나를 골라 이어진 열두 지역을 돌아다니며 퀘스트를 받고 몬스터와 보스 열두 마리를 잡아 레벨과 장비를 올린다. QWER·ASDF 스킬, 자동사냥과 자동퀘스트, 강화와 상점, 미니맵이 있고 손으로 그린 만화 같은 화면이다. 휴대폰에서는 조이스틱으로 한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10231f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="hero"><button id="face" aria-label="캐릭터와 가방"><canvas></canvas><b id="lv"></b></button><div id="bars"><div class="bar hp"><i></i><em></em><span></span></div><div class="bar mp"><i></i><span></span></div><div class="bar xp"><i></i><span></span></div></div></div>
+  <div id="skills"></div>
+  <div id="pots"></div>
+  <div id="buffs"></div>
+  <div id="autos"><button id="a1">자동사냥</button><button id="a2">자동퀘스트</button></div>
+  <div id="mapbox"><canvas id="mini" width="180" height="180"></canvas><span id="zname"></span></div>
+  <button id="track"></button>
+  <nav id="menu"></nav>
+  <div id="gold"></div>
+  <div id="boss" hidden><b></b><div class="bar hp"><i></i><span></span></div></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="hint"></div>
+<div id="big"><b></b><span></span></div>
+<div id="dead" hidden><b>쓰러졌습니다</b><span></span></div>
+<div id="tip" hidden></div>
+<div id="modal" hidden><section role="dialog" aria-modal="true"><header><h2></h2><button id="mx" aria-label="닫기"></button></header><div id="mb"></div></section></div>
+<main id="title">
+  <canvas id="scene"></canvas>
+  <h1>아르덴 전기</h1>
+  <div id="pickbox"><div id="picks" role="radiogroup" aria-label="직업 선택"></div><div id="info"></div></div>
+</main>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
