@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#141b26">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<script>(function(){function show(m){try{var d=document.getElementById('bootErr');if(!d){d=document.createElement('div');d.id='bootErr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:999999;background:#b3261e;color:#fff;font:13px/1.4 monospace;padding:10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto';(document.body||document.documentElement).appendChild(d)}d.textContent+=m+String.fromCharCode(10)}catch(e){}}
+window.addEventListener('error',function(e){show('오류: '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno)});window.addEventListener('unhandledrejection',function(e){show('오류: '+(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){if(typeof THREE==='undefined')show('three.min.js를 못 불러왔어요')},6000)})();</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>병사 배치 전략</title>
@@ -3140,7 +3143,7 @@ loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
-<script>(()=>{const V="5fe3bc835c";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="535fee8169";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){shown=1;const b=document.createElement("div");b.textContent="🔄 새 버전이 나왔어요 · 눌러서 업데이트";
 b.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:99999;background:#4c8dff;color:#fff;font:700 15px sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer";
 b.onclick=()=>{try{if(typeof save==="function")save()}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
