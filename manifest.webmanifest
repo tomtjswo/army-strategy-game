@@ -1,0 +1,2 @@
+{"name":"병사 배치 전략","short_name":"병사 배치","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#141b26","theme_color":"#141b26","lang":"ko",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
