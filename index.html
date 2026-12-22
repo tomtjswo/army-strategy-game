@@ -1850,14 +1850,17 @@ function endlessStart(){
  S.end={nextA:0,nextE:6,boss:180,lv:1};S.waves=1;S.endT=0;endlessAllies(6);startBattle()}
 function endSpot(r0,r1){for(let t=0;t<80;t++){const a=Math.random()*7,d=r0+Math.random()*(r1-r0),[x,z]=LW(Math.cos(a)*d+3,Math.sin(a)*d),c=cIdx(x,z);
  if(c>=0&&!MAP.blk[c]&&MAP.baseField[c]<1e8&&Math.abs(x)<ZONE&&Math.abs(z)<ZONE&&rectD({x,z})>1.5&&okPt(x,z,heightAt(x,z))&&units.every(o=>!o.alive||Math.hypot(o.g.position.x-x,o.g.position.z-z)>1.3))return{x,z}}return null}
+// 무한 모드 성장: 적은 1분마다 약 +15%, 아군은 약 +9% (적이 더 빨리 강해짐)
+const endEMul=T=>1+T/400,endAMul=T=>1+T/660;
 function endlessAllies(n){const alive=units.filter(u=>u.team===0&&u.alive);n=Math.min(n,18-alive.length);
  for(let i=0;i<n;i++){const pool=KEYS.filter(k=>!(END_SPECIAL.includes(k)&&units.filter(u=>u.team===0&&u.alive&&u.type===k).length>=2));
-  const t=pool[Math.random()*pool.length|0],P=endSpot(3,ZONE-1);if(!P)continue;const u=spawn(t,0,P.x,P.z);u.home={x:P.x,z:P.z};spark(new V3(P.x,heightAt(P.x,P.z)+1,P.z),0x6fb6ff,.5)}
- if(n>0&&battleT>1)flashHint('🔵 아군 증원 '+n+'명')}
+  const t=pool[Math.random()*pool.length|0],P=endSpot(3,ZONE-1);if(!P)continue;const u=spawn(t,0,P.x,P.z,endAMul(battleT));u.endM=endAMul(battleT);u.home={x:P.x,z:P.z};spark(new V3(P.x,heightAt(P.x,P.z)+1,P.z),0x6fb6ff,.5)}
+ if(battleT>1){const am=endAMul(battleT);for(const u of units)if(u.team===0&&u.alive&&!TYPES[u.type].fixed){const T0=TYPES[u.type];if(!u.endM)u.endM=1;if(am>u.endM){const k=am/u.endM;u.max*=k;u.hp*=k;u.mul*=k;u.endM=am}u.hp=Math.min(u.max,u.hp+u.max*.2)}
+  flashHint('🔵 아군 증원 '+Math.max(0,n)+'명 · 아군 전력 +'+Math.round((am-1)*100)+'% · 체력 20% 회복')}}
 function endRandSpot(){const EB=MAP.box?MAP.box.X1-2:28;for(let t=0;t<200;t++){const x=(Math.random()*2-1)*EB,z=(Math.random()*2-1)*EB,c=cIdx(x,z);
   if(c<0||MAP.blk[c]||!(MAP.baseField[c]<1e8))continue;if(Math.hypot(x,z)<22||(Math.abs(x)<ZONE+6&&Math.abs(z)<ZONE+6))continue;if(!okPt(x,z,heightAt(x,z)))continue;
   if(units.some(o=>o.alive&&o.team===0&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<9))continue;return{x,z}}return{x:MAP.spawns[0].x,z:MAP.spawns[0].z}}
-function endlessEnemies(){const T=battleT,lv=1+Math.floor(T/45),r=Math.min(40,1+Math.floor(T/30)),mul=1+T/320;
+function endlessEnemies(){const T=battleT,lv=1+Math.floor(T/45),r=Math.min(40,1+Math.floor(T/40)),mul=endEMul(T);
  const alive=units.filter(u=>u.team===1&&u.alive).length,n=Math.min(2+Math.floor(T/60),40-alive);if(n<=0)return;
  const pool=[...KEYS,...EKEYS].filter(q=>TYPES[q].unlock<=r&&!TYPES[q].fixed&&q!=='trap'),main=MAP.spawns[0];
  const list=[];for(let i=0;i<n;i++)list.push(pool[Math.random()*pool.length|0]);if(r>=6&&Math.random()<.35)list.push('mortar');if(r>=11&&Math.random()<.25)list.push('radio');if(!list.includes('bomb')&&Math.random()<.6)list.push('bomb');
@@ -3235,7 +3238,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="376806da71",L="2026.12.22 19:11",M="무한 모드 보상: 유물 1개 + 나머지 보석";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="6513056e33",L="2026.12.22 19:14",M="무한 모드: 아군도 시간 따라 강해짐, 적 성장 완만하게";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3245,7 +3248,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="376806da71";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="6513056e33";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
