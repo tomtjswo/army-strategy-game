@@ -403,7 +403,7 @@ const V3=THREE.Vector3;
 const TYPES={
  fist:{name:'단검병',cost:10,hp:60,dmg:8,range:1.0,cd:.5,spd:4.6,unlock:1,desc:'싸고 빠른 단검 돌격병. 원거리병에게 파고들어요'},
  stone:{name:'권총병',cost:15,hp:55,dmg:7,range:6,cd:.8,spd:3.1,unlock:1,shot:'bullet',acc:.8,snd:'pistol',desc:'가볍고 싼 권총. 사거리 짧음'},
- sword:{name:'소총병',cost:25,hp:90,dmg:12,range:10,cd:1.1,spd:2.8,unlock:1,shot:'bullet',acc:.85,snd:'rifle',desc:'균형 잡힌 기본 보병. 중거리 사격'},
+ sword:{name:'소총병',cost:25,hp:90,dmg:12,range:8,cd:1.1,spd:2.8,unlock:1,shot:'bullet',acc:.85,snd:'rifle',desc:'균형 잡힌 기본 보병. 중거리 사격'},
  spear:{name:'기관단총병',cost:35,hp:85,dmg:5,range:5.5,cd:.28,spd:3.3,unlock:2,shot:'bullet',acc:.7,snd:'smg',run:1,desc:'우지! 짧은 거리에서 빠르게 연사. 달리면서도 쏨'},
  axe:{name:'산탄총병',cost:40,hp:120,dmg:24,range:3.8,cd:1.3,spd:2.7,unlock:3,shot:'bullet',acc:.95,pel:1.5,snd:'shotgun',desc:'가까이 오면 한 방이 큼. 맞은 적 주변까지 산탄 피해'},
  bow:{name:'저격수',cost:45,hp:60,dmg:42,range:16,cd:2.8,spd:2.4,unlock:3,shot:'bullet',acc:.97,snd:'snipe',desc:'아주 먼 거리에서 강한 한 방. 건물에 가리면 못 쏨'},
@@ -427,7 +427,7 @@ const TYPES={
  turret:{name:'자동 포탑',cost:75,hp:260,dmg:6,range:9,cd:.24,spd:0,unlock:4,shot:'bullet',acc:.7,snd:'mg',run:1,fixed:1,armor:.3,lim:2,desc:'설치형 기관포. 움직이지 못하지만 사거리 안의 적에게 쉬지 않고 연사 (최대 2대)'},
  sand:{name:'모래주머니',cost:10,hp:200,dmg:0,range:0,cd:1,spd:0,unlock:1,prop:1,desc:'엄폐물 (병사 수에 안 들어감, 최대 6개). 뒤에 있는 아군이 받는 사격 피해 -50%, 폭발·총알을 대신 맞다가 부서짐'},
  ecmd:{name:'적 지휘관',cost:0,hp:420,dmg:14,range:3.6,cd:1.0,spd:3.2,unlock:1,cmd:1,ecmd:1,shot:'bullet',acc:.95,pel:1.4,snd:'shotgun',scale:1.15,desc:'적의 지휘관. 산탄총을 들고 직접 돌격하는 근거리형'},
- cmd:{name:'지휘관',cost:0,hp:240,dmg:36,range:10,cd:1.1,spd:3.0,unlock:1,shot:'bullet',acc:.9,snd:'rifle',run:1,cmd:1,kite:1,scale:1.12,desc:'꼭 한 명 출전. 죽으면 패배! 소총으로 사격(이동 중에도 사격 가능)하고 근접 적이 붙으면 물러났다가 다시 쏨'},
+ cmd:{name:'지휘관',cost:0,hp:240,dmg:36,range:8.5,cd:1.1,spd:3.0,unlock:1,shot:'bullet',acc:.9,snd:'rifle',run:1,cmd:1,kite:1,scale:1.12,desc:'꼭 한 명 출전. 죽으면 패배! 소총으로 사격(이동 중에도 사격 가능)하고 근접 적이 붙으면 물러났다가 다시 쏨'},
  boss:{name:'중장갑 돌격대장',cost:0,hp:750,dmg:9,range:9,cd:.18,spd:1.8,unlock:999,shot:'bullet',acc:.6,snd:'mg',run:1,armor:.3,scale:2.0,boss:1,model:'gun',desc:'5라운드마다 등장. 중장갑에 기관총을 난사하고 주기적으로 주변을 밀쳐냄'},
  boss2:{name:'박격포 대장',cost:0,hp:520,dmg:30,range:13,cd:2.6,spd:1.6,unlock:999,shot:'bomb',splash:3.4,armor:.2,scale:1.9,boss:1,model:'bomb',desc:'멀리서 폭탄을 퍼붓고 주기적으로 3연속 포격'},
  boss3:{name:'방탄 돌격병',cost:0,hp:1000,dmg:26,range:2.2,cd:1.5,spd:2.1,unlock:999,cleave:2.2,armor:.55,scale:2.1,boss:1,model:'shield',desc:'엄청 단단함. 뒤에 있는 저격수·사수에게 돌진해서 들이받음'},
@@ -3503,7 +3503,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 }
 </script>
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="e0ff939fde",L="2026.12.22 22:03",M="대장 돌파 모드·특수 능력·도전 이어서 시작";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="a146d22a68",L="2026.12.22 22:05",M="소총 사거리 10→8";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3513,7 +3513,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="e0ff939fde";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="a146d22a68";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
