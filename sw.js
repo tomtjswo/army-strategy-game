@@ -1,4 +1,4 @@
-const V='army-1c0ef7b430';const CORE=['index.html','three.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const V='army-afedd3b025';const CORE=['index.html','three.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.pathname.endsWith('version.json')||u.pathname.endsWith('changelog.json'))return;
