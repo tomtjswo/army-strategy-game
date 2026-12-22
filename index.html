@@ -3161,8 +3161,18 @@ loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
-<script>(()=>{const V="7a5ca06b3e";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-let shown=0;async function chk(){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){shown=1;const b=document.createElement("div");b.innerHTML="🔄 새 버전"+(j.msg?": <b>"+String(j.msg).replace(/[<>&]/g,"")+"</b>":"이 나왔어요")+"<br><small style='font-weight:400;opacity:.85'>눌러서 업데이트</small>";b.style.textAlign="center";
+<style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}</style>
+<script>(()=>{const V="dfb3344620",L="2026.12.22 17:12",M="버전 정보·업데이트 버튼 추가";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
+function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
+p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><div id="verS"></div>';
+const box=t.querySelector('.tbox,.box,div')||t;box.appendChild(p);
+p.addEventListener('click',e=>e.stopPropagation());
+document.getElementById('verC').onclick=async()=>{const s=document.getElementById('verS'),d=document.getElementById('verD');s.textContent='확인 중…';try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v===V){s.textContent='✅ 최신 버전이에요';d.disabled=true}else{nv=j;s.textContent='🆕 새 버전 '+(j.label||'')+(j.msg?' · '+j.msg:'');d.disabled=false}}catch(e){s.textContent='⚠ 인터넷 연결을 확인해 주세요'}};
+document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
+addEventListener('load',()=>setTimeout(mk,300))})();</script>
+<script>(()=>{const V="dfb3344620";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+let shown=0;async function chk(){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){shown=1;const b=document.createElement("div");b.innerHTML="🔄 새 버전"+(j.label?" "+j.label:"")+(j.msg?": <b>"+String(j.msg).replace(/[<>&]/g,"")+"</b>":"이 나왔어요")+"<br><small style='font-weight:400;opacity:.85'>눌러서 업데이트</small>";b.style.textAlign="center";
 b.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:99999;background:#4c8dff;color:#fff;font:700 15px sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer";
 b.onclick=()=>{try{if(typeof save==="function")save()}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
 addEventListener("load",()=>setTimeout(chk,3000));document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});setInterval(chk,30000)})();</script>
