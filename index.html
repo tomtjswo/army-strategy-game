@@ -444,7 +444,7 @@ const TYPES={
  dmr:{name:'지정사수',cost:40,hp:70,dmg:22,range:13,cd:1.6,spd:2.5,unlock:8,shot:'bullet',acc:.93,snd:'rifle',desc:'저격수보다 짧지만 빠르게 쏘는 정밀 소총. 최대 3명'},
  spec:{name:'특수부대원',cost:70,hp:160,dmg:9,range:6.5,cd:.3,spd:4.0,unlock:14,shot:'bullet',acc:.82,snd:'smg',run:1,armor:.2,desc:'방탄복을 입은 정예 돌격병. 빠르고 달리면서 연사. 최대 2명'},
  apc:{name:'장갑차',cost:260,hp:1450,dmg:27,crew:2,range:11.5,cd:.55,spd:2.7,unlock:20,shot:'bullet',acc:.75,snd:'mg',run:1,armor:.5,veh:1,scale:2.8,desc:'대구경 기관포를 단 장갑차. 아주 단단하고 한 발이 셈. 연사는 느림. 최대 2대'},
- tank:{name:'전차',cost:240,hp:1350,dmg:190,range:17,cd:8,spd:1.15,unlock:26,shot:'bomb',splash:3.8,minR:3,los:1,armor:.6,veh:1,scale:3.2,crew:3,desc:'아주 먼 곳에 큰 범위 폭발. 포탄 장전이 아주 느리고 이동도 느림. 엄청 단단함. 터지면 승무원 3명이 탈출. 최대 1대'},
+ tank:{name:'전차',cost:240,hp:675,dmg:190,range:17,cd:8,spd:1.15,unlock:26,shot:'bomb',splash:3.8,minR:3,los:1,armor:.6,veh:1,scale:3.2,crew:3,desc:'아주 먼 곳에 큰 범위 폭발. 포탄 장전이 아주 느리고 이동도 느림. 장갑이 두꺼움. 터지면 승무원 3명이 탈출. 최대 1대'},
  heli:{name:'공격 헬기',cost:380,hp:440,dmg:13,range:11.5,cd:.18,spd:4.2,unlock:34,shot:'bullet',acc:.75,snd:'mg',fly:1,veh:1,armor:.1,scale:3.0,desc:'하늘을 떠다니며 건물·지형을 무시하고 빠르게 사격. 근접병은 공격 못 함. 화력은 강하지만 기체가 약함. 극후반 병종. 최대 2대'},
  android:{name:'전투 안드로이드',cost:110,hp:300,dmg:22,range:1.5,cd:.6,spd:4.6,unlock:30,armor:.3,robo:1,reboot:1,cleave:1.2,desc:'근접 전투 로봇. 빠르고 단단하며 주변 적까지 벰. 쓰러지면 한 번 재부팅해 체력 35%로 다시 일어남. 최대 3대'},
  laser:{name:'레이저 소총병',cost:80,hp:120,dmg:28,range:12,cd:1.3,spd:2.6,unlock:32,shot:'bullet',acc:1,snd:'snipe',laser:1,desc:'절대 빗나가지 않는 레이저 소총. 먼 거리 정밀 사격. 최대 3명'},
@@ -2188,6 +2188,8 @@ function setupRound(){applyCmdW();
   const cxp=(x0+x1)/2+sh,cyp=y0-(zOpt.pT-VH/2)/sc+(ATK?VH*(VW<700?.035:.07)/sc:0),zr=cyp/KY;return new V3(cxp*cR-zr*sR,0,cxp*sR+zr*cR)})(),E=units.filter(u=>u.team===1);S.pvTok=(S.pvTok||0)+1;
  // 공격전 배치 화면: 적 거점(가운데) + 우리 진입 지점 2곳이 모두 보이게
  if(ATK){const P=[];wedgePts().forEach(([x,z])=>P.push(new V3(x,heightAt(x,z),z)));if(MAP.corr){const z=MAP.box.Z1-16,o=MAP.off(z);for(const x of[o-MAP.cw,o+MAP.cw])P.push(new V3(x,MAP.baseH,z))}const wf=fitView(P,{...zOpt,pT:zOpt.pT+(VW<700?6:40),pL:zOpt.pL+(VW<700?14:0),pR:zOpt.pR+(VW<700?14:0),maxD:120});t1.set(wf.tx,wf.ty,wf.tz);d1=wf.d*(MAP.corr?(VW<700?.9:1):VW<700?.64:.72)}
+ // 캠페인·무한 모드: 배치 화면 30% 확대 (수비전은 방어 구역 가운데, 공격전은 보던 곳 가운데 기준)
+ if(!SOLO()){const k=1.3,sc=Math.min(VW,VH)*1.6/d1,off=(zOpt.pT-zOpt.pB)/2,r0=rZ(t1.x,t1.z),Y=zp.map(([x,z])=>rZ(x,z)*KY-(MAP.baseH||0)*HU),cy=ATK?r0*KY+off/sc:(Math.min(...Y)+Math.max(...Y))/2,dz=(cy-off/(sc*k))/KY-r0;t1.x-=dz*sR;t1.z+=dz*cR;d1/=k}
  S.prepCam={x:t1.x,y:t1.y,z:t1.z,d:d1};
  if(E.length&&!(S.ch&&S.ch.kind==='endless')){const f=ATK?fitView(eZone().map(([x,z])=>new V3(x,MAP.baseH||0,z)),zOpt):fitView([...E.map(u=>u.g.position),...[[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE]].map(([x,z])=>new V3(x,MAP.baseH||0,z))],{pT:zOpt.pT+4,pB:zOpt.pB+4,pL:zOpt.pL+10,pR:zOpt.pR+10,pad:1.6,maxD:140});controls.target.set(f.tx,f.ty,f.tz);setDist(f.d);camTw=null;S.preview=1;const tok=S.pvTok;flashHint(ATK?'👀 적 거점 방어 배치':'👀 이번 라운드 적 병력과 우리 방어 구역');if(!ATK&&markers)markers.visible=false;
   setTimeout(()=>{if(S.pvTok!==tok)return;S.preview=0;if(markers)markers.visible=true;if(S.phase!=='prep')return;setTimeout(()=>{if(S.phase==='prep'&&$('cards').style.display!=='flex'){tut(ATK?'attack':'prep');if(curEv())tut('event')}},900);camTw={p0:camPos().clone(),t0:controls.target.clone(),p1:t1.clone().add(new V3(0,d1*.8,d1*.6)),t1,k:0};showCards()},MAP.corr?1500:2000)}
@@ -3271,12 +3273,12 @@ function autoCam(dt){const CM=SOLO()?(S.camM==="fight"?"fight":"cmd"):S.camM;
   const sw=Math.max(4,x1-x0+pad*2),sh=Math.max(3,y1-y0+pad*2),d=Math.min(VW,VH)*1.6/Math.min((VW-pL-pR)/sw,(VH-pT-pB)/sh);return{x0,x1,y0,y1,hy,d}};
  const ctr=(f,want)=>{const sc2=Math.min(VW,VH)*1.6/want,cx2=(f.x0+f.x1)/2-(pL-pR)/2/sc2,rz=(f.y0+f.y1)/2/KY-(pT-pB)/2/(sc2*KY);return{x:cx2*cR-rz*sR,z:cx2*sR+rz*cR}};
  // 자동 시점 모드: 전투 위주 / 대장 위주 (해당 대상이 없으면 기본 동작)
- if(CM==="fight"||CM==="cmd"){let P=null,minD=CM==="cmd"?34:30;const dd=(a,b)=>Math.hypot(a.g.position.x-b.g.position.x,a.g.position.z-b.g.position.z);
+ if(CM==="fight"||CM==="cmd"){const Z=SOLO()?1:.76;let P=null,minD=(CM==="cmd"?34:30)*Z;const dd=(a,b)=>Math.hypot(a.g.position.x-b.g.position.x,a.g.position.z-b.g.position.z);
   if(CM==='cmd'){const c=units.find(u=>u.team===0&&u.alive&&TYPES[u.type].cmd);if(c){P=[c.g.position];for(const e of units)if(e.alive&&e.team!==0&&!(e.wait>0)&&!e.stealth&&dd(e,c)<12)P.push(e.g.position);autoU=c}}
   else{const F=units.filter(u=>u.alive&&!(u.wait>0)&&!u.stealth&&!TYPES[u.type].fixed&&(battleT-(u.lastAtk??-9)<2.5||battleT-(u.lastHitT??-9)<2.5));
    if(F.length){let best=null,bs=0;for(const u of F){let n=(u===autoU?2:0);for(const o of F)if(dd(o,u)<10)n+=1+(o.heat||0)*.02;if(n>bs){bs=n;best=u}}autoU=best;P=F.filter(o=>dd(o,best)<12).map(o=>o.g.position);S.camFT=battleT;S.camFP=P.map(p=>({x:p.x,y:p.y,z:p.z}))}
    else if(battleT-(S.camFT??-9)<2.5&&S.camFP)P=S.camFP}
-  if(P&&P.length){const f=fit(P,3),d=Math.max(minD,Math.min(80,f.d)),c=ctr(f,d);autoMode=CM+'M';const t=controls.target,len=camDist()||40,sp=SOLO()&&battleT<4?3.5:1,k=1-Math.exp(-dt*1.2*sp),kz=1-Math.exp(-dt*(d>len?1.6:.8)*sp);camGoal={x:c.x,z:c.z,d,t:battleT};t.x+=(c.x-t.x)*k;t.z+=(c.z-t.z)*k;const nl=len+(d-len)*kz;camera.position.set(t.x,t.y+nl*.8,t.z+nl*.6);return}
+  if(P&&P.length){const f=fit(P,3),d=Math.max(minD,Math.min(80,f.d)*Z),c=ctr(f,d);autoMode=CM+'M';const t=controls.target,len=camDist()||40,sp=SOLO()&&battleT<4?3.5:1,k=1-Math.exp(-dt*1.2*sp),kz=1-Math.exp(-dt*(d>len?1.6:.8)*sp);camGoal={x:c.x,z:c.z,d,t:battleT};t.x+=(c.x-t.x)*k;t.z+=(c.z-t.z)*k;const nl=len+(d-len)*kz;camera.position.set(t.x,t.y+nl*.8,t.z+nl*.6);return}
  }
  // 기본 모드: 방어 진형은 늘 화면에 담고, 교전이 일어난 곳(여러 곳이면 전부)을 함께 담음
  if(CM!=="fight"&&CM!=="cmd"){const dd=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=[];
@@ -3288,7 +3290,8 @@ function autoCam(dt){const CM=SOLO()?(S.camM==="fight"?"fight":"cmd"):S.camM;
   const many=units.filter(u=>u.alive&&!(u.wait>0)&&!TYPES[u.type].fixed).length>14,far=o=>many&&(TYPES[o.type].range||0)>=12;
   for(const u of units){if(!u.alive||u.wait>0||u.stealth||TYPES[u.type].fixed)continue;if(battleT-(u.lastAtk??-9)<2||battleT-(u.lastHitT??-9)<2){if(far(u)&&battleT-(u.lastHitT??-9)>=2)continue;P.push(u.g.position);const h=u.lastHitBy;if(h&&h.alive&&!h.isBase&&!h.stealth&&battleT-(u.lastHitT??-9)<2.5&&!(far(h)||(many&&dd(h.g.position,u.g.position)>12)))P.push(h.g.position)}}
   {const aE=units.filter(u=>u.team===1&&!TYPES[u.type].fixed),rE=aE.filter(u=>u.alive&&!u.stealth);if(aE.length>=3&&rE.length&&rE.length<aE.length*.2)rE.forEach(u=>P.push(u.g.position))}
-  if(P.length){const f=fit(P,2.6),d=Math.max(26,Math.min(125,f.d*(ATK?1.2:1))),c=ctr(f,d);autoMode='base';
+  if(P.length){// 전체 구도보다 30% 확대하고, 교전이 있으면 그쪽으로 치우쳐 비춤
+   const f=fit(P,2.6),q=fight.length?fit(fight.map(u=>u.g.position),2.6):null,d=Math.max(20,Math.min(85,q?Math.max(f.d*.7,Math.min(f.d*.82,q.d)):f.d*.7)),mx=(a,b)=>a*.45+b*.55,c=ctr(q?{x0:mx(f.x0,q.x0),x1:mx(f.x1,q.x1),y0:mx(f.y0,q.y0),y1:mx(f.y1,q.y1)}:f,d);autoMode='base';
    if(!camGoal||camGoal.t>battleT)camGoal={x:c.x,z:c.z,d,t:battleT};const kg=1-Math.exp(-dt*1.5);camGoal.x+=(c.x-camGoal.x)*kg;camGoal.z+=(c.z-camGoal.z)*kg;camGoal.d+=(d-camGoal.d)*kg;camGoal.t=battleT;
    const t=controls.target,len=camDist()||40,k=1-Math.exp(-dt*1.5),kz=1-Math.exp(-dt*(camGoal.d>len?1.3:.8));t.x+=(camGoal.x-t.x)*k;t.z+=(camGoal.z-t.z)*k;const nl=len+(camGoal.d-len)*kz;camera.position.set(t.x,t.y+nl*.8,t.z+nl*.6);return}}
  // 첫 화면(배치 화면 구도)에 적이 아직 안 보이면 그 구도를 그대로 유지
@@ -3299,7 +3302,7 @@ function autoCam(dt){const CM=SOLO()?(S.camM==="fight"?"fight":"cmd"):S.camM;
   const P=M.map(u=>u.g.position);for(const e of units)if(e.team===1&&e.alive&&!e.stealth&&M.some(a=>dd(a.g.position,e.g.position)<10))P.push(e.g.position);
   const sv=(MAP.srv||[]).slice().sort((a,b)=>dd(a,ctrU.g.position)-dd(b,ctrU.g.position))[0],cap=Math.min(110,(S.capD||48)*(mob?1.9:1.6));
   let f=sv?fit([...P,{x:sv.x,y:MAP.baseH||0,z:sv.z}],3):null;if(!f||f.d>cap)f=fit(P,3);
-  const d=Math.max(40,Math.min(cap*1.2,f.d*1.25)),c=ctr(f,d);S.homeCam={x:c.x,z:c.z,d}}}
+  const d=Math.max(30,Math.min(cap*1.2,f.d*1.25)*.72),c=ctr(f,d);S.homeCam={x:c.x,z:c.z,d}}}
  const H=S.homeCam;if(H){const sc=Math.min(VW,VH)*1.6/H.d,hx=rX(H.x,H.z),hy2=rZ(H.x,H.z)*KY;
   const seen=units.some(u=>{if(u.team===0||!u.alive||u.wait>0||u.stealth)return false;const p=u.g.position,sx=(rX(p.x,p.z)-hx)*sc+VW/2,sy=(rZ(p.x,p.z)*KY-p.y*HU-hy2)*sc+VH/2;return sx>VW*.08&&sx<VW*.92&&sy>pT+20&&sy<VH-pB-20});
   if(seen||fight.length||rest)S.seenT=battleT;if(!seen&&!fight.length&&!rest&&battleT-(S.seenT??-99)>4){autoMode='home';autoU=null;
@@ -3713,7 +3716,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="2fc1a18f17",L="2026.12.23 14:03",M="캠페인 난이도 정리·연패 보정, 화염방사병 하향, 대장 돌파 보상 조건, 훈장 능력 추가";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="f2143ec942",L="2026.12.23 14:20",M="캠페인·무한 모드 화면 확대 (배치 30%·자동 시점), 전차 체력 절반";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3723,7 +3726,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="2fc1a18f17";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="f2143ec942";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
