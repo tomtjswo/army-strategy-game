@@ -453,7 +453,7 @@ const TYPES={
  ltur:{name:'레이저 포탑',cost:70,hp:220,dmg:22,range:13,cd:1.5,spd:0,unlock:10,shot:'bullet',acc:1,snd:'snipe',fixed:1,armor:.3,lim:2,desc:'빗나가지 않는 레이저를 먼 거리로 쏘는 포탑. 연사는 느림. 최대 2개'},
  titan:{name:'타이탄 강화병',cost:300,hp:900,dmg:14,range:9,cd:.15,spd:2.6,unlock:999,ex:1,shot:'bullet',acc:.8,snd:'mg',run:1,armor:.5,scale:1.7,lim:1,desc:'초월 카드 전용. 거대한 강화 갑옷에 중기관총. 엄청 단단하고 달리면서 난사. 최대 1명'},
  rail:{name:'레일건 저격병',cost:220,hp:150,dmg:130,range:19,cd:4.5,spd:2.5,unlock:999,ex:1,shot:'bullet',acc:1,snd:'snipe',lim:1,desc:'초월 카드 전용. 전자기 레일건으로 맵 끝에서 한 방에 꿰뚫음. 절대 빗나가지 않음. 최대 1명'},
- giant:{name:'화염방사병',cost:170,hp:480,dmg:14,range:2.6,cd:.35,spd:2.9,unlock:8,cleave:1.8,armor:.25,scale:1.25,flame:1,desc:'짧은 거리에 불을 뿜어 앞쪽 적을 한꺼번에 태움. 두꺼운 방호복'}
+ giant:{name:'화염방사병',cost:170,hp:300,dmg:14,range:2.6,cd:.35,spd:2.9,unlock:8,cleave:1.8,armor:.1,scale:1.25,flame:1,desc:'짧은 거리에 불을 뿜어 앞쪽 적을 한꺼번에 태움. 두꺼운 방호복'}
 };
 // 병사 수를 줄이고 한 명 한 명을 강하게: 가격·체력·공격력 2배 (아군·적 동일 → 난이도 유지)
 for(const k in TYPES){const T=TYPES[k];if(T.cmd){T.dmg*=2;T.hp=Math.round(T.hp*1.5)}else{T.cost*=2;T.hp*=2;T.dmg*=2}}
@@ -513,7 +513,7 @@ const cap=r=>Math.max(3,Math.min(30,6+r*2)+cardFx().cap+(SOLO()?0:rbLv('cap')));
 const LIM2={bow:1,fist:8,stone:8,sword:8,dmr:3,spec:2,apc:2,tank:1,heli:2,android:3,laser:3,exo:2};
 const limOf=k=>{if(LIM2[k])return LIM2[k];if(TYPES[k].lim)return TYPES[k].lim;const c=TYPES[k].cost;return c>=300?2:c>=170?3:c>=100?4:6};
 const cntOf=k=>units.filter(u=>u.team===0&&u.type===k).length;
-const enemyBudget=r=>Math.round((70+(r-1)*66+.4*r*r)*1.08*(1.2+.8*Math.max(0,1-(r-1)/12))*(1+curseFx().ecnt/100));
+const enemyBudget=r=>Math.round((70+(r-1)*66+.4*r*r)*1.08*(1.05+.45*Math.max(0,1-(r-1)/12))*(1+curseFx().ecnt/100));
 const budget=r=>100+(r-1)*60;
 const ATK_T=240;const isAtk=r=>(S.ch&&S.ch.kind==='solo')||tierOf(r)%2===1;let ATK=false;const DZ=5.5;
 const modeName=r=>SOLO()?'대장 돌파':isAtk(r)?'공격전':'수비전';
@@ -565,7 +565,7 @@ function rbWin(){const g=rbGain(),N=S.rbN||0;
  $('rbGo').onclick=()=>{if(!g)return;if(!confirm(`환생할까요?\n캠페인이 1라운드부터 다시 시작되고, 보석·유물·지휘관 보석 강화·작전 카드·해금 병종, 무한 모드·대장 돌파 기록이 초기화돼요. (훈장·특수 능력은 유지)\n💠 환생석 ${g}개를 받아요.`))return;
   const D=defaults();S.rb=(S.rb||0)+g;S.rbN=N+1;S.lifeBest=0;S.mapSeed=1+(Math.random()*1e6|0);S.round=1;S.cards=[];S.curses=[];S.unlocked=D.unlocked.slice();S.promo={};S.formation=[];S.lastForm=[];S.cardPend=0;S.cardOpt=null;S.badOpt=null;S.lossStreak=0;S.evSeed=1+(Math.random()*1e9|0);S.gems=0;S.relics=[];S.equip=[];S.cmdUp={};S.chBestT=0;S.chBest=0;S.endFloor=0;S.soloBest=0;S.soloFloor=0;S.upg={};S.stars={};
   cardsChanged();sfx('start');announce('♻️ 환생!','#c9a8ff');save();$('modal').style.display='none';goMenu()}}
-const SK={drone:{n:'전투 드론',d:'드론 2기가 대장을 따라다니며 사격',ic:'🛸',cost:60},orbit:{n:'궤도 폭격',d:'쿨타임마다 적이 가장 많은 곳에 큰 폭발',ic:'🛰️',cost:80},
+const SK={thrift:{n:'보석 절약',d:'지휘관 보석 강화 비용 감소 (레벨마다 -5%, 최대 -50%)',ic:'💎',cost:40},medal2:{n:'전공 포상',d:'대장 돌파에서 받는 훈장 증가 (레벨마다 +5%)',ic:'🏅',cost:70},drone:{n:'전투 드론',d:'드론 2기가 대장을 따라다니며 사격',ic:'🛸',cost:60},orbit:{n:'궤도 폭격',d:'쿨타임마다 적이 가장 많은 곳에 큰 폭발',ic:'🛰️',cost:80},
  undy:{n:'불굴',d:'전투마다 한 번, 쓰러질 피해를 받으면 체력 1로 버티고 잠시 무적',ic:'🔰',cost:70},
  guard:{n:'호위 안드로이드',d:'전투마다 대장을 지키는 전투 안드로이드 1대가 함께 출격',ic:'🤖',cost:90},
  decoy:{n:'홀로그램 미끼',d:'쿨타임마다 적의 공격을 끌어모으는 홀로그램 분신을 세움',ic:'🎈',cost:55},
@@ -579,7 +579,7 @@ const SK={drone:{n:'전투 드론',d:'드론 2기가 대장을 따라다니며 �
 const SK_OLD={emp:50,med:40,frenzy:45,weak:45,air:85,nano:50,counter:55};
 const skLv=k=>(S.skills&&S.skills[k])|0,skCost=lv=>12+lv*10,SK_MAX=10;
 const skOn=k=>!!SK[k]&&skLv(k)>0;
-const skInfo=(k,lv)=>({plague:`초당 대장 공격력 ${12+lv*2}% · 6초 지속`,tyrant:`반경 ${(5+lv*.2).toFixed(1)}칸 · 적 공격력 -${20+lv*2}% · 체력 ${15+lv}% 이하 적 항복`,mirror:`복제 ${1+Math.floor(lv/4)}명 · 원본의 ${60+lv*5}%`,chaos:`기적 확률 ${Math.round(25*(1+lv*.08))}%`,blackhole:`쿨 ${Math.round(34-lv*1.2)}초 · 폭발 대장 공격력 ${250+lv*30}%`,rift:`쿨 ${32-lv}초 · ${(8+lv*.4).toFixed(1)}초 동안 3대`,guard:`안드로이드 공격력 ${50+lv*6}% · 체력 ${60+lv*8}%`,decoy:`쿨 ${Math.round(26-lv)}초 · ${(5+lv*.4).toFixed(1)}초 유지`,air:`쿨 ${Math.round(40-lv*1.5)}초 · 1발당 대장 공격력 ${120+lv*15}%`,nano:`받는 피해 -${15+lv*2}%`,counter:`확률 ${15+lv*2}% · 대장 공격력 ${150+lv*10}%`,rewind:`5초 전 체력으로 + 무적 ${(1+lv*.1).toFixed(1)}초`,drone:`드론 공격력: 대장의 ${15+lv*3}%`,orbit:`쿨 ${Math.round(36-lv*1.5)}초 · 대장 공격력 ${300+lv*40}%`,emp:`쿨 30초 · 기절 ${(2+lv*.15).toFixed(1)}초`,med:`쿨 ${25-lv}초 · 체력 ${25+lv*3}% 회복`,undy:`무적 ${(2+lv*.2).toFixed(1)}초`,frenzy:`중첩당 공격 속도 +${6+lv}%`,weak:`치명타 ${(2+lv*.15).toFixed(2)}배`})[k];
+const skInfo=(k,lv)=>({thrift:`비용 -${Math.min(50,lv*5)}%`,medal2:`훈장 +${lv*5}%`,plague:`초당 대장 공격력 ${12+lv*2}% · 6초 지속`,tyrant:`반경 ${(5+lv*.2).toFixed(1)}칸 · 적 공격력 -${20+lv*2}% · 체력 ${15+lv}% 이하 적 항복`,mirror:`복제 ${1+Math.floor(lv/4)}명 · 원본의 ${60+lv*5}%`,chaos:`기적 확률 ${Math.round(25*(1+lv*.08))}%`,blackhole:`쿨 ${Math.round(34-lv*1.2)}초 · 폭발 대장 공격력 ${250+lv*30}%`,rift:`쿨 ${32-lv}초 · ${(8+lv*.4).toFixed(1)}초 동안 3대`,guard:`안드로이드 공격력 ${50+lv*6}% · 체력 ${60+lv*8}%`,decoy:`쿨 ${Math.round(26-lv)}초 · ${(5+lv*.4).toFixed(1)}초 유지`,air:`쿨 ${Math.round(40-lv*1.5)}초 · 1발당 대장 공격력 ${120+lv*15}%`,nano:`받는 피해 -${15+lv*2}%`,counter:`확률 ${15+lv*2}% · 대장 공격력 ${150+lv*10}%`,rewind:`5초 전 체력으로 + 무적 ${(1+lv*.1).toFixed(1)}초`,drone:`드론 공격력: 대장의 ${15+lv*3}%`,orbit:`쿨 ${Math.round(36-lv*1.5)}초 · 대장 공격력 ${300+lv*40}%`,emp:`쿨 30초 · 기절 ${(2+lv*.15).toFixed(1)}초`,med:`쿨 ${25-lv}초 · 체력 ${25+lv*3}% 회복`,undy:`무적 ${(2+lv*.2).toFixed(1)}초`,frenzy:`중첩당 공격 속도 +${6+lv}%`,weak:`치명타 ${(2+lv*.15).toFixed(2)}배`})[k];
 let heroT={};
 function beam(from,to,col){const tp=to.g?new V3(to.g.position.x,to.g.position.y+1.2,to.g.position.z):to;const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([from,tp]),new THREE.LineBasicMaterial({color:col,transparent:true}));scene.add(ln);effects.push({o:ln,life:.18,max:.18,fn:(e,p)=>e.o.material.opacity=p})}
 function dropUnit(u){unitLayer.remove(u.g);scene.remove(u.bar);if(u.icon)scene.remove(u.icon);if(follow===u)unfollow();units=units.filter(q=>q!==u)}
@@ -687,12 +687,13 @@ function doFuse(){const st=fusePlan();let made=[];const fresh=[[],[],[],[],[]];
  const fin=new Set(S.relics.map(r=>r.id));made=made.filter(r=>fin.has(r.id));return made}
 let fuseAsk=false;
 function mkRelic(g){const P=REL.filter(r=>r.only?r.only===g:g<5||Math.random()<.7);return{id:++S.seq,g,e:P[Math.random()*P.length|0].id}}
-const budgetNow=()=>SOLO()?0:Math.round((budget(S.round)*(1-curseFx().pts/100)*(1+.04*rbLv('pts'))+relicFx().pts+cardFx().pts)*(S.ch&&S.ch.rule.pts||1));
+const lossBoost=()=>S.ch?0:Math.min(.36,.12*(S.lossStreak||0));
+const budgetNow=()=>SOLO()?0:Math.round((budget(S.round)*(1-curseFx().pts/100)*(1+.04*rbLv('pts'))*(1+lossBoost())+relicFx().pts+cardFx().pts)*(S.ch&&S.ch.rule.pts||1));
 // ---- 도전 모드
 const WRULES=[{n:'근접 병종만 (총기 금지)',melee:1},{n:'배치 포인트 70%',pts:.7},{n:'적 체력 +40%',ehp:1.4},{n:'저격수·기관총·로켓 금지',ban:['bow','gun','cannon']},{n:'방패병·의무병 금지',ban:['shield','medic']},{n:'매 라운드 보스 등장',boss:1}];
 const weekNo=()=>Math.floor((Date.now()/864e5-4)/7),weekRule=()=>WRULES[((weekNo()%WRULES.length)+WRULES.length)%WRULES.length];
 function startCh(kind){S.ch={kind,rule:kind==='weekly'?weekRule():{},camp:S.round};S.round=kind==='endless'?[1,11,21][Math.random()*3|0]:1;S.einfo=false;if(kind==='endless')S.endFloor=Math.max(S.endFloor||0,Math.floor((S.chBestT||0)*2/3));S.endOff=kind==='endless'?S.endFloor:0;
- if(kind==='solo'){const st=soloStartR();S.soloFloor=st;S.round=st;S.solo={lv:st,aug:{},soul:0,dice:1,pend:st-1,rr:0,eaug:{}};eAugGain(st-1);S.formation=S.formation.filter(f=>f.t==='cmd')}
+ if(kind==='solo'){const st=soloStartR();S.soloFloor=st;S.round=st;S.solo={lv:st,st0:st,aug:{},soul:0,dice:1,pend:st-1,rr:0,eaug:{}};eAugGain(st-1);S.formation=S.formation.filter(f=>f.t==='cmd')}
  cardsChanged();sfx('start');setupRound();if(kind==='solo'&&S.solo.pend>0)soloAutoSkip()}
 function soloAutoSkip(){const s=S.solo,got=[];while(s.pend>0){const O=genAug();if(!O.length){s.pend=0;break}const k=O[Math.random()*O.length|0];augTake(k);got.push(k);s.pend--}
  const cnt={};got.forEach(k=>cnt[k]=(cnt[k]||0)+1);
@@ -702,7 +703,7 @@ function endCh(){const c=S.ch;if(!c)return 0;const cleared=S.round-1;let bonus=0
  if(c.kind==='endless'){const T=Math.floor(S.endT||0);S.endDrops=[];const prog=Math.max(S.best||0,c.camp||1),gC=Math.min(3,Math.floor(prog/8)),gT=Math.floor(T/150),up=Math.min(.5,.1+T/900),n=Math.min(8,Math.floor(T/50)+(T>=20?1:0)),g0=Math.min(4,gC+gT+1);const gs=[];for(let i=0;i<n;i++){const q=Math.random();gs.push(Math.max(0,Math.min(4,g0+(q<up?1:q<up+Math.max(.08,.3-T/1500)?-1:0))))}gs.sort((a,b)=>b-a);
   // 유물은 가장 좋은 등급 1개만, 나머지는 보석으로
   if(gs.length){const d=mkRelic(gs[0]);S.relics.push(d);autoEq(d);S.endDrops.push(d)}S.endGem=gs.slice(1).reduce((a,g)=>a+10+g*6,0)+Math.floor(T/30)*2;bonus+=S.endGem;if(T>(S.chBestT||0)){S.chBestT=T;bonus+=10}}
- else if(c.kind==='solo'){const pb=S.soloBest||0,m=medalsFor(cleared)+(cleared>pb?10:0);S.medal=(S.medal||0)+m;S.soloLast=m;if(cleared>pb)S.soloBest=cleared;S.solo=null}
+ else if(c.kind==='solo'){const pb=S.soloBest||0,run=cleared-((S.solo&&S.solo.st0||1)-1);S.soloRun=run;const m=run<5?0:Math.round((medalsFor(cleared)+(cleared>pb?10:0))*(1+.05*skLv('medal2')));S.medal=(S.medal||0)+m;S.soloLast=m;if(cleared>pb)S.soloBest=cleared;S.solo=null}
  else{const w=weekNo();if(!S.weekly||S.weekly.w!==w)S.weekly={w,best:0};if(cleared>S.weekly.best){bonus=(cleared-S.weekly.best)*4;S.weekly.best=cleared}}
  S.gems+=bonus;S.round=c.camp;S.ch=null;S.formation=S.formation.filter(f=>f.t==='cmd');cardsChanged();save();return bonus}
 const baseMax=r=>Math.round(300*(1+.15*tierOf(r)));
@@ -2015,7 +2016,7 @@ function cmdWPanel(){let P=document.getElementById('cwP');if(P){P.remove();retur
   const c=myCmd();if(c){const x=c.g.position.x,z=c.g.position.z,ap=c.autoP;unitLayer.remove(c.g);scene.remove(c.bar);if(c.icon)scene.remove(c.icon);units=units.filter(u=>u!==c);const n=spawn('cmd',0,x,z);n.autoP=ap;syncFormation()}
   sfx('click');save();ui();P.remove();flashHint('⭐ 지휘관 무기: '+TYPES[S.cmdW].name)}}
 const CUP=[{k:'hp',n:'체력',ic:'❤️',per:10,u:'%'},{k:'dmg',n:'공격력',ic:'⚔️',per:7,u:'%'},{k:'aspd',n:'공격 속도',ic:'⚡',per:4,u:'%'},{k:'spd',n:'이동 속도',ic:'👟',per:3,u:'%',mx:20},{k:'def',n:'받는 피해 감소',ic:'🛡️',per:2,u:'%',mx:30}],CUP_MAX=1e9;
-const cupLv=k=>SOLO()?0:(S.cmdUp&&S.cmdUp[k])|0,cupCost=lv=>15+lv*12+Math.floor(lv*lv*.6);
+const cupLv=k=>SOLO()?0:(S.cmdUp&&S.cmdUp[k])|0,cupCost=lv=>Math.max(1,Math.round((15+lv*12+Math.floor(lv*lv*.6))*(1-Math.min(.5,.05*skLv('thrift')))));
 function cmdTab(){const C=TYPES.cmd,st=statsFor('cmd',0);
  return`<div class="cupH"><div style="font-size:40px">⭐</div><div><b>지휘관</b><small>무기: ${cmdWName()} · 체력 ${Math.round(C.hp*st.hpm)} · 공격 ${Math.round(C.dmg*st.mul)} · 사거리 ${C.range} <span style="color:var(--mute)">(사거리는 강화할 수 없어요)</span></small></div></div>`+
  `<div class="cupL">${CUP.map(q=>{const lv=cupLv(q.k),M=q.mx||CUP_MAX,mx=lv>=M,c=cupCost(lv);return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>Lv.${lv}${q.mx?'/'+q.mx:''}</em></b><small>현재 +${lv*q.per}${q.u}${mx?' · 최대':` → +${(lv+1)*q.per}${q.u}`}</small>${q.mx?`<div class="bar"><i style="width:${lv/q.mx*100}%"></i></div>`:''}</div><button data-cup="${q.k}" ${mx||S.gems<c?'disabled':''}>${mx?'최대':'💎 '+c}</button></div>`}).join('')}</div>`+
@@ -2064,7 +2065,7 @@ function makeLabel(text,blue){
 // 적 편성: 라운드별 포인트를 받아 우리 자동 배치처럼 나눠 씀 (필수 특수병 → 고가 병종 → 역할 비율)
 const ECAP={bow:3,apc:2,tank:2,heli:2,spec:4,dmr:4,android:4,laser:4,exo:3,medic:3,shield:5,mortar:3,radio:3};
 function eSpecials(r,atk){if(SOLO()&&r<4)return[];const L=['bomb'];if(!atk){if(r>=6)for(let i=0;i<Math.min(3,1+Math.floor((r-6)/7));i++)L.push('mortar');if(r>=11)for(let i=0;i<Math.min(3,1+Math.floor((r-11)/8));i++)L.push('radio')}return L}
-function ePts(r,atk){if(SOLO())return 140+r*84+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.68-Math.max(0,r-15)*.004)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
+function ePts(r,atk){if(SOLO())return 140+r*84+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.8-Math.max(0,r-10)*.008)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*.86*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
 function composeEnemy(r,atk,pool,R){const total=ePts(r,atk);let left=total;const list=eSpecials(r,atk).slice();list.forEach(k=>left-=TYPES[k].cost);
  const cnt=k=>list.filter(q=>q===k).length,capOk=k=>ECAP[k]==null||cnt(k)<ECAP[k],role=k=>{const T=TYPES[k];return T.heal||k==='shield'||k==='trap'?'s':T.shot&&T.shot!=='mine'?'r':'m'};
  const skew=SOLO()?Math.max(.25,.55-r*.012):r>4?Math.max(.3,.6-(r-5)*.008):1,minC=Math.min(...pool.map(k=>TYPES[k].cost));
@@ -2118,7 +2119,7 @@ function genEnemy(r){
 }
 
 // 측면 우회: 가장자리를 따라 크게 돌아서 서버실 옆쪽으로 들어옴
-const bossMul=r=>(1+.08*tierOf(r))*(.8+r*.03);
+const bossMul=r=>(1+.08*tierOf(r))*(r<16?.45+r*.052:.8+r*.03);
 // 적 저격수는 최대 3명 (넘치면 소총병으로)
 function capSnipers(list,have=0){let nb=have;for(let i=0;i<list.length;i++)if(list[i]==='bow'&&++nb>3)list[i]='sword';
  const VC={apc:2,tank:2,heli:2,spec:4,dmr:4,android:4,laser:4,exo:3},al=units.filter(u=>u.team===1&&u.alive),cn={};for(const k in VC)cn[k]=al.filter(u=>u.type===k).length;
@@ -2273,7 +2274,7 @@ function endBattle(win,why){for(const id of['cdHud','cdHudE']){const h=$(id);if(
  }else{
   h=`<h2 style="color:var(--enemy)">${why||(ATK?'공격 실패':'서버 탈취당함')}</h2><div class="rw"><span class="gem"><i></i><b>+${rw}</b></span></div><p>남은 적 ${units.filter(u=>u.team===1&&u.alive).length}명</p>${mv}${dropH}`+
    `<p>작전 카드와 유물을 확인하고 다시 도전하세요.</p><div class="row2"><button class="sec" id="mmenu">🔧 강화 (카드·유물)</button><button id="mok">다시 도전</button></div>`;
-  if(SOLO()){const cl=S.round-1,prev=S.soloBest||0;endCh();const m=S.soloLast||0;h=`<h2 style="color:var(--enemy)">${why||'대장 전사'}</h2><p style="color:#ffd98a"><b>⭐ 대장 돌파 종료 · ${cl}라운드 돌파</b>${cl>prev?' · 새 최고 기록!':' · 최고 기록 '+prev+'라운드'}</p><div class="rw"><span class="gem" style="font-size:22px">🎖️ <b>+${m}</b></span></div><p>훈장 ${S.medal||0}개 · 지휘관 탭에서 특수 능력을 해금·강화하세요.</p><div class="row2"><button id="mmenu">메인으로</button><button class="sec" id="mok">캠페인 계속</button></div>`}
+  if(SOLO()){const cl=S.round-1,prev=S.soloBest||0;endCh();const m=S.soloLast||0;h=`<h2 style="color:var(--enemy)">${why||'대장 전사'}</h2><p style="color:#ffd98a"><b>⭐ 대장 돌파 종료 · ${cl}라운드 돌파</b>${cl>prev?' · 새 최고 기록!':' · 최고 기록 '+prev+'라운드'}</p><div class="rw"><span class="gem" style="font-size:22px">🎖️ <b>+${m}</b></span></div>${(S.soloRun||0)<5?`<p style="color:#ff9a8a">이번 도전에서 ${Math.max(0,S.soloRun||0)}라운드만 돌파해서 보상이 없어요 · 5라운드 이상 돌파해야 훈장을 받아요</p>`:''}<p>훈장 ${S.medal||0}개 · 지휘관 탭에서 특수 능력을 해금·강화하세요.</p><div class="row2"><button id="mmenu">메인으로</button><button class="sec" id="mok">캠페인 계속</button></div>`}
   else if(S.ch){const kind=S.ch.kind,cl=S.round-1,prev=kind==='endless'?(S.chBest||0):(S.weekly&&S.weekly.w===weekNo()?S.weekly.best:0),bonus=endCh();
    h=h.replace(/<p>보석으로[\s\S]*$/,`<p style="color:#ffd98a"><b>${kind==='endless'?'무한 모드':'주간 도전'} 종료 · ${cl}라운드 돌파</b>${cl>prev?' · 새 최고 기록!':` · 최고 기록 ${prev}라운드`}${bonus?` · 기록 보너스 보석 +${bonus}`:''}</p><div class="row2"><button id="mmenu">메인으로</button><button class="sec" id="mok">캠페인 계속</button></div>`)}
  }
@@ -2629,12 +2630,12 @@ function genOffer(){const t=rollTier(),own=S.cards||[],opts=[];
   if(d.ty){if(!mine.length)return;cand.push({c:id,k:mine[Math.random()*mine.length|0],w:2})}else cand.push({c:id,w:d.q?0:3,q:d.q})});
  {const sw=cand.reduce((a,x)=>a+(x.q?0:x.w),0),qs=cand.filter(x=>x.q);qs.forEach(x=>x.w=sw*.11/Math.max(1,qs.length))}
  if(t===1)mine.filter(k=>PROMO[k]&&(S.promo||{})[k]==null).forEach(k=>cand.push({c:'pro',k,i:Math.random()*PROMO[k].length|0,w:.8}));
- if(t===3)KEYS.filter(k=>TYPES[k].ex&&!S.unlocked.includes(k)).forEach(k=>cand.push({c:'unl',k,w:4}));
+ if(t===3)KEYS.filter(k=>TYPES[k].ex&&!S.unlocked.includes(k)).forEach(k=>cand.push({c:'unl',k,w:6}));
  for(let g=0;g<200&&opts.length<3&&cand.length;g++){const c=pickW(cand);if(opts.some(o=>o.c===c.c&&o.k===c.k))continue;const{w,q,...o}=c;opts.push(o)}
  // 해금 카드: 가끔 1장만. 먼 병종일수록 확률 낮음
  const locked=KEYS.filter(k=>!S.unlocked.includes(k)&&!TYPES[k].ex).sort((a,b)=>PRICE[a]-PRICE[b]);
- {const r=S.round,lk=locked.filter(k=>(TYPES[k].unlock||1)<=r+6),bs=Math.min(1.25,.5+r*.018);
-  if(t!==3&&lk.length&&Math.random()<Math.min(.42,.18+r*.006)){const ws=lk.map((k,i)=>({k,w:Math.pow(bs,i)}));const k=pickW(ws).k;opts[Math.random()*opts.length|0]={c:'unl',k}}}
+ {const r=S.round,lk=locked.filter(k=>(TYPES[k].unlock||1)<=r+8),bs=Math.min(1.3,.55+r*.02);
+  if(t!==3&&lk.length&&Math.random()<Math.min(.52,.25+r*.008)){const ws=lk.map((k,i)=>({k,w:Math.pow(bs,i)}));const k=pickW(ws).k;opts[Math.random()*opts.length|0]={c:'unl',k}}}
  return{r:S.round,t,o:opts}}
 function genBad(t){const opts=[];const ids=Object.keys(BT).filter(id=>BT[id].t===t);const cand=ids.map(id=>({c:id,w:BT[id].q?0:3,q:BT[id].q}));
  {const sw=cand.reduce((a,x)=>a+(x.q?0:x.w),0),qs=cand.filter(x=>x.q);qs.forEach(x=>x.w=sw*.22/Math.max(1,qs.length))}
@@ -3451,7 +3452,7 @@ function infoTab(){const r=S.round,F=relicFx(),atk=isAtk(r),L=enemyPreview(r),cn
  const comp=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="chip">${ICON[k]||''} ${TYPES[k].name} ×${n}</span>`).join('');
  const row=(a,b)=>`<div class="irow"><span>${a}</span><b>${b}</b></div>`;
  const mis=atk?`적 서버실 A·B 중 한 곳을 <b>5초 탈취</b>하거나 적 <b>전멸</b> · 제한 ${ATK_T}초`:`서버실 A·B를 지키세요 · 적이 <b>5초 탈취</b>하면 패배`;
- const tip=(S.lossStreak||0)>=2?`<p class="mtip">💡 ${S.lossStreak}판 연속 패배 중 · 유물 강화나 대가 카드 해제를 추천해요</p>`:'';
+ const tip=(lossBoost()>0?`<p class="mtip">🛟 연패 보정: 배치 포인트 +${Math.round(lossBoost()*100)}% (이기면 사라져요)</p>`:'')+((S.lossStreak||0)>=2?`<p class="mtip">💡 ${S.lossStreak}판 연속 패배 중 · 유물 강화나 대가 카드 해제를 추천해요</p>`:'');
  const B=curseFx(),cl=[B.eatk&&`공격 +${B.eatk}%`,B.ehp&&`체력 +${B.ehp}%`,B.ecnt&&`병력 +${B.ecnt}%`,B.espd&&`이동 +${B.espd}%`,B.easpd&&`공속 +${B.easpd}%`,B.elite&&`정예병 ${B.elite}`,B.erev&&`부활 ${B.erev}%`,B.eboom&&'자폭',B.earty&&'포격',B.eregen&&'회복'].filter(Boolean);
  const tile=(ic,v,l)=>`<div class="stile"><div class="si">${ic}</div><b>${v}</b><small>${l}</small></div>`;
  const chip=(t)=>`<span class="qp">${t}</span>`;
@@ -3712,7 +3713,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="0b5b7d44ec",L="2026.12.23 13:33",M="새 증강·작전 카드 추가, 대장 쌍수 무장, 대장 돌파 난이도 상향";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="2fc1a18f17",L="2026.12.23 14:03",M="캠페인 난이도 정리·연패 보정, 화염방사병 하향, 대장 돌파 보상 조건, 훈장 능력 추가";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3722,7 +3723,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="0b5b7d44ec";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="2fc1a18f17";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
