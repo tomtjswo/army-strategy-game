@@ -445,7 +445,7 @@ const TYPES={
  dmr:{name:'지정사수',cost:40,hp:70,dmg:22,range:13,cd:1.6,spd:2.5,unlock:8,shot:'bullet',acc:.93,snd:'rifle',desc:'저격수보다 짧지만 빠르게 쏘는 정밀 소총. 최대 3명'},
  spec:{name:'특수부대원',cost:70,hp:160,dmg:9,range:6.5,cd:.3,spd:4.0,unlock:14,shot:'bullet',acc:.82,snd:'smg',run:1,armor:.2,desc:'방탄복을 입은 정예 돌격병. 빠르고 달리면서 연사. 최대 2명'},
  apc:{name:'장갑차',cost:260,hp:800,dmg:27,crew:2,range:11.5,cd:.55,spd:2.7,unlock:20,shot:'bullet',acc:.75,snd:'mg',run:1,armor:.5,veh:1,nr:1,scale:2.8,desc:'대구경 기관포를 단 장갑차. 한 발이 셈. 연사는 느림. 체력 회복 불가, 대전차 미사일·로켓에 약함. 최대 2대'},
- tank:{name:'전차',cost:240,hp:450,dmg:130,range:17,cd:8,spd:1.15,unlock:26,shot:'bomb',splash:3.8,minR:3,los:1,armor:.6,veh:1,nr:1,scale:3.2,crew:3,desc:'아주 먼 곳에 큰 범위 폭발. 포탄 장전이 아주 느리고 이동도 느림. 체력 회복 불가, 대전차 미사일·로켓에 약함. 터지면 승무원 3명이 탈출. 최대 1대'},
+ tank:{name:'전차',cost:240,hp:450,dmg:130,range:15,cd:8,spd:1.15,unlock:26,shot:'bomb',splash:3.8,minR:3,los:1,armor:.6,veh:1,nr:1,scale:3.2,crew:3,desc:'아주 먼 곳에 큰 범위 폭발. 포탄 장전이 아주 느리고 이동도 느림. 체력 회복 불가, 대전차 미사일·로켓에 약함. 터지면 승무원 3명이 탈출. 최대 1대'},
  heli:{name:'공격 헬기',cost:380,hp:440,dmg:13,range:11.5,cd:.18,spd:4.2,unlock:34,shot:'bullet',acc:.75,snd:'mg',fly:1,veh:1,armor:.1,scale:3.0,desc:'하늘을 떠다니며 건물·지형을 무시하고 빠르게 사격. 근접병은 공격 못 함. 화력은 강하지만 기체가 약함. 극후반 병종. 최대 2대'},
  android:{name:'전투 안드로이드',cost:110,hp:300,dmg:22,range:1.5,cd:.6,spd:4.6,unlock:30,armor:.3,robo:1,reboot:1,cleave:1.2,desc:'근접 전투 로봇. 빠르고 단단하며 주변 적까지 벰. 쓰러지면 한 번 재부팅해 체력 35%로 다시 일어남. 최대 3대'},
  laser:{name:'레이저 소총병',cost:80,hp:120,dmg:28,range:12,cd:1.3,spd:2.6,unlock:32,shot:'bullet',acc:1,snd:'snipe',laser:1,desc:'절대 빗나가지 않는 레이저 소총. 먼 거리 정밀 사격. 최대 3명'},
@@ -2341,7 +2341,7 @@ function crateTick(dt){const e=curEv();if(!e||e.k!=='supply'||S.phase!=='battle'
   if(w){c.got=1;for(const u of units)if(u.alive&&u.team===w.team&&Math.hypot(u.g.position.x-c.x,u.g.position.z-c.z)<5){u.hp=Math.min(u.max,u.hp+u.max*.4)}spark(new V3(c.x,heightAt(c.x,c.z)+1,c.z),w.team?0xff6a5a:0x6fb6ff,1);announce(w.team?'📦 적이 보급을 챙겼어요':'📦 아군 보급 획득! 체력 회복','#ffd77a')}}
  crates=crates.filter(c=>!c.got)}
 function rangeOf(u,t){const T=TYPES[u.type];return (T.range+(u.addR||0))*u.rm*evRng(T)*(T.shot&&t&&u.g.position.y-(t.isBase?MAP.baseH:t.g.position.y)>1.2?1.25:1)}
-function canHit(u,o){return o.alive&&!(o.fly&&!TYPES[u.type].shot)&&o.team!==u.team&&(o.wait<=0||Math.hypot(o.g.position.x-u.g.position.x,o.g.position.z-u.g.position.z)<11)&&!(o===u.ign&&battleT<u.ignT)&&!(o.stealth&&o.g.position.distanceTo(u.g.position)>2.6)}
+function canHit(u,o){return o.alive&&!(o.fly&&!TYPES[u.type].shot)&&o.team!==u.team&&(o.wait<=0||Math.hypot(o.g.position.x-u.g.position.x,o.g.position.z-u.g.position.z)<11)&&!(o===u.ign&&battleT<u.ignT&&Math.hypot(o.g.position.x-u.g.position.x,o.g.position.z-u.g.position.z)>(TYPES[u.type].shot?rangeOf(u,o):3.5))&&!(o.stealth&&o.g.position.distanceTo(u.g.position)>2.6)}
 function pickTarget(u){
  const T=TYPES[u.type],p=u.g.position,rg=rangeOf(u);let best=null,bd=1e9;
  if(T.hacker||(T.decoy&&u.team===1))return base;
@@ -2360,13 +2360,15 @@ function pickTarget(u){
  if(u.team===0&&S.tactic==='all'&&u.type!=='cmd'){for(const o of units)if(canHit(u,o)){const d=sc(o)-(1-o.hp/o.max)*1.5;if(d<bd){bd=d;best=o}}
   return best||(u.team!==base.team?base:null)}
  if(u.aggro&&u.aggro.alive&&battleT<u.aggroT&&!u.aggro.stealth)return u.aggro;
- const agL=u.aggro&&u.aggro.alive&&battleT<u.aggroT+2,sg=k=>rg+Math.max(3,Math.min(7.5,rg*.3+3))*k;
- if(u.team!==base.team){const ag=agL?(T.shot?rg:3):T.shot?sg(1):9;
+ const agL=u.aggro&&u.aggro.alive&&battleT<u.aggroT+2,sg=k=>Math.max(k<1?9:13,rg+Math.max(3,Math.min(7.5,rg*.3+3))*k),
+  // 이미 노리던 적은 인식 거리보다 조금 멀어져도 놓치지 않음 (어그로 반복 방지)
+  keep=ag=>{const q=u.target;return q&&!q.isBase&&q.alive&&q.team!==u.team&&canHit(u,q)&&sc(q)<Math.max(ag,13)+3?q:null};
+ if(u.team!==base.team){const ag=agL?(T.shot?rg:3):T.shot?sg(1):12;
   for(const o of units)if(canHit(u,o)){const d=sc(o);if(d<ag&&(T.shot||d<2.5||losShot(p,o.g.position))){const v=d-(1-o.hp/o.max)*1.2+fc(o)*(T.shot?.8:1.6);if(v<bd){bd=v;best=o}}}
-  return best||base;}
- const ag=agL?(T.shot?rg:3):(u.team===0&&S.tactic==='def')?(T.shot?sg(.6):7):(T.shot?sg(1):10);
+  return best||keep(ag)||base;}
+ const ag=agL?(T.shot?rg:3):(u.team===0&&S.tactic==='def')?(T.shot?sg(.6):9):(T.shot?sg(1):13);
  for(const o of units)if(canHit(u,o)){const d=sc(o);if(d<ag&&(T.shot||d<2.5||losShot(p,o.g.position))){const v=d-(1-o.hp/o.max)*1.2;if(v<bd){bd=v;best=o}}}
- if(best)return best;
+ if(best)return best;{const q=keep(ag);if(q)return q}
  const alarm=base.alive&&battleT-(base.hitT??-99)<4&&!T.cmd;
  if(alarm||Math.hypot(p.x,p.z)<26)for(const o of units)if(canHit(u,o)&&(rectD(o.g.position)<(alarm?12:9)||alarm&&o.target===base&&rectD(o.g.position)<16)){const d=sc(o);if(d<bd){bd=d;best=o}}
  return best;
@@ -2883,11 +2885,11 @@ function stepUnit(u,dt){
   if(T.slow&&u.repo&&u.cd>.3){const r=u.repo,dx=r.x-p.x,dz=r.z-p.z,dd=Math.hypot(dx,dz);if(dd>.12){turn(u,Math.atan2(dx,dz),dt);const st=Math.min(dd,T.spd*u.sm*dt);tryMove(u,p.x+dx/dd*st,p.z+dz/dd*st);legs(u,1,dt);return}u.repo=null}
   // 근접병: 한 번 붙은 적은 죽을 때까지 쫓음 (단, 너무 멀리 가면 포기하고 돌아옴)
   if(u.team===base.team&&!u.patrol&&!u.hunt&&!T.fixed&&u.home&&S.phase==='battle'&&base.alive){const dh=Math.hypot(u.home.x-p.x,u.home.z-p.z),idl=battleT-Math.max(u.lastAtk??-99,u.lastHitT??-99);
-   const near=units.some(o=>canHit(u,o)&&Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<=(T.shot?rangeOf(u,o):2.5)+1);
-   if(dh>7&&idl>3&&!near&&!(tac==='all'&&u.team===0))u.goHome=1;
+   const near=units.some(o=>canHit(u,o)&&Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<=(T.shot?rangeOf(u,o)+1:6));
+   if(dh>(tac==='def'?7:11)&&idl>4&&!near&&!u.goHome&&!(tac==='all'&&u.team===0)){u.goHome=1;const q=u.lock||u.target;if(q&&!q.isBase){u.ign=q;u.ignT=battleT+8}}
    if(u.goHome){if(dh<2.5||idl<.5||near)u.goHome=0;else{u.target=null;u.lock=null;u.wan=null;legs(u,goTo(u,u.home.x,u.home.z,dt,false),dt);return}}}
   const mel=!T.shot&&!T.heal&&!T.boss&&!T.kami;
-  if(mel&&u.lock){const o=u.lockO;if(!u.lock.alive||!(u.team===0&&tac==='all')&&Math.hypot(p.x-o.x,p.z-o.z)>(u.team===0&&tac==='def'?9:13)){if(u.lock.alive){u.ign=u.lock;u.ignT=battleT+4;u.target=null;u.retT=0}u.lock=null}}
+  if(mel&&u.lock){const o=u.lockO;if(!u.lock.alive||!(u.team===0&&tac==='all')&&Math.hypot(p.x-o.x,p.z-o.z)>(u.team===0&&tac==='def'?11:17)){if(u.lock.alive){u.ign=u.lock;u.ignT=battleT+8;u.target=null;u.retT=0}u.lock=null}}
   if(u.retT<=0||(u.target&&!u.target.alive)){let nt=mel&&u.lock?u.lock:pickTarget(u);nt=closerFoe(u,nt,T);if(mel&&u.lock&&nt!==u.lock&&nt&&!nt.isBase){u.lock=nt;u.lockO={x:p.x,z:p.z}}if(nt!==u.target)u.chaseT=0;u.target=nt;u.retT=.35+Math.random()*.3;
    if(mel&&nt&&!nt.isBase&&!u.lock){u.lock=nt;u.lockO=u.team===base.team&&u.home?{x:u.home.x,z:u.home.z}:{x:p.x,z:p.z}}}
   const t=u.target;
@@ -2897,7 +2899,7 @@ function stepUnit(u,dt){
    if(inR&&t.isBase){u.chaseT=0;const sv=MAP.srv[srvN(p)];turn(u,Math.atan2(sv.x-p.x,sv.z-p.z),dt);hackStep(u,dt)}
    else if(inR){u.chaseT=0;turn(u,Math.atan2(ap.x-p.x,ap.z-p.z),dt);if(u.cd<=0&&(!T.shot||T.shot==='mine'||T.run||u.stillT>=(T.aim||(T.slow?.55:.3)))){attack(u,t);u.cd=T.cd*u.cm*(.9+Math.random()*.2)*(u.jam>battleT?1.4:1);if(u.dbl&&T.shot&&T.shot!=='mine'&&Math.random()<.25)u.cd=.15;if(u.team===0&&u.hp<u.max*.5&&cardFx().adr)u.cd*=.625;if(T.slow&&t.alive)u.repo=pickRepo(u,t)}}
    else if(!t.isBase&&t!==u.lock&&!(u.team===0&&tac==='all')&&(u.chaseT=(u.chaseT||0)+dt)>2.2&&(TYPES[t.type].shot||t.flee)&&d>rangeOf(u,t)+1.2){u.ign=t;u.ignT=battleT+6;u.target=null;u.retT=0;u.chaseT=0}
-   else if(u.team===base.team&&tac!=='all'&&!t.isBase&&t!==u.lock&&!(u.farAg>battleT&&t===u.aggro)&&u.home&&rectD(t.g.position)>(tac==='def'?7:10)&&Math.hypot(t.g.position.x-u.home.x,t.g.position.z-u.home.z)>(tac==='def'?6:9)){u.ign=t;u.ignT=battleT+3;u.target=null;u.retT=.3;u.chaseT=0}
+   else if(u.team===base.team&&tac!=='all'&&!t.isBase&&t!==u.lock&&!(u.farAg>battleT&&t===u.aggro)&&u.home&&rectD(t.g.position)>(tac==='def'?9:14)&&Math.hypot(t.g.position.x-u.home.x,t.g.position.z-u.home.z)>(tac==='def'?8:13)){u.ign=t;u.ignT=battleT+8;u.target=null;u.retT=.3;u.chaseT=0}
    else if(t.isBase&&u.flank&&MAP.sneakF){if(Math.hypot(p.x,p.z)<(u.side?11:8))u.flank=0;
     const sp=u.side&&!u.sideOk&&MAP.spawns[u.side<0?1:2];
     if(sp){if(Math.hypot(p.x-sp.x,p.z-sp.z)<3.5)u.sideOk=1;moving=goTo(u,sp.x,sp.z,dt,MAP.toSide[u.side]?'t'+u.side:0)}
@@ -3733,7 +3735,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="3d3e6d65aa",L="2026.12.23 14:40",M="전차 포탄 피해 약 30% 감소, 병사가 포탄 한 발에 바로 죽지 않음";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="7e937cdb27",L="2026.12.23 14:44",M="병사 인식 거리 확대, 어그로가 풀렸다 잡혔다 반복하는 문제 개선, 전차 사거리 감소";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3743,7 +3745,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="3d3e6d65aa";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="7e937cdb27";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
