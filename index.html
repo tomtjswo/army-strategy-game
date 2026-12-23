@@ -364,7 +364,7 @@ details.more{margin-top:10px;background:rgba(255,255,255,.04);border-radius:12px
   <div id="wallet" class="panel"><span>💰 남은 포인트 <b id="wPts">0</b></span><span>👥 병사 <b id="wCnt">0</b></span><button id="cmdWB" title="지휘관 무기 바꾸기">⭐ 지휘관 무기 · <i id="cmdWN">소총</i> ▾</button></div>
   <div id="shopRow">
    <div id="shop" class="panel"></div>
-   <div id="actions" class="panel"><button id="go">전투 시작</button><button id="autoB" title="적 구성과 공격 방향을 보고 포인트 안에서 알아서 배치해요">⚡ 자동 배치</button><button id="undo">되돌리기</button><button id="clr">모두 회수</button><button id="einfoB" title="적 구성과 상성 추천 보기">적 정보</button><button id="lastF" title="지난 전투의 배치를 그대로 다시 놓아요">지난 배치</button><button id="delM" title="켜고 병사를 클릭하면 바로 삭제(포인트 환급)">삭제 모드</button><button id="toMenu" title="메인 화면으로">🏠 메인</button></div>
+   <div id="actions" class="panel"><button id="go">전투 시작</button><button id="sweepP" style="display:none;background:#2f8f5b">⏩ 소탕</button><button id="autoB" title="적 구성과 공격 방향을 보고 포인트 안에서 알아서 배치해요">⚡ 자동 배치</button><button id="undo">되돌리기</button><button id="clr">모두 회수</button><button id="einfoB" title="적 구성과 상성 추천 보기">적 정보</button><button id="lastF" title="지난 전투의 배치를 그대로 다시 놓아요">지난 배치</button><button id="delM" title="켜고 병사를 클릭하면 바로 삭제(포인트 환급)">삭제 모드</button><button id="toMenu" title="메인 화면으로">🏠 메인</button></div>
   </div>
   <div id="battleBar" class="panel">
    <button data-sp="0">일시정지</button><button data-sp="1" class="on">1배속</button><button data-sp="2">2배속</button><button data-sp="4">4배속</button><span id="tacs"><button data-tac="all" title="모든 병사가 남은 적을 향해 돌격">총공격</button><button data-tac="normal" title="지금처럼 싸움">일반</button><button data-tac="def" title="체력이 낮으면 아군 쪽으로 후퇴, 원거리는 근접 적을 피해 거리 유지">방어</button></span><span id="camMs" title="자동 시점: 화면을 직접 움직이면 꺼지고, 다시 누르면 켜져요"><button data-cm="base">🎥<span class="tx"> 기본</span></button><button data-cm="fight">⚔️<span class="tx"> 전투</span></button><button data-cm="cmd">⭐<span class="tx"> 대장</span></button></span><span id="autoInfo"></span><button id="surr">항복</button>
@@ -2305,7 +2305,7 @@ function endBattle(win,why){for(const id of['cdHud','cdHudE']){const h=$(id);if(
   h=`<h2 style="color:var(--gold)">${S.swept?'⏩ 소탕 완료!':ATK?'거점 점령!':'방어 성공!'}</h2>${stars?`<div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div><p style="margin:2px 0 6px;color:#c9d3df;font-size:13px">${[['승리',1],['병사 절반 이상 생존',hpr>=.5],[ATK?'지휘관 생존':'지휘관 생존 + 탈취 시도 0회',(ATK?true:!S.hackAny)&&myCmd()&&myCmd().alive]].map(([t,ok])=>ok?`<span style="color:#ffd34a">★</span> ${t}`:`<span style="color:#6b7686">☆ ${t}</span>`).join(' · ')}${newSt?` · <b style="color:#ffd34a">새 별 +${newSt*4} 보석</b>`:''}</p>`:''}<div class="rw"><span class="gem"><i></i><b>+${rw}</b></span></div><p>${ATK?(base.alive?'적 방어병 전멸':'적 서버 탈취 성공'):(S.hackStops?'탈취 시도 '+S.hackStops+'회 저지':'서버 무사')} · 생존 병사 ${alive}/${mine.length}</p>${why?`<p><b style="color:var(--gold)">${why}!</b></p>`:''}${mv}${dropH}`+
    `<p>다음 라운드 배치 포인트 ${budgetNow()} · 최대 병사 ${cap(S.round)}명</p>`+
    (newMap?`<p style="color:#ffd0cc"><b>새 지역으로 이동: ${mapNameOf(tierOf(S.round))} · ${isAtk(S.round)?'이제 공격전! 적 거점을 함락하세요':'이제 수비전! 기지를 지키세요'}</b></p>`:'')+
-   `<div class="row2"><button class="sec" id="mmenu">${S.ch?'여기서 그만 (기록 저장)':'🏠 메인 (카드·유물)'}</button><button id="mok">라운드 ${S.round} 배치</button></div>`;
+   `<div class="row2"><button class="sec" id="mmenu">${S.ch?'여기서 그만 (기록 저장)':'🏠 메인 (카드·유물)'}</button><button id="mok">라운드 ${S.round} 배치</button></div>${canSweep()?`<button id="mswp" style="margin-top:8px;width:100%;background:#2f8f5b">⏩ 라운드 ${S.round} 바로 소탕</button>`:''}`;
  }else{
   h=`<h2 style="color:var(--enemy)">${why||(ATK?'공격 실패':'서버 탈취당함')}</h2><div class="rw"><span class="gem"><i></i><b>+${rw}</b></span></div><p>남은 적 ${units.filter(u=>u.team===1&&u.alive).length}명</p>${mv}${dropH}`+
    `<p>작전 카드와 유물을 확인하고 다시 도전하세요.</p><div class="row2"><button class="sec" id="mmenu">🏠 메인 (카드·유물)</button><button id="mok">다시 도전</button></div>`;
@@ -2320,6 +2320,7 @@ function endBattle(win,why){for(const id of['cdHud','cdHudE']){const h=$(id);if(
  $('mbox').innerHTML=h;$('modal').style.display='flex';ui();save();if(win&&!S.ch)setTimeout(()=>{if($('modal').style.display==='flex')showCards()},1100);if(!win&&!S.ch)setTimeout(()=>tut('loss'),900);
  $('mok').onclick=()=>{$('modal').style.display='none';setupRound()};
  $('mmenu').onclick=()=>{$('modal').style.display='none';goMenu()};
+ {const w=$('mswp');if(w)w.onclick=()=>{$('modal').style.display='none';setupRound();doSweep()}}
 }
 // ================= 전투 =================
 const rectDi=(p,i)=>{const s=(MAP&&MAP.srv||[{x:0,z:0}])[i]||{x:0,z:0};return Math.hypot(Math.max(Math.abs(p.x-s.x)-2,0),Math.max(Math.abs(p.z-s.z)-2,0))};
@@ -3315,7 +3316,7 @@ function autoPlace(){if(S.phase!=='prep')return;
  {const c=myCmd(),L=lanes.slice().sort((a,b)=>b.n-a.n)[0];if(c&&L){const ox=c.home.x,oz=c.home.z;removeUnit(c);const bx=ATK?L.rng.x*1.08:L.rng.x*.5,bz=ATK?L.rng.z*1.08:L.rng.z*.5;let p=null;for(let t=0;t<90&&!p;t++){const a=Math.random()*7,r=Math.random()*(1+t*.06),x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(t<60&&units.some(o=>o.team===0&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<1.6))continue;if(!placeWhy('cmd',new V3(x,0,z),true))p={x,z}}spawn('cmd',0,p?p.x:ox,p?p.z:oz).autoP=1}}
  syncFormation();ui();sfx('place');flashHint(placed?`자동 배치: ${placed}명 (남은 포인트 ${S.gold})`:'포인트가 부족해서 배치할 수 없어요')}
 $('cmdWB').onclick=cmdWPanel;
-$('autoB').onclick=autoPlace;
+$('autoB').onclick=autoPlace;$('sweepP').onclick=()=>{if(canSweep()&&S.phase==='prep')doSweep()};
 $('delM').onclick=()=>{S.delMode=!S.delMode;flashHint(S.delMode?'삭제 모드: 지울 병사를 클릭하세요':'삭제 모드 끔');ui()};
 function view(v){if(!MAP)return;unfollow();const lw=v==='base'||ATK?[0,0]:LW(15,0),t=new V3(lw[0],MAP.baseH,v!=='base'&&ATK?18:lw[1]),d=v==='base'?22:ATK?50:42;
  camTw={p0:camPos().clone(),t0:controls.target.clone(),p1:t.clone().add(new V3(0,d*.8,d*.6)),t1:t,k:0}}
@@ -3427,7 +3428,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest('#sndP,#snd,#mSnd'))$('s
 $('muteAll').onclick=()=>{S.sound=!S.sound;if(!S.sound)hush();audio();ui();save()};$('sndTest').onclick=()=>{audio();setTimeout(()=>{sfx('slash');setTimeout(()=>sfx('shot'),250);setTimeout(()=>sfx('boom'),550)},60)};
 let shopOrd='';
 function sortShop(){const ks=[...KEYS,'sand'],ok=k=>S.unlocked.includes(k)||TYPES[k].prop,ord=[...ks.filter(ok),...ks.filter(k=>!ok(k))];const key=ord.join();if(key===shopOrd)return;shopOrd=key;const sh=$('shop');ord.forEach(k=>{const c=sh.querySelector(`.card[data-k="${k}"]`);if(c)sh.appendChild(c)})}
-function ui(){document.body.classList.toggle('res',S.phase==='result');document.body.classList.toggle('solo',SOLO());{const b=$('cmdWB');if(b){b.style.display=S.phase==='prep'&&!(S.ch&&S.ch.kind==='endless')?'':'none';$('cmdWN').textContent=cmdWName()}}if(S.phase==='prep')sortShop();
+function ui(){document.body.classList.toggle('res',S.phase==='result');{const sp=$('sweepP');if(sp)sp.style.display=S.phase==='prep'&&canSweep()?'':'none'}document.body.classList.toggle('solo',SOLO());{const b=$('cmdWB');if(b){b.style.display=S.phase==='prep'&&!(S.ch&&S.ch.kind==='endless')?'':'none';$('cmdWN').textContent=cmdWName()}}if(S.phase==='prep')sortShop();
  const prep=S.phase==='prep',battle=S.phase==='battle',title=S.phase==='title',menu=S.phase==='menu'||title;
  $('title').style.display=title?'flex':'none';
  $('hud').style.display=menu?'none':'flex';$('bottom').style.display=menu?'none':'flex';$('menu').style.display=S.phase==='menu'?'flex':'none';
@@ -3791,7 +3792,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="b7bd607362",L="2026.12.23 19:08",M="환생 버튼 오류 수정 (두 번 눌러 확인)";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="903a46cf7f",L="2026.12.23 19:12",M="배치 화면·결과 창에서도 소탕 가능";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3801,7 +3802,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="b7bd607362";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="903a46cf7f";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
