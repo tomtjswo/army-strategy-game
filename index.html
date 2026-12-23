@@ -536,6 +536,7 @@ const AUG={
  golem:{t:2,n:'석상 골렘',d:'전투 시작마다 거대한 골렘이 함께 싸움',ic:'🗿',mx:3},soul:{t:2,n:'영혼 수확',d:'처치할 때마다 이번 판 동안 공격력 +1% (계속 누적)',ic:'👻',mx:3},
  glass:{t:2,n:'유리 대포',d:'체력 1/3, 대신 공격력 2.5배',ic:'💎',mx:1},dice:{t:2,n:'운명의 주사위',d:'라운드마다 공격력이 무작위로 70%~200%',ic:'🎲',mx:1},
  holy:{t:2,n:'신성 보호막',d:'20초마다 최대 체력 30%만큼 피해를 막는 보호막',ic:'✨',mx:3},
+dual:{t:2,n:'쌍수 무장',d:'보조 무기를 하나 더 들고 동시에 쏨 (주 무기 화력의 50%·레벨마다 +50%)',ic:'🔫',mx:2},nade:{t:1,n:'수류탄 벨트',d:'7초마다 적 무리에 수류탄 (공격력 150%·범위 2.5)',ic:'💣',mx:3},eshield:{t:1,n:'에너지 방패',d:'10초마다 최대 체력 12%의 보호막 (레벨마다 +6%)',ic:'🔰',mx:3},exec:{t:1,n:'처형 집행',d:'3초마다 사거리 안 체력 20% 이하 적 즉시 처치 (보스 제외·레벨마다 +5%)',ic:'⚰️',mx:2},bandage:{t:0,n:'야전 붕대',d:'전투마다 한 번, 체력 40% 아래가 되면 체력 30% 회복 (레벨마다 +15%)',ic:'🩹',mx:2},blades:{t:2,n:'칼날 소용돌이',d:'칼날이 대장 주위를 돌며 2.5칸 안 적에게 0.5초마다 공격력 25% 피해 (레벨마다 +)',ic:'🌀',mx:2},sentry:{t:2,n:'자동 포탑 투하',d:'18초마다 대장 옆에 12초 동안 싸우는 포탑을 떨어뜨림 (레벨마다 +1개)',ic:'🗼',mx:2},chain2:{t:3,n:'영혼 사슬',d:'6초마다 가까운 적 3명을 사슬로 묶어 공격력 100% 피해, 준 피해의 30% 회복',ic:'⛓️',mx:1},bomber:{t:3,n:'근접 항공 지원',d:'14초마다 적 무리에 3연속 폭격 (각 공격력 120%)',ic:'✈️',mx:1},sat:{t:4,n:'위성 레이저',d:'10초마다 적 무리에 3초 동안 레이저를 쏟아부음 (0.3초마다 공격력 60%)',ic:'🛰️',mx:1},
  army:{t:3,n:'그림자 군단',d:'전투 시작마다 사라지지 않는 분신 4명 소환',ic:'🌑',mx:1},god:{t:3,n:'신격화',d:'모든 능력치 +60%, 초당 체력 2% 회복',ic:'🌟',mx:1}};
 const augN=k=>(S.solo&&S.solo.aug&&S.solo.aug[k])|0;
 Object.assign(AUG,{
@@ -626,6 +627,19 @@ function heroTick(dt){for(const u of units.slice())if(u.ttl&&battleT>u.ttl){spar
  if(A('frost'))for(const o of units)if(o.alive&&o.team===1){const sb=o.smB||o.sm;o.sm=sb*(d2(o)<5?1-.3*A('frost'):1)}
  if(A('fire')){H.fire=(H.fire||0)-dt;if(H.fire<=0){H.fire=.5;for(const o of E)if(d2(o)<3){damage(o,bd*.18*A('fire'),c,1);if(Math.random()<.35)spark(o.g.position.clone().setY(o.g.position.y+.6),0xff7a2a,.3)}}}
  if(A('clone'))tm('clone',20,()=>{if(!E.length)return false;for(let i=0;i<1+A('clone');i++)summon(cw,P.x,P.z,.5*TYPES.cmd.dmg*c.mul/TYPES[cw].dmg,.5*c.max/TYPES[cw].hp,6,'clone');flashHint('👥 그림자 분신!')});
+ {const L=A;const clus=()=>{let b=null,bn=0;for(const a of E){if(d2(a)>16)continue;const k=E.filter(o=>Math.hypot(a.g.position.x-o.g.position.x,a.g.position.z-o.g.position.z)<3).length;if(k>bn){bn=k;b=a}}return b};const dps=bd/TYPES.cmd.cd;
+ if(L('dual')){if(!H.w2||H.w2===cw){const W2=['stone','sword','gun','laser','fist'].filter(k=>k!==cw);H.w2=W2[Math.random()*W2.length|0]}const T2=TYPES[H.w2];c.look.wpn2=H.w2==='laser'?'sword':H.w2;tm('dual',T2.cd*(c.cm||1),()=>{let t=null,b=T2.range*(c.rm||1)+.6;for(const o of E){const q=d2(o);if(q<b){b=q;t=o}}if(!t)return false;if(T2.range>2)beam(new V3(P.x,P.y+1.1,P.z),t,H.w2==='laser'?0xff4a4a:0xffe08a);else spark(t.g.position.clone().setY(t.g.position.y+1),0xffffff,.4);damage(t,dps*T2.cd*.5*L('dual'),c,1)})}else if(c.look)c.look.wpn2=null;
+ if(L('nade'))tm('nade',7,()=>{const t=clus();if(!t)return false;const p=t.g.position.clone();setTimeout(()=>{if(S.phase==='battle')explode(p,c,bd*1.5*(1+.25*(L('nade')-1)),2.5)},500);beam(new V3(P.x,P.y+1.4,P.z),t,0x9aa05a)});
+ if(L('eshield'))tm('eshield',10,()=>{c.shield=Math.max(c.shield||0,c.max*(.06+.06*L('eshield')));spark(P.clone().setY(P.y+1.3),0x7fd0ff,.6)});
+ if(L('exec'))tm('exec',3,()=>{const th=.15+.05*L('exec');let t=null;for(const o of E){const T=TYPES[o.type];if(T.boss||o.hp>o.max*th||d2(o)>rangeOf(c,o)+1)continue;t=o;break}if(!t)return false;beam(new V3(P.x,P.y+1.2,P.z),t,0x222222);spark(t.g.position.clone().setY(t.g.position.y+1),0xff2a2a,.9);damage(t,t.hp+t.max,c,1)});
+ if(L('bandage')&&!H.band&&c.hp<c.max*.4){H.band=1;c.hp=Math.min(c.max,c.hp+c.max*(.15+.15*L('bandage')));spark(P.clone().setY(P.y+1.2),0x6fff8a,.9);say(c,null,{text:'아직 안 끝났어!',force:1})}
+ if(L('blades')){H.bl=(H.bl||0)-dt;if(H.bl<=0){H.bl=.5;let hit=0;for(const o of E)if(d2(o)<2.5){damage(o,bd*.25*L('blades'),c,1);hit=1}if(hit)spark(P.clone().setY(P.y+.9),0xd8e4ff,.5)}}
+ if(L('sentry'))tm('sentry',18,()=>{if(!E.some(o=>d2(o)<14))return false;for(let i=0;i<L('sentry');i++){const a=Math.random()*6.28,n=summon('turret',P.x+Math.cos(a)*1.6,P.z+Math.sin(a)*1.6,.5+S.round*.02,.5+S.round*.02,12);if(n)n.home={x:n.g.position.x,z:n.g.position.z}}spark(P.clone().setY(P.y+1),0x9ad0ff,.6)});
+ if(L('chain2'))tm('chain2',6,()=>{const T=E.filter(o=>d2(o)<9).sort((a,b)=>d2(a)-d2(b)).slice(0,3);if(!T.length)return false;let tot=0;for(const o of T){const h0=o.hp;beam(new V3(P.x,P.y+1.2,P.z),o,0xb070ff);damage(o,bd,c,1);tot+=Math.max(0,h0-Math.max(0,o.hp))}c.hp=Math.min(c.max,c.hp+tot*.3)});
+ if(L('bomber'))tm('bomber',14,()=>{const t=clus();if(!t)return false;const p0=t.g.position.clone();for(let i=0;i<3;i++)setTimeout(()=>{if(S.phase!=='battle')return;const p=p0.clone();p.x+=(Math.random()-.5)*3;p.z+=(Math.random()-.5)*3;explode(p,c,bd*1.2,2.6)},400+i*350);announce('✈️ 항공 지원!','#9ad0ff')});
+ if(L('sat')){if(H.satA&&battleT<H.satA.t){H.satA.k-=dt;if(H.satA.k<=0){H.satA.k=.3;const p=H.satA.p;for(const o of E)if(Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<2.5)damage(o,bd*.6,c,1);beam(new V3(p.x,p.y+16,p.z),p.clone(),0xff5a5a);spark(p.clone().setY(p.y+.5),0xff8a5a,.5)}}
+  tm('sat',10,()=>{const t=clus();if(!t)return false;H.satA={p:t.g.position.clone(),t:battleT+3,k:0}})}
+ }
  if(A('thunder'))tm('thunder',8,()=>{let t=null;for(const o of E)if(d2(o)<12&&(!t||o.max>t.max))t=o;if(!t)return false;beam(new V3(t.g.position.x,t.g.position.y+10,t.g.position.z),t,0xfff27a);spark(t.g.position.clone().setY(t.g.position.y+1),0xfff27a,.8);damage(t,bd*(2+A('thunder')),c,1)});
  if(A('tornado'))tm('tornado',12,()=>{const L=E.filter(o=>d2(o)<4);if(!L.length)return false;for(const o of L){const T=TYPES[o.type];if(!T.boss&&!T.veh&&!T.fixed){const a=Math.atan2(o.g.position.z-P.z,o.g.position.x-P.x),nx=o.g.position.x+Math.cos(a)*3,nz=o.g.position.z+Math.sin(a)*3;if(okPt(nx,nz,heightAt(nx,nz)))o.g.position.set(nx,heightAt(nx,nz),nz);o.stunT=battleT+1}damage(o,bd*.5*A('tornado'),c,1)}spark(P.clone().setY(P.y+1),0xcfe8ff,1.3)});
  if(A('mind'))tm('mind',15-(A('mind')-1)*3,()=>{let t=null,b=12;for(const o of E){const T=TYPES[o.type];if(T.boss||T.veh||T.fixed||T.robo||T.hacker)continue;const q=d2(o);if(q<b){b=q;t=o}}if(!t)return false;
@@ -909,8 +923,8 @@ function drawChar(c,u,x,y,s,o){
    else{chelm(L.metal,1);if(!back){c.fillStyle='rgba(20,20,24,.9)';rr(c,-hR*.85+fo,hcy-hR*.28,hR*1.7,hR*.36,hR*.12);c.fill();c.fillStyle='rgba(255,80,60,.85)';c.fillRect(-hR*.55+fo,hcy-hR*.16,hR*1.1,hR*.08)}}break}
  }
  // 앞쪽 손 + 무기
- c.save();c.translate(hx,hy);
- const wt=L.wpn||(boss?TYPES[boss].model:type),raise=['bomb','trap','kami'].includes(wt),gunT=['stone','sword','spear','axe','bow','gun','cannon','ecmd','cmd','flag','giant','hacker','jammer','decoy'].includes(wt);
+ const drawWpn=(wt,ox,oy,flip)=>{c.save();c.translate(hx+ox,hy+oy);if(flip)c.scale(-1,1);
+ const raise=['bomb','trap','kami'].includes(wt),gunT=['stone','sword','spear','axe','bow','gun','cannon','ecmd','cmd','flag','giant','hacker','jammer','decoy'].includes(wt);
  let ang=gunT?-.06-sw*.12:wt==='cav'?0:raise?-2.2+sw*2.6:-1.5+sw*2.2;
  if(wt==='cannon')c.translate(-H*.05,-H*.17);
  c.rotate(ang);
@@ -944,7 +958,9 @@ function drawChar(c,u,x,y,s,o){
   case'decoy':c.fillStyle='#7a5634';c.fillRect(-H*.015,-H*.35,H*.03,H*.35);c.fillStyle='#f4e7c4';c.beginPath();c.arc(0,-H*.42,H*.13,0,7);c.fill();ol();c.fillStyle='#d23b3b';c.beginPath();c.arc(0,-H*.42,H*.085,0,7);c.fill();c.fillStyle='#f4e7c4';c.beginPath();c.arc(0,-H*.42,H*.045,0,7);c.fill();break;
   case'kami':c.fillStyle='#c0392b';c.fillRect(-H*.08,-H*.18,H*.05,H*.18);c.fillRect(-H*.02,-H*.18,H*.05,H*.18);c.fillStyle='#ffd23f';c.beginPath();c.arc(0,-H*.21,H*.03,0,7);c.fill();break;
  }
- c.restore();
+ c.restore()};
+ if(L.wpn2&&!o.thumb)drawWpn(L.wpn2,-H*.16,H*.13,0);
+ drawWpn(L.wpn||(boss?TYPES[boss].model:type),0,0);
  c.fillStyle=skin;c.beginPath();c.arc(hx,hy,hr,0,7);c.fill();ol();
  // 깃발 (깃발병)
  if(type==='flag'){c.strokeStyle='#8a5a2b';c.lineWidth=H*.04;c.beginPath();c.moveTo(-H*.25,0);c.lineTo(-H*.25,-H*1.45);c.stroke();c.fillStyle=L.team?'#d42a2a':'#2a5ad4';c.beginPath();c.moveTo(-H*.25,-H*1.45);c.lineTo(-H*.25-H*.45,-H*1.32+Math.sin(performance.now()/200)*H*.04);c.lineTo(-H*.25,-H*1.15);c.fill()}
@@ -2048,7 +2064,7 @@ function makeLabel(text,blue){
 // 적 편성: 라운드별 포인트를 받아 우리 자동 배치처럼 나눠 씀 (필수 특수병 → 고가 병종 → 역할 비율)
 const ECAP={bow:3,apc:2,tank:2,heli:2,spec:4,dmr:4,android:4,laser:4,exo:3,medic:3,shield:5,mortar:3,radio:3};
 function eSpecials(r,atk){if(SOLO()&&r<4)return[];const L=['bomb'];if(!atk){if(r>=6)for(let i=0;i<Math.min(3,1+Math.floor((r-6)/7));i++)L.push('mortar');if(r>=11)for(let i=0;i<Math.min(3,1+Math.floor((r-11)/8));i++)L.push('radio')}return L}
-function ePts(r,atk){if(SOLO())return 115+r*68+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.68-Math.max(0,r-15)*.004)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
+function ePts(r,atk){if(SOLO())return 140+r*84+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0);const b=atk?Math.round(enemyBudget(r)*Math.max(.6,.68-Math.max(0,r-15)*.004)*(isBossR(r)?.75:1)):Math.round(enemyBudget(r)*(isBossR(r)?.75:1));return b+eSpecials(r,atk).reduce((a,k)=>a+TYPES[k].cost,0)}
 function composeEnemy(r,atk,pool,R){const total=ePts(r,atk);let left=total;const list=eSpecials(r,atk).slice();list.forEach(k=>left-=TYPES[k].cost);
  const cnt=k=>list.filter(q=>q===k).length,capOk=k=>ECAP[k]==null||cnt(k)<ECAP[k],role=k=>{const T=TYPES[k];return T.heal||k==='shield'||k==='trap'?'s':T.shot&&T.shot!=='mine'?'r':'m'};
  const skew=SOLO()?Math.max(.25,.55-r*.012):r>4?Math.max(.3,.6-(r-5)*.008):1,minC=Math.min(...pool.map(k=>TYPES[k].cost));
@@ -2209,7 +2225,7 @@ function endlessTick(dt){const E=S.end;if(!E)return;S.endT=eClk();
  E.nextE-=dt;if(E.nextE<=0){E.nextE=Math.max(15,25-eClk()/60);endlessEnemies()}
  for(const u of units)if(!u.alive&&!u.deadAt)u.deadAt=battleT;
  const old=units.filter(u=>!u.alive&&battleT-u.deadAt>6&&!TYPES[u.type].cmd);if(old.length){for(const u of old){unitLayer.remove(u.g);scene.remove(u.bar);if(u.icon)scene.remove(u.icon);if(follow===u)unfollow()}units=units.filter(u=>!old.includes(u))}}
-function startBattle(){if(S.phase==="prep"&&SOLO())ensureCmd();S.flagT=0;S.flagDone=0;crates=[];crateT=10;heroT={};S.drones=null;setTimeout(()=>{if(S.phase==='battle')tut('battle')},1200);
+function startBattle(){if(S.phase==="prep"&&SOLO())ensureCmd();S.flagT=0;S.flagDone=0;S.mvT=S.empT=S.snT=S.kdT=S.npT=S.spT=S.cdT=0;S.napA=null;S.w2=null;crates=[];crateT=10;heroT={};S.drones=null;setTimeout(()=>{if(S.phase==='battle')tut('battle')},1200);
  S.delMode=false;S.lastForm=S.formation.filter(f=>f.t!=='cmd').map(f=>({...f}));
  if(S.sel==='cmd'){S.sel=S.prevSel||'sword'}ensureCmd();{const c=myCmd();if(c&&c.autoP)cmdToTroops()}
  if(!myUnits().length)return flashHint('먼저 병사를 배치하세요');
@@ -2437,6 +2453,15 @@ function cardTick(){const dt=Math.max(0,battleT-lastTick);lastTick=battleT;if(dt
   damage(e,90+S.round*8,src);spark(p.clone().setY(p.y+1),0xcfe8ff,.8);sfx('boom',p)}}
  if(B.traitor&&!S.trDone&&battleT>=10){S.trDone=1;const C2=A.filter(u=>!TYPES[u.type].cmd&&!TYPES[u.type].fixed);if(C2.length){const u=C2[Math.random()*C2.length|0];u.team=1;u.icon=iconFor(u.type,1);u.target=null;u.lock=null;u.aggro=null;u.home={x:u.g.position.x,z:u.g.position.z};u.wait=0;spark(u.g.position.clone().setY(u.g.position.y+1.5),0xff3a3a,.7);say(u,null,{text:'미안… 난 처음부터 저쪽이었어',force:1});announce('🕵️ 첩자가 돌아섰다!','#ff6a5a');for(const q of units)if(q.target===u||q.lock===u){}}}
  const cluster=(L)=>{let best=null,bn=0;for(const a of L){const k=L.filter(b=>Math.hypot(a.g.position.x-b.g.position.x,a.g.position.z-b.g.position.z)<4).length;if(k>bn){bn=k;best=a}}return best};
+ {const src=A.find(u=>TYPES[u.type].cmd)||A[0];const pw=40+S.round*5;
+  if(C.cdual){const c=A.find(u=>TYPES[u.type].cmd);if(c){const cw=cmdWType();if(!S.w2||S.w2===cw){const W2=['stone','sword','gun','laser','fist'].filter(k=>k!==cw);S.w2=W2[Math.random()*W2.length|0]}const T2=TYPES[S.w2];c.look.wpn2=S.w2==='laser'?'sword':S.w2;S.cdT=(S.cdT??0)-dt;if(S.cdT<=0){let t=null,b=T2.range*(c.rm||1)+.6;for(const o of E){const q=Math.hypot(o.g.position.x-c.g.position.x,o.g.position.z-c.g.position.z);if(q<b){b=q;t=o}}if(t){S.cdT=T2.cd*(c.cm||1);const Tc=TYPES[c.type];if(T2.range>2)beam(new V3(c.g.position.x,c.g.position.y+1.1,c.g.position.z),t,S.w2==='laser'?0xff4a4a:0xffe08a);damage(t,Tc.dmg*c.mul/Tc.cd*T2.cd*.6,c,1)}else S.cdT=.3}}}
+  if(C.medevac&&battleT-(S.mvT??0)>=15&&A.length){S.mvT=battleT;A.filter(u=>!TYPES[u.type].fixed&&u.hp<u.max).sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,3).forEach(u=>{u.hp=Math.min(u.max,u.hp+u.max*.35);spark(u.g.position.clone().setY(u.g.position.y+1.2),0x6fff8a,.7)})}
+  if(C.emp&&battleT-(S.empT??0)>=20&&E.length){S.empT=battleT;const b=cluster(E);if(b){const p=b.g.position;for(const o of E)if(Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<4){o.stunT=battleT+((TYPES[o.type].veh||TYPES[o.type].robo||TYPES[o.type].fixed)?4:2)}spark(p.clone().setY(p.y+1),0x7fe8ff,1.2);announce('⚡ EMP!','#7fe8ff')}}
+  if(C.snipe&&battleT-(S.snT??0)>=10&&E.length&&src){S.snT=battleT;let t=E[0];for(const o of E)if(o.hp>t.hp)t=o;const p=t.g.position;beam(new V3(p.x+14,p.y+3,p.z+14),t,0xffffff);damage(t,t.max*(TYPES[t.type].boss?.08:.2),src,1);spark(p.clone().setY(p.y+1.2),0xff3a3a,.7);sfx('boom',p)}
+  if(C.kdrone&&battleT-(S.kdT??0)>=12&&E.length&&src){S.kdT=battleT;[...E].sort(()=>Math.random()-.5).slice(0,3).forEach((t,i)=>setTimeout(()=>{if(S.phase!=='battle'||!t.alive)return;const p=t.g.position.clone();beam(new V3(p.x,p.y+8,p.z),t,0xffb040);explode(p,src,pw*1.1,1.8)},300+i*250))}
+  if(C.napalm){if(S.napA&&battleT<S.napA.t){S.napA.k-=dt;if(S.napA.k<=0){S.napA.k=.5;const p=S.napA.p;for(const o of E)if(Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z)<3)damage(o,pw*.22,src,1);spark(p.clone().setY(p.y+.4),0xff6a2a,1)}}
+   if(battleT-(S.npT??0)>=16&&E.length&&src){S.npT=battleT;const b=cluster(E);if(b){S.napA={p:b.g.position.clone(),t:battleT+5,k:0};announce('🔥 네이팜!','#ff8a3a')}}}
+  if(C.supply&&battleT-(S.spT??0)>=20){S.spT=battleT;for(const u of A)if(!TYPES[u.type].fixed)u.hp=Math.min(u.max,u.hp+u.max*.08)}}
  if(C.arty&&battleT-artyT>=12&&E.length){artyT=battleT;const b=cluster(E),src=A[0]||units.find(u=>u.team===0);if(b&&src){const c=b.g.position;strikes.push({x:c.x,z:c.z,t:1.5,r:3,u:src,dmg:45+S.round*5});showPip(c.x,c.z,'💥 아군 포격',6,strikes[strikes.length-1]);sfx('horn')}}
  if(B.earty&&battleT-eArtyT>=15&&A.length&&E.length){eArtyT=battleT;const b=cluster(A);if(b){const c=b.g.position;strikes.push({x:c.x,z:c.z,t:2.2,r:3,u:E[0],dmg:40+S.round*5});showPip(c.x,c.z,'⚠ 적 포격',6,strikes[strikes.length-1]);announce('⚠ 적 포격 요청!','#ff6a5a');sfx('horn')}}}
 let mines=[],strikes=[];
@@ -2529,6 +2554,16 @@ const CT={
  speech:{t:1,q:1,n:'지휘관 연설',d:'지휘관이 살아 있으면 6칸 안 아군 공격력 +25%',f:{speech:1},ic:'📣',once:1},
  adr:{t:1,q:1,n:'아드레날린',d:'체력이 절반 아래인 아군의 공격 속도 +60%',f:{adr:1},ic:'💓',once:1},
  brain:{t:2,q:1,n:'세뇌 작전',d:'쓰러진 적이 15% 확률로 30초 동안 아군이 되어 다시 일어남 (체력 50%·기계 제외)',f:{brain:1},ic:'🌀',once:1},
+ cdual:{t:2,q:1,n:'지휘관 쌍수 무장',d:'지휘관이 보조 무기를 하나 더 들고 동시에 쏨 (주 무기 화력의 60%)',f:{cdual:1},ic:'🔫',once:1},
+ medevac:{t:1,q:1,n:'의무 헬기',d:'15초마다 체력이 가장 낮은 아군 3명 체력 35% 회복',f:{medevac:1},ic:'🚁',once:1},
+ emp:{t:1,q:1,n:'EMP 폭탄',d:'20초마다 적 무리를 2초 동안 기절시킴 (기계는 4초)',f:{emp:1},ic:'⚡',once:1},
+ snipe:{t:1,q:1,n:'저격 지원',d:'10초마다 가장 단단한 적에게 저격 (최대 체력 20%·보스 8%)',f:{snipe:1},ic:'🎯',once:1},
+ kdrone:{t:2,q:1,n:'자폭 드론 편대',d:'12초마다 드론 3기가 적 3명에게 돌진해 폭발',f:{kdrone:1},ic:'🛸',once:1},
+ napalm:{t:2,q:1,n:'네이팜 투하',d:'16초마다 적 무리에 5초 동안 불바다',f:{napalm:1},ic:'🔥',once:1},
+ supply:{t:0,q:1,n:'탄약 보급',d:'전투 중 20초마다 전군 체력 8% 회복',f:{supply:1},ic:'📦',once:1},
+ vet:{t:0,n:'노련한 병사',d:'치명타 확률 +8%, 치명타 피해 +20%',f:{crit:8,critD:20},ic:'🎖️'},
+ iron:{t:1,n:'철의 규율',d:'전군 체력 +15%, 공격 속도 +8%',f:{hp:15,aspd:8},ic:'🛡️'},
+ blitz:{t:2,n:'전격전',d:'전군 공격력 +20%, 이동 속도 +20%',f:{atk:20,spd:20},ic:'💨'},
  arty:{t:1,q:1,n:'지원 포격',d:'전투 중 12초마다 적 무리에 포격',f:{arty:1},ic:'🎆',once:1},
  atk3:{t:2,n:'압도적 화력',d:'전군 공격력 +32%',f:{atk:32},ic:'💥'},hp3:{t:2,n:'강철 군단',d:'전군 체력 +38%',f:{hp:38},ic:'🛡️'},all3:{t:2,n:'완벽한 작전',d:'공격력·체력·이동 속도 +22%',f:{atk:22,hp:22,spd:22},ic:'🌟'},
  crd3:{t:2,n:'치명상',d:'치명타 피해 1.8배 → 2.8배, 치명타 확률 +8%',f:{critD:1,crit:8},ic:'🩸',once:1},ls3:{t:2,n:'전투 자극제',d:'준 피해의 15%만큼 체력 회복',f:{ls:15},ic:'💉'},
@@ -2638,7 +2673,7 @@ function cdItems(F){const A=[],E=[];if(S.phase!=='battle')return[A,E];const endl
   if(C.air&&!S.airDone)fx('air',12-battleT,12);if(C.rein&&!S.reinDone)fx('rein',15-battleT,15);if(C.arty)fx('arty',12-(battleT-artyT),12);if(C.thunder)fx('thunder',9-(battleT-(S.thT||0)),9);if(B.earty)fx('earty',15-(battleT-eArtyT),15);if(B.traitor&&!S.trDone)fx('traitor',10-battleT,10)}
  {const c=myCmd();if(c&&c.alive){const H=heroT,sk=(k,ic,nm,ds)=>{if(H[k]!=null)add(A,'h_'+k,ic,nm,ds,H[k],H[k+'_T']||1,{rdy:H[k]<=.05})};
   for(const k of ['orbit','decoy','blackhole','rift'])if(skOn(k))sk(k,SK[k].ic,SK[k].n,SK[k].d);
-  if(SOLO())for(const k of ['clone','thunder','tornado','mind','sheep','stop','giant','holy','storm','glacier','puppet','void'])if(augN(k))sk(k,AUG[k].ic,AUG[k].n,AUG[k].d)}}
+  if(SOLO())for(const k of ['clone','thunder','tornado','mind','sheep','stop','giant','holy','storm','glacier','puppet','void','nade','eshield','exec','sentry','chain2','bomber','sat'])if(augN(k))sk(k,AUG[k].ic,AUG[k].n,AUG[k].d)}}
  // 병사들의 내부 쿨타임 (종류별로 묶음)
  const grp={};for(const u of units){if(!u.alive)continue;const T=TYPES[u.type];if(!T)continue;let g=null;
   if(T.nades){g={k:'n_'+u.type,ic:ICON[u.type]||'💣',nm:T.name,ds:u.type==='mortar'?'멀리서 박격포를 쏴요. 다 쓰면 권총으로 싸워요.':'수류탄을 던져요. 아군도 다쳐요! 다 쓰면 단검으로 싸워요.',left:Math.max(0,u.cd||0),tot:T.cd*(u.cm||1),uses:u.nade??(u.nadeMax||T.nades)}}
@@ -3677,7 +3712,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="4ad5589539",L="2026.12.23 13:24",M="전향한 적은 시간이 끝나면 쓰러짐";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="0b5b7d44ec",L="2026.12.23 13:33",M="새 증강·작전 카드 추가, 대장 쌍수 무장, 대장 돌파 난이도 상향";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3687,7 +3722,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="4ad5589539";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="0b5b7d44ec";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
