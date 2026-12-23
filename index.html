@@ -531,7 +531,7 @@ const AUG={
  thunder:{t:1,n:'천벌',d:'8초마다 가장 강한 적에게 벼락 (공격력 300%)',ic:'🔱',mx:3},tornado:{t:1,n:'회오리',d:'12초마다 주변 적을 멀리 날려 버리고 잠깐 기절',ic:'🌪️',mx:2},
  mirror:{t:1,n:'반사의 거울',d:'원거리 공격을 25% 확률로 되돌려 보냄',ic:'🪞',mx:3},blink:{t:1,n:'점멸',d:'체력 30% 아래가 되면 안전한 곳으로 순간 이동 (20초마다)',ic:'🌀',mx:1},
  skel:{t:1,n:'강령술',d:'쓰러진 적이 30% 확률로 해골 병사가 되어 함께 싸움',ic:'💀',mx:3},
- mind:{t:2,n:'정신 지배',d:'15초마다 가까운 적 1명을 아군으로 만듦',ic:'🧠',mx:3},sheep:{t:2,n:'변이술',d:'10초마다 적 1명을 양으로 변신 (4초간 아무것도 못 함)',ic:'🐑',mx:3},
+ mind:{t:2,n:'정신 지배',d:'15초마다 가까운 적 1명을 20초 동안 아군으로 만듦 (기계 제외)',ic:'🧠',mx:3},sheep:{t:2,n:'변이술',d:'10초마다 적 1명을 양으로 변신 (4초간 아무것도 못 함)',ic:'🐑',mx:3},
  stop:{t:2,n:'시간 정지',d:'30초마다 2.5초 동안 모든 적이 멈춤',ic:'⏳',mx:2},giant:{t:2,n:'거인화',d:'25초마다 8초 동안 공격력 2배, 받는 피해 -40%',ic:'🐲',mx:2},
  golem:{t:2,n:'석상 골렘',d:'전투 시작마다 거대한 골렘이 함께 싸움',ic:'🗿',mx:3},soul:{t:2,n:'영혼 수확',d:'처치할 때마다 이번 판 동안 공격력 +1% (계속 누적)',ic:'👻',mx:3},
  glass:{t:2,n:'유리 대포',d:'체력 1/3, 대신 공격력 2.5배',ic:'💎',mx:1},dice:{t:2,n:'운명의 주사위',d:'라운드마다 공격력이 무작위로 70%~200%',ic:'🎲',mx:1},
@@ -541,7 +541,7 @@ const augN=k=>(S.solo&&S.solo.aug&&S.solo.aug[k])|0;
 Object.assign(AUG,{
  storm:{t:4,n:'뇌신의 폭풍',d:'3초마다 벼락이 가장 강한 적을 치고 주변 4명에게 튐',ic:'⛈️',mx:1,req:['thunder','chain']},
  glacier:{t:4,n:'빙염 폭발',d:'6초마다 주변 5칸 적을 얼려 기절시키고 큰 피해',ic:'❄️',mx:1,req:['frost','fire']},
- puppet:{t:4,n:'꼭두각시 군주',d:'8초마다 기계까지 포함해 적 1명을 아군으로 만듦 (보스 제외)',ic:'🎭',mx:1,req:['mind','clone']},
+ puppet:{t:4,n:'꼭두각시 군주',d:'8초마다 적 1명을 15초 동안 아군으로 만듦 (보스·기계 제외)',ic:'🎭',mx:1,req:['mind','clone']},
  lich:{t:4,n:'리치 왕',d:'쓰러진 적이 전부 2배 강한 해골 병사로 일어남',ic:'☠️',mx:1,req:['skel','soul']},
  blood:{t:4,n:'불멸의 피',d:'처치마다 체력 15% 회복, 체력 절반 아래면 초당 4% 회복',ic:'🩸',mx:1,req:['vamp','regen']},
  titan:{t:4,n:'강철 거신',d:'거인화가 끝나지 않고, 10초마다 보호막',ic:'🗿',mx:1,req:['giant','holy']},
@@ -570,9 +570,9 @@ const SK={drone:{n:'전투 드론',d:'드론 2기가 대장을 따라다니며 �
  decoy:{n:'홀로그램 미끼',d:'쿨타임마다 적의 공격을 끌어모으는 홀로그램 분신을 세움',ic:'🎈',cost:55},
  rewind:{n:'시간 역행',d:'전투마다 한 번, 체력 25% 아래로 떨어지면 5초 전 체력으로 되돌아감',ic:'⏳',cost:95},
  plague:{n:'역병 숙주',d:'대장에게 맞은 적이 역병에 걸려 계속 피해를 입고, 쓰러지면 주변 적에게 옮겨감',ic:'🦠',cost:120},
- tyrant:{n:'폭군의 위엄',d:'대장 주변 적은 공격력이 약해지고, 체력이 바닥난 적은 무릎 꿇고 아군이 됨',ic:'👑',cost:140},
+ tyrant:{n:'폭군의 위엄',d:'대장 주변 적은 공격력이 약해지고, 체력이 바닥난 적은 무릎 꿇고 20초 동안 아군이 됨',ic:'👑',cost:140},
  mirror:{n:'거울 세계',d:'전투마다 한 번, 가장 강한 적들의 거울 복제가 아군으로 나타남',ic:'🪞',cost:160},
- chaos:{n:'확률 붕괴',d:'대장의 공격마다 무작위 기적: 5배 피해·기절·회복·즉시 아군 전향',ic:'🎲',cost:180},
+ chaos:{n:'확률 붕괴',d:'대장의 공격마다 무작위 기적: 5배 피해·기절·회복·20초 아군 전향',ic:'🎲',cost:180},
  blackhole:{n:'블랙홀',d:'쿨타임마다 적이 몰린 곳에 블랙홀을 열어 적을 빨아들인 뒤 폭발',ic:'🕳️',cost:220},
  rift:{n:'차원 균열',d:'쿨타임마다 다른 차원의 전차·헬기·안드로이드가 잠시 아군으로 넘어옴',ic:'🌌',cost:280}};
 const SK_OLD={emp:50,med:40,frenzy:45,weak:45,air:85,nano:50,counter:55};
@@ -606,7 +606,7 @@ function heroTick(dt){for(const u of units.slice())if(u.ttl&&battleT>u.ttl){spar
  if(skOn('air')){const lv=skLv('air');tm('air',40-lv*1.5,()=>{let best=null,bn=0;for(const o of E){if(d2(o)>15)continue;const n=E.filter(q=>Math.hypot(q.g.position.x-o.g.position.x,q.g.position.z-o.g.position.z)<4).length;if(n>bn){bn=n;best=o}}if(!best)return false;const b=best.g.position,ang=Math.atan2(b.z-P.z,b.x-P.x);
    for(let i=0;i<5;i++){const d=(i-2)*1.7,x=b.x+Math.cos(ang)*d,z=b.z+Math.sin(ang)*d,p=new V3(x,heightAt(x,z),z);setTimeout(()=>{if(S.phase==='battle'){beam(new V3(x,p.y+14,z),p,0xff9a4a);explode(p,c,bd*(1.2+lv*.15),2.2)}},250+i*140)}flashHint('✈️ 융단 폭격!')})}
  if(skOn('plague')){const lv=skLv('plague');H.pl=(H.pl||0)-dt;if(H.pl<=0){H.pl=.5;for(const o of units){if(o.team!==1)continue;if(o.plague>battleT){if(o.alive){damage(o,bd*(.06+lv*.01),c,1);if(Math.random()<.3)spark(o.g.position.clone().setY(o.g.position.y+.8),0x7cff5a,.4)}else if(!o.plSp){o.plSp=1;for(const q of E)if(q!==o&&Math.hypot(q.g.position.x-o.g.position.x,q.g.position.z-o.g.position.z)<3.2)q.plague=battleT+6;spark(o.g.position.clone().setY(o.g.position.y+.6),0x7cff5a,1)}}}}}
- if(skOn('tyrant')){const lv=skLv('tyrant'),R=5+lv*.2;H.ty=(H.ty||0)-dt;if(H.ty<=0){H.ty=1;for(const o of E){const T=TYPES[o.type];if(T.boss||T.veh||T.fixed||T.robo||T.hacker||d2(o)>R||o.hp>o.max*(.15+lv*.01))continue;const p=o.g.position,n=spawn(o.type,0,p.x,p.z);n.mul=o.mul;n.max=o.max;n.hp=Math.max(o.hp,o.max*.4);n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(o);spark(p.clone().setY(p.y+1.3),0xffd34a,.8);say(n,null,{text:'항복! 항복합니다!',force:1});break}}}
+ if(skOn('tyrant')){const lv=skLv('tyrant'),R=5+lv*.2;H.ty=(H.ty||0)-dt;if(H.ty<=0){H.ty=1;for(const o of E){const T=TYPES[o.type];if(T.boss||T.veh||T.fixed||T.robo||T.hacker||d2(o)>R||o.hp>o.max*(.15+lv*.01))continue;const p=o.g.position,n=spawn(o.type,0,p.x,p.z);n.mul=o.mul;n.max=o.max;n.hp=Math.max(o.hp,o.max*.4);n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;charm(n,20);dropUnit(o);spark(p.clone().setY(p.y+1.3),0xffd34a,.8);say(n,null,{text:'항복! 항복합니다!',force:1});break}}}
  if(skOn('mirror')&&!H.mirU&&E.some(o=>d2(o)<12)){H.mirU=1;const lv=skLv('mirror'),k=.6+lv*.05;E.filter(o=>!TYPES[o.type].fixed&&!TYPES[o.type].hacker).sort((a,b)=>b.max*b.mul-a.max*a.mul).slice(0,1+Math.floor(lv/4)).forEach(o=>{const n=summon(o.type,P.x,P.z,1,1,0,'mirror');n.mul=o.mul*k;n.max=o.max*k;n.hp=n.max});announce('🪞 거울 세계!','#c8e8ff')}
  if(skOn('blackhole')){const lv=skLv('blackhole');if(H.bhA&&battleT<H.bhA.t){const b=H.bhA;for(const o of E){const T=TYPES[o.type];if(T.boss||T.fixed)continue;const p=o.g.position,dx=b.x-p.x,dz=b.z-p.z,dd=Math.hypot(dx,dz);if(dd<6.5&&dd>.4){const st=Math.min(dd-.3,dt*(T.veh?1.5:3.5)),nx=p.x+dx/dd*st,nz=p.z+dz/dd*st;if(okPt(nx,nz,heightAt(nx,nz))){p.x=nx;p.z=nz;p.y=heightAt(nx,nz)}}}H.bhS=(H.bhS||0)-dt;if(H.bhS<=0){H.bhS=.15;spark(new V3(b.x+(Math.random()-.5)*3,heightAt(b.x,b.z)+.6,b.z+(Math.random()-.5)*3),0x8a4aff,.6)}}
    else if(H.bhA){const b=H.bhA,p=new V3(b.x,heightAt(b.x,b.z),b.z);H.bhA=null;explode(p,c,bd*(2.5+lv*.3),3.4);for(const o of E)if(Math.hypot(o.g.position.x-b.x,o.g.position.z-b.z)<3.4&&!TYPES[o.type].boss)o.stunT=battleT+1}
@@ -618,7 +618,7 @@ function heroTick(dt){for(const u of units.slice())if(u.ttl&&battleT>u.ttl){spar
  if(!SOLO())return;const A=augN,cw=cmdWType();
  if(A('storm'))tm('storm',3,()=>{let t=null;for(const o of E)if(d2(o)<12&&(!t||o.max>t.max))t=o;if(!t)return false;const tp=t.g.position.clone();beam(new V3(tp.x,tp.y+10,tp.z),t,0xfff27a);damage(t,bd*2.5,c,1);let n=4;for(const o of E){if(n<=0)break;if(o!==t&&o.alive&&Math.hypot(o.g.position.x-tp.x,o.g.position.z-tp.z)<5){beam(tp.clone().setY(tp.y+1),o,0x9fd8ff);damage(o,bd*1.2,c,1);n--}}});
  if(A('glacier'))tm('glacier',6,()=>{const L=E.filter(o=>d2(o)<5);if(!L.length)return false;for(const o of L){if(!TYPES[o.type].boss)o.stunT=battleT+1.5;damage(o,bd*1.8,c,1)}spark(P.clone().setY(P.y+.8),0xaee8ff,1.6)});
- if(A('puppet'))tm('puppet',8,()=>{let t=null,b=12;for(const o of E){const T=TYPES[o.type];if(T.boss||T.fixed||T.hacker)continue;const q=d2(o);if(q<b){b=q;t=o}}if(!t)return false;const p=t.g.position,n=spawn(t.type,0,p.x,p.z);n.mul=t.mul;n.max=t.max;n.hp=t.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(t);spark(p.clone().setY(p.y+1.3),0xff7ad9,.9);say(n,null,{text:'줄이… 끊어지지 않아…',force:1})});
+ if(A('puppet'))tm('puppet',8,()=>{let t=null,b=12;for(const o of E){const T=TYPES[o.type];if(T.boss||isMach(o.type)||T.hacker)continue;const q=d2(o);if(q<b){b=q;t=o}}if(!t)return false;const p=t.g.position,n=spawn(t.type,0,p.x,p.z);n.mul=t.mul;n.max=t.max;n.hp=t.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;charm(n,15);dropUnit(t);spark(p.clone().setY(p.y+1.3),0xff7ad9,.9);say(n,null,{text:'줄이… 끊어지지 않아…',force:1})});
  if(A('blood')&&c.hp<c.max*.5)c.hp=Math.min(c.max,c.hp+c.max*.04*dt);
  if(A('titan')){c.giantT=battleT+1;H.tit=(H.tit||0)-dt;if(H.tit<=0){H.tit=10;c.shield=Math.max(c.shield||0,c.max*.3)}}
  if(A('void'))tm('void',12,()=>{if(!E.length)return false;for(const o of E)o.stunT=battleT+3;announce('🌀 시공 붕괴!','#9fd8ff')});
@@ -629,7 +629,7 @@ function heroTick(dt){for(const u of units.slice())if(u.ttl&&battleT>u.ttl){spar
  if(A('thunder'))tm('thunder',8,()=>{let t=null;for(const o of E)if(d2(o)<12&&(!t||o.max>t.max))t=o;if(!t)return false;beam(new V3(t.g.position.x,t.g.position.y+10,t.g.position.z),t,0xfff27a);spark(t.g.position.clone().setY(t.g.position.y+1),0xfff27a,.8);damage(t,bd*(2+A('thunder')),c,1)});
  if(A('tornado'))tm('tornado',12,()=>{const L=E.filter(o=>d2(o)<4);if(!L.length)return false;for(const o of L){const T=TYPES[o.type];if(!T.boss&&!T.veh&&!T.fixed){const a=Math.atan2(o.g.position.z-P.z,o.g.position.x-P.x),nx=o.g.position.x+Math.cos(a)*3,nz=o.g.position.z+Math.sin(a)*3;if(okPt(nx,nz,heightAt(nx,nz)))o.g.position.set(nx,heightAt(nx,nz),nz);o.stunT=battleT+1}damage(o,bd*.5*A('tornado'),c,1)}spark(P.clone().setY(P.y+1),0xcfe8ff,1.3)});
  if(A('mind'))tm('mind',15-(A('mind')-1)*3,()=>{let t=null,b=12;for(const o of E){const T=TYPES[o.type];if(T.boss||T.veh||T.fixed||T.robo||T.hacker)continue;const q=d2(o);if(q<b){b=q;t=o}}if(!t)return false;
-   const p=t.g.position,n=spawn(t.type,0,p.x,p.z);n.mul=t.mul;n.max=t.max;n.hp=t.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(t);spark(p.clone().setY(p.y+1.3),0xb070ff,.8);say(n,null,{text:'…명령을 따르겠습니다',force:1})});
+   const p=t.g.position,n=spawn(t.type,0,p.x,p.z);n.mul=t.mul;n.max=t.max;n.hp=t.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;charm(n,20);dropUnit(t);spark(p.clone().setY(p.y+1.3),0xb070ff,.8);say(n,null,{text:'…명령을 따르겠습니다',force:1})});
  if(A('sheep'))tm('sheep',10-(A('sheep')-1)*2,()=>{const L=E.filter(o=>d2(o)<11&&!TYPES[o.type].boss&&!(o.stunT>battleT));if(!L.length)return false;const o=L[Math.random()*L.length|0];o.stunT=o.sheep=battleT+4;spark(o.g.position.clone().setY(o.g.position.y+1),0xffffff,.7)});
  if(A('stop'))tm('stop',30-(A('stop')-1)*6,()=>{if(!E.length)return false;for(const o of E)o.stunT=battleT+2.5;announce('⏳ 시간 정지!','#9fd8ff')});
  if(A('giant'))tm('giant',25,()=>{if(!E.length)return false;c.giantT=battleT+8+(A('giant')-1)*3;spark(P.clone().setY(P.y+1.5),0xff7a4a,1.2);flashHint('🐲 거인화!')});
@@ -1060,7 +1060,14 @@ function buildMap2D(){
 
 // ---------- 매 프레임 그리기 ----------
 function imgOf(o){return o&&o.material&&o.material.map&&o.material.map.image}
-function drawBase(c,bi){const sv=(MAP.srv||[{x:0,z:0}])[bi||0],W=(x,z,yy)=>w2s(x+sv.x,z+sv.z,yy);const y=MAP.baseH||0,red=MAP.atk,now=performance.now(),col=red?'#d8433a':'#3f7ff0',pr=(base.progS&&base.progS[bi||0])||0,cap=!base.alive&&(base.capI==null||base.capI===(bi||0));
+function drawFlag(c){const F=MAP.flag,y=MAP.baseH||0,now=performance.now()/1000,k=Math.min(1,(S.flagT||0)/2),[bx,by]=w2s(F.x,F.z,y),[tx,ty]=w2s(F.x,F.z,y+4.2),s=Math.max(.4,Math.abs(by-ty)/4.2);
+ c.save();c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(bx,by,s*1.6,s*.6,0,0,7);c.fill();
+ c.strokeStyle=k>0?'rgba(255,215,90,.9)':'rgba(255,90,80,.6)';c.lineWidth=Math.max(2,s*.12);c.setLineDash([s*.4,s*.3]);c.beginPath();c.ellipse(bx,by,s*2.4,s*.95,0,0,7);c.stroke();c.setLineDash([]);
+ if(k>0){c.fillStyle='rgba(255,215,90,.28)';c.beginPath();c.moveTo(bx,by);c.ellipse(bx,by,s*2.4,s*.95,0,-Math.PI/2,-Math.PI/2+k*Math.PI*2);c.closePath();c.fill()}
+ c.strokeStyle='#5a4a3a';c.lineWidth=Math.max(2,s*.16);c.beginPath();c.moveTo(bx,by);c.lineTo(tx,ty);c.stroke();
+ const col=S.flagDone?'#3f7ff0':'#d8433a',w=s*1.9,h=s*1.15,wv=Math.sin(now*4)*s*.15;c.fillStyle=col;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo(tx+w*.5,ty+wv,tx+w,ty+h*.1);c.lineTo(tx+w,ty+h);c.quadraticCurveTo(tx+w*.5,ty+h+wv,tx,ty+h);c.closePath();c.fill();
+ c.fillStyle='#fff';c.font='bold '+Math.round(h*.7)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(S.flagDone?'★':'⚑',tx+w*.5,ty+h*.55);c.restore()}
+function drawBase(c,bi){if(MAP.corr&&MAP.flag){drawFlag(c);return}const sv=(MAP.srv||[{x:0,z:0}])[bi||0],W=(x,z,yy)=>w2s(x+sv.x,z+sv.z,yy);const y=MAP.baseH||0,red=MAP.atk,now=performance.now(),col=red?'#d8433a':'#3f7ff0',pr=(base.progS&&base.progS[bi||0])||0,cap=!base.alive&&(base.capI==null||base.capI===(bi||0));
  const B=(x0,x1,z0,z1,y0,y1,t,sd,w,o)=>box(c,W,x0,x1,z0,z1,y+y0,y+y1,Object.assign({shadow:false,top:t,side:sd,west:w,rim:'rgba(0,0,0,.35)',rimW:Math.max(1,SC*.05)},o||{}));
  // 바닥
  B(-1.85,1.85,-1.85,1.85,0,.14,'#c9ccd1','#9a9ea5','#8a8e95');
@@ -1131,7 +1138,7 @@ function drawScene(o){
    const goal=hit?.32:1;sp.al=sp.al==null?1:sp.al+(goal-sp.al)*.18;if(Math.abs(sp.al-goal)<.01)sp.al=goal}}
  for(const it of L){if(it.sp){if(it.sp.al<1){c.globalAlpha=it.sp.al;c.drawImage(it.sp.cv,it.sx,it.sy,it.w,it.h);c.globalAlpha=1}else c.drawImage(it.sp.cv,it.sx,it.sy,it.w,it.h);continue}if(it.base){drawBase(c,it.bi);continue}if(it.f){it.f();continue}
   const u=it.u,P=u.g.position,[sx,sy]=w2s(P.x,P.z,P.y);if(sx<-80||sx>VW+80||sy<-140||sy>VH+80)continue;u._sx=sx;u._sy=sy;if(u.ghost==='clone'||u.ghost==='army'||u.ghost==='decoy'||u.ghost==='mirror'||u.ghost==='rift')c.globalAlpha=.6;u._h=drawChar(c,u,sx,sy,s1);c.globalAlpha=1;
-  if(u.alive&&(u.stunT>battleT||u.ghost||u.shield>0||u.giantT>battleT||u.invT>battleT)){const ic=u.stunT>battleT?(u.sheep>battleT?'🐑':'💫'):u.invT>battleT?'🔰':u.giantT>battleT?'🐲':u.shield>0?'✨':({skel:'💀',mind:'🧠',golem:'🗿',decoy:'🎈',guard:'🤖',mirror:'🪞',rift:'🌌'})[u.ghost]||'';if(ic){c.font=Math.round(SC*.55)+'px sans-serif';c.textAlign='center';c.fillText(ic,sx,sy-(u._h||SC)-SC*.15)}}}
+  if(u.alive&&(u.stunT>battleT||u.ghost||u.charmEnd!=null||u.shield>0||u.giantT>battleT||u.invT>battleT)){let ic=u.stunT>battleT?(u.sheep>battleT?'🐑':'💫'):u.invT>battleT?'🔰':u.giantT>battleT?'🐲':u.shield>0?'✨':({skel:'💀',mind:'🧠',golem:'🗿',decoy:'🎈',guard:'🤖',mirror:'🪞',rift:'🌌'})[u.ghost]||'';if(u.charmEnd!=null&&u.team===0)ic='🧠'+Math.max(0,Math.ceil(u.charmEnd-battleT));if(ic){c.font=Math.round(SC*.55)+'px sans-serif';c.textAlign='center';c.fillText(ic,sx,sy-(u._h||SC)-SC*.15)}}}
  // 건물 뒤에 가린 병사는 반투명 실루엣으로
  {const sp=L.filter(q=>q.sp);for(const it of L){const u=it.u;if(!u||!u.alive||u._sx===undefined)continue;const H=u._h||SC,x0=u._sx-H*.35,x1=u._sx+H*.35,y0=u._sy-H,y1=u._sy;
   if(sp.some(q=>q.z>it.z&&q.sp.al>.9&&q.sx<x1&&q.sx+q.w>x0&&q.sy<y1&&q.sy+q.h>y0)){c.save();c.globalAlpha=.38;drawChar(c,u,u._sx,u._sy,s1);c.restore()}}}
@@ -1377,7 +1384,7 @@ function genCorridor(m){
  let mnX=0,mxX=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=cx(i),z=cx(j),o=off(z),w=W+(Math.abs(Math.sin(z*.19+ph2))>.93?2:0);if(Math.abs(x-o)>w||Math.abs(z)>Z1){out[k]=1;blk[k]=1}else{mask[k]=1;mnX=Math.min(mnX,x);mxX=Math.max(mxX,x);if(Math.abs(x-o)<2.5)street[k]=1}}
  MAP.box={X0:mnX,X1:Math.max(-mnX,mxX),Z1};MAP.out=out;
  // 서버(보스 뒤 맨 끝)
- const sz=-Z1+2.5;MAP.srv=[{x:off(sz)-3,z:sz},{x:off(sz)+3,z:sz}];
+ const sz=-Z1+2.5;MAP.srv=[{x:off(sz),z:sz}];MAP.flag={x:off(sz),z:sz};
  MAP.bSeeds=MAP.srv.map(p=>{const a=[];const ci=Math.round(p.x+HN),cj=Math.round(p.z+HN);rect(ci-2,cj-1,ci+1,cj+1,k=>blk[k]=1);rect(ci-3,cj-2,ci+2,cj+3,k=>{if(!blk[k]&&!out[k])a.push(k)});return a});
  MAP.baseSeeds=[].concat(...MAP.bSeeds);
  for(let k=0;k<N*N;k++)MAP.hh[k]=heightAt(cx(k%N),cx(k/N|0));
@@ -1402,7 +1409,7 @@ function genCorridor(m){
  const kind=new Uint8Array(N*N);for(let k=0;k<N*N;k++){const z=cx(k/N|0);kind[k]=street[k]?0:z<-Z1+6?4:1}
  Object.assign(MAP,{kind,buildings,walls,props,res,mask,turned:1,atk:true});
  MAP._ez=[[mnX,-Z1],[mxX,-Z1],[mxX,Z1],[mnX,Z1]];
- MAP.name=mapNameOf(m);MAP.th=themeOf(m);MAP.style=`관문 ${G}개 돌파`;
+ MAP.name=mapNameOf(m);MAP.th=themeOf(m);MAP.style=`관문 ${G}개 돌파 · 깃발 점령`;
 }
 // 진입 지점: 4곳 중 서로 이웃한(90도) 2곳만 매 라운드 랜덤 (반대 방향 2곳은 안 나옴)
 // 공격 출발 구역: 가운데에서 봤을 때 90도 안쪽(부채꼴), 가운데에서 일정 거리 이상인 곳 어디든
@@ -2202,7 +2209,7 @@ function endlessTick(dt){const E=S.end;if(!E)return;S.endT=eClk();
  E.nextE-=dt;if(E.nextE<=0){E.nextE=Math.max(15,25-eClk()/60);endlessEnemies()}
  for(const u of units)if(!u.alive&&!u.deadAt)u.deadAt=battleT;
  const old=units.filter(u=>!u.alive&&battleT-u.deadAt>6&&!TYPES[u.type].cmd);if(old.length){for(const u of old){unitLayer.remove(u.g);scene.remove(u.bar);if(u.icon)scene.remove(u.icon);if(follow===u)unfollow()}units=units.filter(u=>!old.includes(u))}}
-function startBattle(){if(S.phase==='prep'&&SOLO())ensureCmd();crates=[];crateT=10;heroT={};S.drones=null;setTimeout(()=>{if(S.phase==='battle')tut('battle')},1200);
+function startBattle(){if(S.phase==="prep"&&SOLO())ensureCmd();S.flagT=0;S.flagDone=0;crates=[];crateT=10;heroT={};S.drones=null;setTimeout(()=>{if(S.phase==='battle')tut('battle')},1200);
  S.delMode=false;S.lastForm=S.formation.filter(f=>f.t!=='cmd').map(f=>({...f}));
  if(S.sel==='cmd'){S.sel=S.prevSel||'sword'}ensureCmd();{const c=myCmd();if(c&&c.autoP)cmdToTroops()}
  if(!myUnits().length)return flashHint('먼저 병사를 배치하세요');
@@ -2354,7 +2361,7 @@ function retreat(u,dt){
 function damage(t,amt,src,noRef){if(src&&!src.isBase&&!t.isBase)S.fightT=battleT;
  if(S.phase==='battle'&&src&&!src.isBase&&src.team===1&&t.team===0&&skOn('tyrant')){const c=myCmd();if(c&&c.alive&&Math.hypot(src.g.position.x-c.g.position.x,src.g.position.z-c.g.position.z)<5+skLv('tyrant')*.2)amt*=1-(20+skLv('tyrant')*2)/100}
  if(S.phase==='battle'&&src&&src.type==='cmd'&&src.team===0&&t.team===1&&t.alive&&!noRef){if(skOn('plague'))t.plague=battleT+6;
-  if(skOn('chaos')){const k=1+skLv('chaos')*.08,r=Math.random(),T=TYPES[t.type];if(r<.08*k){amt*=5;spark(t.g.position.clone().setY(t.g.position.y+1.2),0xffe14a,.9)}else if(r<.15*k){t.stunT=battleT+1.5}else if(r<.21*k){src.hp=Math.min(src.max,src.hp+src.max*.1);spark(src.g.position.clone().setY(src.g.position.y+1.2),0x6fff8a,.6)}else if(r<.25*k&&!T.boss&&!T.veh&&!T.fixed&&!T.robo&&!T.hacker){const o=t;setTimeout(()=>{if(S.phase!=='battle'||!o.alive||o.team!==1)return;const p=o.g.position,n=spawn(o.type,0,p.x,p.z);n.mul=o.mul;n.max=o.max;n.hp=o.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(o);spark(p.clone().setY(p.y+1.3),0xd08aff,.8);say(n,null,{text:'어…? 내가 왜 여기',force:1})},0)}}}
+  if(skOn('chaos')){const k=1+skLv('chaos')*.08,r=Math.random(),T=TYPES[t.type];if(r<.08*k){amt*=5;spark(t.g.position.clone().setY(t.g.position.y+1.2),0xffe14a,.9)}else if(r<.15*k){t.stunT=battleT+1.5}else if(r<.21*k){src.hp=Math.min(src.max,src.hp+src.max*.1);spark(src.g.position.clone().setY(src.g.position.y+1.2),0x6fff8a,.6)}else if(r<.25*k&&!T.boss&&!T.veh&&!T.fixed&&!T.robo&&!T.hacker){const o=t;setTimeout(()=>{if(S.phase!=='battle'||!o.alive||o.team!==1)return;const p=o.g.position,n=spawn(o.type,0,p.x,p.z);charm(n,20);n.mul=o.mul;n.max=o.max;n.hp=o.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(o);spark(p.clone().setY(p.y+1.3),0xd08aff,.8);say(n,null,{text:'어…? 내가 왜 여기',force:1})},0)}}}
  if(S.phase==='battle'&&t.type==='cmd'&&t.team===0&&t.alive&&src&&!src.isBase&&src.team===1){if(skOn('nano')&&t.hp<t.max*.5)amt*=1-(15+skLv('nano')*2)/100;
   if(skOn('counter')&&!noRef&&src.alive&&Math.random()<(15+skLv('counter')*2)/100){beam(new V3(t.g.position.x,t.g.position.y+1.2,t.g.position.z),src,0xff5a5a);damage(src,TYPES.cmd.dmg*t.mul*(1.5+skLv('counter')*.1),t,1)}}
  if(!t.alive)return;
@@ -2416,7 +2423,7 @@ function deathFx(t){if(S.phase!=='battle')return;const p=t.g.position.clone(),C=
   if(t.eboom){explode(p,t,30+S.round*4,2.2);explodeFx(p,2.2);sfx('boom',p)}
   const B=curseFx();if(B.split&&!t.splitK&&!TYPES[t.type].boss&&Math.random()<B.split/100){for(let i=0;i<2;i++){const a=Math.random()*7,x=p.x+Math.cos(a)*.8,z=p.z+Math.sin(a)*.8;if(okPt(x,z,heightAt(x,z))){const n=spawn('fist',1,x,z,.7);n.splitK=1;spark(new V3(x,heightAt(x,z)+1,z),0x8aff6a,.4)}}}
   if(C.pinata&&Math.random()<.15){spark(p.clone().setY(p.y+1),0xffd34a,.6);for(const q of units)if(q.alive&&q.team===0&&Math.hypot(q.g.position.x-p.x,q.g.position.z-p.z)<3.5)q.hp=Math.min(q.max,q.hp+q.max*.3)}
-  if(C.brain&&!TYPES[t.type].boss&&!TYPES[t.type].veh&&!TYPES[t.type].robo&&!t.brained&&TYPES[t.type].hp&&Math.random()<.15){setTimeout(()=>{if(S.phase!=='battle')return;const n=spawn(t.type,0,p.x,p.z,1);n.hp=n.max*.5;n.brained=1;n.home={x:p.x,z:p.z};spark(p.clone().setY(p.y+1.2),0xb070ff,.7);say(n,null,{text:'…충성!',force:1})},500)}}}
+  if(C.brain&&!TYPES[t.type].boss&&!TYPES[t.type].veh&&!TYPES[t.type].robo&&!t.brained&&TYPES[t.type].hp&&Math.random()<.15){setTimeout(()=>{if(S.phase!=='battle')return;const n=spawn(t.type,0,p.x,p.z,1);n.hp=n.max*.5;n.brained=1;charm(n,30);n.home={x:p.x,z:p.z};spark(p.clone().setY(p.y+1.2),0xb070ff,.7);say(n,null,{text:'…충성!',force:1})},500)}}}
 let lastTick=0,artyT=0,eArtyT=0;
 function cardTick(){const dt=Math.max(0,battleT-lastTick);lastTick=battleT;if(dt<=0||dt>1)return;const C=cardFx(),B=curseFx();
  const A=units.filter(u=>u.alive&&u.team===0&&!TYPES[u.type].fixed),E=units.filter(u=>u.alive&&u.team===1&&!(u.wait>0));
@@ -2521,7 +2528,7 @@ const CT={
  thunder:{t:1,q:1,n:'낙뢰 소환',d:'전투 중 9초마다 무작위 적에게 번개 (강한 피해)',f:{thunder:1},ic:'⚡',once:1},
  speech:{t:1,q:1,n:'지휘관 연설',d:'지휘관이 살아 있으면 6칸 안 아군 공격력 +25%',f:{speech:1},ic:'📣',once:1},
  adr:{t:1,q:1,n:'아드레날린',d:'체력이 절반 아래인 아군의 공격 속도 +60%',f:{adr:1},ic:'💓',once:1},
- brain:{t:2,q:1,n:'세뇌 작전',d:'쓰러진 적이 15% 확률로 아군이 되어 다시 일어남 (체력 50%)',f:{brain:1},ic:'🌀',once:1},
+ brain:{t:2,q:1,n:'세뇌 작전',d:'쓰러진 적이 15% 확률로 30초 동안 아군이 되어 다시 일어남 (체력 50%·기계 제외)',f:{brain:1},ic:'🌀',once:1},
  arty:{t:1,q:1,n:'지원 포격',d:'전투 중 12초마다 적 무리에 포격',f:{arty:1},ic:'🎆',once:1},
  atk3:{t:2,n:'압도적 화력',d:'전군 공격력 +32%',f:{atk:32},ic:'💥'},hp3:{t:2,n:'강철 군단',d:'전군 체력 +38%',f:{hp:38},ic:'🛡️'},all3:{t:2,n:'완벽한 작전',d:'공격력·체력·이동 속도 +22%',f:{atk:22,hp:22,spd:22},ic:'🌟'},
  crd3:{t:2,n:'치명상',d:'치명타 피해 1.8배 → 2.8배, 치명타 확률 +8%',f:{critD:1,crit:8},ic:'🩸',once:1},ls3:{t:2,n:'전투 자극제',d:'준 피해의 15%만큼 체력 회복',f:{ls:15},ic:'💉'},
@@ -2571,6 +2578,10 @@ const EAUG={ehp:{n:'강철 피부',d:'적 체력 +8%',ic:'🛡️',f:{ehp:8}},ea
  eregen:{n:'야전 의무',d:'적이 1초마다 체력 0.5% 회복',ic:'💉',f:{eregen:.5},mx:4},eboom:{n:'자폭 조끼',d:'적이 쓰러지면 폭발',ic:'💣',f:{eboom:1},mx:1},split:{n:'분열',d:'적이 쓰러질 때 4% 확률로 둘로 나뉨',ic:'🧬',f:{split:4},mx:3}};
 function eAugGain(n){const s=S.solo;if(!s)return[];s.eaug=s.eaug||{};const got=[];for(let i=0;i<n;i++){const ks=Object.keys(EAUG).filter(k=>!EAUG[k].mx||(s.eaug[k]|0)<EAUG[k].mx);if(!ks.length)break;const k=ks[Math.random()*ks.length|0];s.eaug[k]=(s.eaug[k]|0)+1;got.push(k)}cardsChanged();return got}
 const eAugTxt=()=>{const e=(S.solo&&S.solo.eaug)||{};return Object.keys(e).map(k=>EAUG[k].ic+' '+EAUG[k].n+(e[k]>1?' ×'+e[k]:'')).join(' · ')};
+// 적 → 아군 전향은 일시적 (최대 30초), 기계(차량·로봇·포탑)는 불가
+const isMach=t=>{const T=TYPES[t];return !!(T&&(T.veh||T.robo||T.fixed||T.mech))};
+function charm(n,sec){const d=Math.min(30,sec||30);n.charmEnd=battleT+d;n.charmMax=d;return n}
+function charmTick(){for(const u of [...units]){if(!u.alive||u.charmEnd==null||u.team!==0||battleT<u.charmEnd)continue;u.charmEnd=null;const p=u.g.position,n=spawn(u.type,1,p.x,p.z);n.mul=u.mul;n.max=u.max;n.hp=u.hp;n.home={x:p.x,z:p.z};dropUnit(u);spark(p.clone().setY(p.y+1.3),0xff5a5a,.7);say(n,null,{text:'정신이… 돌아왔다!',force:1})}}
 function curseFx(){if(bfCache)return bfCache;const F={eatk:0,ehp:0,espd:0,ecnt:0,pts:0,easpd:0,ecrit:0,cap:0,ered:0,hack:0,elite:0,eregen:0,erev:0,eboom:0,earty:0,cmdhp:0,maspd:0,xmed:0,xsh:0,xsn:0,jam:0,hunger:0,fog:0,erage:0,sleep:0,traitor:0,split:0};
  if(!S.ch)for(const c of S.curses||[]){const d=BT[c.c];if(d)for(const k in d.f)F[k]+=d.f[k]}
  if(SOLO()&&S.solo&&S.solo.eaug)for(const k in S.solo.eaug){const d=EAUG[k];if(d)for(const q in d.f)F[q]+=d.f[q]*S.solo.eaug[k]}return bfCache=F}
@@ -2796,6 +2807,7 @@ function stepUnit(u,dt){
  if(u.slowT>0){u.slowT-=dt;if(u.slowT<=0)u.sm=u.smB||1}
  if(T.charge){const q=u.lp||(u.lp={x:p.x,z:p.z});u.runD=(u.runD||0)+Math.hypot(p.x-q.x,p.z-q.z);q.x=p.x;q.z=p.z;if(u.horse){const k=Math.sin(u.walk*1.6);u.hl.forEach((l,i)=>l.rotation.x=(i%3?1:-1)*k*.6)}}
  if(T.fixed){if(u.retT<=0||!u.target||!u.target.alive||u.target.isBase){u.target=pickTarget(u);u.retT=.3}const t=u.target;if(t&&!t.isBase&&t.alive){const d=distTo(u,t),ap=aimPt(t,p);if(d<=rangeOf(u,t)+u.rad&&!(T.minR&&d<T.minR)&&(T.shot==='bomb'&&!T.los||losShot(p,ap))){turn(u,Math.atan2(ap.x-p.x,ap.z-p.z),dt*2);if(u.cd<=0){attack(u,t);u.cd=T.cd*u.cm*(.9+Math.random()*.2)}}else u.target=null}legs(u,0,dt);return}
+ if(MAP.corr&&MAP.flag&&u.team===0&&T.cmd&&S.phase==='battle'&&!nearestFoe(u,Math.max(9,rangeOf(u,u)+1))){const F=MAP.flag,d=Math.hypot(F.x-p.x,F.z-p.z);u.target=null;legs(u,d>.8?goTo(u,F.x,F.z,dt,false):false,dt);return}
  if(u.wait>0){u.wait-=dt;const sf=stageFight(u,dt,T,p);moving=sf==null?idleStep(u,dt,1.2):sf}
  else if(T.shot==='mine'&&!units.some(o=>o.alive&&o.team===u.team&&o!==u&&!(o.wait>0)&&!TYPES[o.type].heal&&TYPES[o.type].shot!=='mine'&&!TYPES[o.type].fixed)){
   u.type='stone';u.look.wpn='stone';u.cd=.8;u.target=null;u.retT=0;say(u,'trapgun',{force:1});return}
@@ -2959,14 +2971,16 @@ function stepFx(dt){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.li
 function simulate(dt){
  battleT+=dt;simT+=dt;auraStep();
  if(S.ch&&S.ch.kind==='endless')endlessTick(dt);heroTick(dt);
- cardEvents();huntTick();crateTick(dt);
+ cardEvents();huntTick();crateTick(dt);charmTick();
  units.forEach(u=>stepUnit(u,dt));separate(dt);stepProj(dt);stepMines(dt);stepStrikes(dt);
  if(base.flash>0){base.flash=Math.max(0,base.flash-dt*4);base.mats.forEach(m=>m.emissive.setRGB(base.flash*.5,0,0))}
  const e=units.some(u=>u.team===1&&u.alive),a=units.some(u=>u.team===0&&u.alive);
  {const mc=units.find(u=>u.team===0&&u.type==='cmd'),ec=units.find(u=>u.team===1&&TYPES[u.type].cmd);
   }
  if(endT<0&&SOLO()&&!(myCmd()&&myCmd().alive)){endT=0;S.endWin=false;S.endWhy='대장 전사'}
- if(endT<0&&ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!S.reinDone))||battleT>(MAP.corr?420:ATK_T))){endT=0;S.endWin=a&&(!base.alive||!e);S.endWhy=!a?'병사 전멸':battleT>(MAP.corr?420:ATK_T)?'시간 초과':''}
+ if(MAP.corr&&MAP.flag&&endT<0){const c=myCmd(),F=MAP.flag;const on=c&&c.alive&&Math.hypot(c.g.position.x-F.x,c.g.position.z-F.z)<2.6,ct=units.some(o=>o.alive&&o.team===1&&!(o.wait>0)&&Math.hypot(o.g.position.x-F.x,o.g.position.z-F.z)<4);if(on&&!ct){if(!S.flagT)announce('🚩 깃발 점령 중…','#ffd77a');S.flagT=(S.flagT||0)+dt;if(S.flagT>=2&&!S.flagDone){S.flagDone=1;announce('🚩 깃발 점령!','#7cff9a');sfx('horn')}}else S.flagT=Math.max(0,(S.flagT||0)-dt*2)}
+ if(endT<0&&ATK&&MAP.corr){if(S.flagDone||!a||battleT>420){endT=0;S.endWin=!!S.flagDone;S.endWhy=S.flagDone?'깃발 점령':!a?'대장 전사':'시간 초과'}}
+ else if(endT<0&&ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!S.reinDone))||battleT>(MAP.corr?420:ATK_T))){endT=0;S.endWin=a&&(!base.alive||!e);S.endWhy=!a?'병사 전멸':battleT>(MAP.corr?420:ATK_T)?'시간 초과':''}
  if(endT<0&&S.ch&&S.ch.kind==='endless'){if(!base.alive){endT=0;S.endWin=false;S.endWhy='서버 탈취당함'}}
  else if(endT<0&&!ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!(S.ch&&S.ch.kind==='endless')))||battleT>300)){endT=0;S.endWin=!e||(base.alive&&a);S.endWhy=!base.alive?'서버 탈취당함':!a?'병사 전멸':''}
  if(endT===0&&S.endWin&&e&&!S.ch)announce(ATK?'💻 적 서버 탈취 성공!':'⏱ 끝까지 버텼어요!','#7cff9a');
@@ -3309,12 +3323,12 @@ function ui(){document.body.classList.toggle('res',S.phase==='result');document.
  const en=units.filter(u=>u.team===1);$('enV').textContent=`${en.length}명`+(S.waves>1?` · ${S.waves}웨이브`:'');
  {const w=prep?winEst():null;$('wr').style.display=prep?'':'none';$('wrV').textContent=w==null?'-':Math.round(w*100)+'%';$('wrV').style.color=w==null?'':w>=.65?'#5fe08a':w>=.4?'#ffd23f':'#ff7a6e'}
  renderEInfo();
- $('dirV').textContent=MAP&&MAP.corr?`관문 ${MAP.gates.length}개`:ATK?'90° 구역':dirInfo.length?dirInfo.map(d=>d.name).join('·'):'-';$('dirL').textContent=MAP&&MAP.corr?'끝에 보스':ATK?'진입 지점':'공격 방향';$('enL').textContent=ATK?'적 방어병':'적 병력';
+ $('dirV').textContent=MAP&&MAP.corr?`관문 ${MAP.gates.length}개`:ATK?'90° 구역':dirInfo.length?dirInfo.map(d=>d.name).join('·'):'-';$('dirL').textContent=MAP&&MAP.corr?'끝에 깃발':ATK?'진입 지점':'공격 방향';$('enL').textContent=ATK?'적 방어병':'적 병력';
  $('bL').textContent=MAP&&MAP.corr?'돌파 진행':ATK?'적 서버 탈취 진행':'서버 탈취 위험';$('bB').classList.toggle('foe',ATK);
  $('shopRow').style.display=prep?'flex':'none';$('detail').style.display=prep?'block':'none';
  $('battleBar').style.display=battle?'flex':'none';
  const h=$('hint');
- const txt=hintMsg||(prep&&S.ch&&S.ch.rule.n?'주간 도전 규칙: '+S.ch.rule.n+' · ':'')+(prep&&ATK?'공격전: 파란 진입 구역에 배치하세요. 적 기지를 부수거나 방어병을 전멸시키면 승리 (제한 4분) · 드래그: 화면 이동':prep?'클릭: 배치 · 내 병사 클릭: 집어서 옮기기 · 드래그(WASD): 화면 이동 · 휠/두 손가락: 확대·축소':battle&&!follow?'병사를 클릭하면 그 병사 시점으로 볼 수 있어요':'');
+ const txt=hintMsg||(prep&&S.ch&&S.ch.rule.n?'주간 도전 규칙: '+S.ch.rule.n+' · ':'')+(prep&&MAP&&MAP.corr?'대장 돌파: 관문을 뚫고 통로 끝의 깃발에 2초 동안 서 있으면 승리 (깃발 근처에 적이 있으면 점령 멈춤) · 드래그: 화면 이동':prep&&ATK?'공격전: 파란 진입 구역에 배치하세요. 적 기지를 부수거나 방어병을 전멸시키면 승리 (제한 4분) · 드래그: 화면 이동':prep?'클릭: 배치 · 내 병사 클릭: 집어서 옮기기 · 드래그(WASD): 화면 이동 · 휠/두 손가락: 확대·축소':battle&&!follow?'병사를 클릭하면 그 병사 시점으로 볼 수 있어요':'');
  h.textContent=txt;h.style.color=hintMsg?'#ffd0cc':'';h.style.display=txt?'block':'none';
  [...$('shop').children].forEach(c=>{const k=c.dataset.k,T=TYPES[k],lock=!!((!S.unlocked.includes(k)&&!T.prop)||(S.ch&&banned(k)));
   c.classList.toggle('sel',k===S.sel);c.classList.toggle('lock',lock);c.classList.toggle('poor',!lock&&T.cost>S.gold);
@@ -3651,12 +3665,19 @@ function loop(){
  hudT+=raw;if(hudT>.2){hudT=0;if(S.phase==='battle')battleHud();if(follow)renderFollow()}
  renderer.render(scene,camera);
 }
+setInterval(()=>{const h=document.getElementById('cmdHud');if(!h)return;let on=false;try{on=SOLO()&&(S.phase==='prep'||S.phase==='battle')&&!document.body.classList.contains('clean')}catch(e){}const c=on&&myCmd();if(!c){h.style.display='none';return}const T=TYPES[c.type],hp=Math.max(0,Math.round(c.hp)),mx=Math.round(c.max),atk=Math.round(T.dmg*c.mul*(c.aura||1)),as=(1/(T.cd*(c.cm||1))).toFixed(2),sp=(T.spd*(c.sm||1)).toFixed(1);
+h.style.display='block';h.innerHTML=`<b>⭐ 대장</b><br><span>체력</span> ${hp}/${mx}<div class="hb"><i style="width:${Math.min(100,hp/mx*100)}%"></i></div><span>공격력</span> ${atk}<br><span>공격 속도</span> ${as}/초<br><span>이동 속도</span> ${sp}`},250)
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
+<div id="cmdHud"></div>
+<style>#cmdHud{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:6;display:none;pointer-events:none;background:rgba(14,20,32,.72);border:1px solid rgba(255,215,90,.45);border-radius:10px;padding:6px 8px;font-size:11.5px;line-height:1.55;color:#e8eefc;min-width:104px}
+#cmdHud b{color:#ffd77a;font-size:12px}#cmdHud .hb{height:5px;border-radius:3px;background:#3a2626;margin:2px 0 3px;overflow:hidden}#cmdHud .hb i{display:block;height:100%;background:linear-gradient(90deg,#4fd67a,#9bf0a0)}#cmdHud span{color:#9fb3d6}
+@media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
+
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="262e3985f4",L="2026.12.23 13:12",M="대장 돌파: 구불구불 통로·적 증강·시작 화면";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="e55d950c64",L="2026.12.23 13:21",M="대장 돌파 깃발 점령·대장 능력치 창·아군 전향 30초 제한";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -3666,7 +3687,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="262e3985f4";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="e55d950c64";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
