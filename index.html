@@ -562,14 +562,14 @@ Object.assign(AUG,{
 const fusAvail=()=>Object.keys(AUG).filter(k=>AUG[k].req&&!augN(k)&&AUG[k].req.every(r=>augN(r)>0));
 function augTake(k){const s=S.solo;s.aug[k]=(s.aug[k]||0)+1;if(AUG[k].req)AUG[k].req.forEach(r=>s.aug[r]=AUG[r].mx);if(k==='dice')s.dice=.7+Math.random()*1.3}
 // ---------- 환생 ----------
-const RB={pw:{n:'불멸의 혼',d:'전 병력 공격력 +5%',ic:'🔥',c:l=>3+l*2},vit:{n:'윤회의 육체',d:'전 병력 체력 +6%',ic:'💗',c:l=>3+l*2},cmdr:{n:'전생의 지휘관',d:'지휘관 공격력·체력 +8%',ic:'⭐',c:l=>3+l*2},
+const RB={pw:{n:'불멸의 혼',d:'전 병력 공격력 +10%',ic:'🔥',c:l=>3+l*2},vit:{n:'윤회의 육체',d:'전 병력 체력 +12%',ic:'💗',c:l=>3+l*2},cmdr:{n:'전생의 지휘관',d:'지휘관 공격력·체력 +12%',ic:'⭐',c:l=>3+l*2},
  at:{n:'전차 사냥꾼',d:'지휘관이 중장갑(전차·장갑차·외골격·타이탄·중장갑 보스)에게 주는 피해 +20% (최대 +100%)',ic:'🎯',mx:5,c:l=>3+l*2},
  pts:{n:'전쟁 자금',d:'배치 포인트 +4%',ic:'💰',mx:15,c:l=>4+l*3},cap:{n:'징집령',d:'최대 병사 수 +1',ic:'👥',mx:5,c:l=>8+l*8},gem:{n:'보석 감별사',d:'보석 획득 +10%',ic:'💎',mx:10,c:l=>4+l*4},
  relic:{n:'유물 사냥꾼',d:'유물이 떨어질 확률 +5%p',ic:'🏺',mx:6,c:l=>6+l*5},luck:{n:'운명의 별',d:'좋은 등급 작전 카드 확률 +15%',ic:'🌟',mx:8,c:l=>6+l*5},rr:{n:'다시 굴리기',d:'라운드마다 작전 카드 새로고침 +1번',ic:'🎲',mx:3,c:l=>10+l*10}};
-const RBSTEP={pw:[5,'%'],vit:[6,'%'],cmdr:[8,'%'],at:[20,'%'],pts:[4,'%'],cap:[1,'명'],gem:[10,'%'],relic:[5,'%p'],luck:[15,'%'],rr:[1,'번']};
+const RBSTEP={pw:[10,'%'],vit:[12,'%'],cmdr:[12,'%'],at:[20,'%'],pts:[4,'%'],cap:[1,'명'],gem:[10,'%'],relic:[5,'%p'],luck:[15,'%'],rr:[1,'번']};
 const rbLv=k=>(S.rbUp&&S.rbUp[k])|0,rbF=r=>r<15?0:Math.floor(Math.pow(r-9,1.7)/2),rbPaidR=()=>S.rbPaid||S.rbBest||0,rbGain=()=>{const L=S.lifeBest||0,P=rbPaidR();return L>P?rbF(L)-rbF(P):0},soloStartR=()=>Math.max(1,S.soloFloor||0,Math.floor((S.soloBest||0)*2/3)),MSD=()=>(S.mapSeed|0);
 function rbWin(){const g=rbGain(),N=S.rbN||0;
- $('mbox').innerHTML=`<h2 style="color:#c9a8ff">♻️ 환생</h2><p>환생석 <b style="color:#e3d0ff">💠 ${S.rb||0}</b> · 환생 ${N}회 <small style="color:#cfc6e8">(환생할 때마다 전 병력 공격력·체력 +3% 영구 · 현재 <b style="color:#7dffb0">+${N*3}%</b>)</small></p>
+ $('mbox').innerHTML=`<h2 style="color:#c9a8ff">♻️ 환생</h2><p>환생석 <b style="color:#e3d0ff">💠 ${S.rb||0}</b> · 환생 ${N}회 <small style="color:#cfc6e8">(환생할 때마다 전 병력 공격력·체력 +5% 영구 · 현재 <b style="color:#7dffb0">+${N*5}%</b>)</small></p>
  <div style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;text-align:left;margin:8px 0">${Object.keys(RB).map(k=>{const q=RB[k],l=rbLv(k),mx=q.mx&&l>=q.mx,c=q.c(l);return`<div style="display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:11px;background:#1d1830;border:1px solid #4a3a7a"><span style="font-size:22px">${q.ic}</span><div style="flex:1;min-width:0"><b>${q.n} <em style="color:#c9a8ff;font-style:normal">Lv.${l}${q.mx?'/'+q.mx:''}</em></b><div style="font-size:12px;color:#cfc6e8">${q.d} <small style="color:#9d92c0">(레벨당)</small></div>${(()=>{const R=RBSTEP[k];if(!R)return'';const v=x=>Math.round(R[0]*x*100)/100;return`<div style="font-size:12.5px;margin-top:2px"><b style="color:#7dffb0">현재 +${v(l)}${R[1]}</b>${mx?' <span style="color:#ffd98a">(최대)</span>':` <span style="color:#9d92c0">→ 다음 +${v(l+1)}${R[1]}</span>`}</div>`})()}</div><button data-rbu="${k}" class="rbBtn" style="flex:none;min-width:74px" ${mx||(S.rb||0)<c?'disabled':''}>${mx?'최대':'💠 '+c}</button></div>`}).join('')}</div>
  <details class="more" style="text-align:left"><summary>환생하면 어떻게 돼요?</summary><p class="rsum">이번 생 최고 ${S.lifeBest||0}라운드 → 지금 환생하면 💠 ${g}<br>· 환생석은 <b>이미 보상받은 라운드(${rbPaidR()}라운드)를 넘어선 만큼만</b> 받아요. 한 번에 100라운드를 가서 환생하든, 10라운드씩 나눠 환생하든 받는 총량은 같아요. 깊이 갈수록 라운드당 환생석이 크게 늘어요 (15라운드부터).<br>· 캠페인이 1라운드부터 다시 시작해요. 맵 모양과 적 배치가 새로 무작위로 바뀌어요.<br>· <b style="color:#ffb3a8">초기화:</b> 보석·유물·지휘관 보석 강화·작전 카드·대가 카드·해금 병종·전직, 무한 모드 기록 (처음부터)<br>· <b style="color:#9fffb8">유지:</b> 훈장·특수 능력·영구 강화<br>· 캠페인은 4라운드 묶음(1~4, 6~9 …)으로 소탕(바로 승리)할 수 있어요. 최고 기록까지 다 깬 묶음만 되고, 보스 라운드는 직접 싸워요. 작전 카드는 자동으로 골라져요. 무한 모드·대장 돌파는 소탕이 없어요.<br>· 무한 모드·대장 돌파의 2/3 지점 시작은 환생 뒤 새 기록 기준이에요.</p></details>
  <div class="row2"><button class="sec" id="rbX">닫기</button><button id="rbGo" class="rbBtn" ${g?'':'disabled'}>${g?`♻️ 환생 (+💠 ${g})`:`🔒 ${Math.max(14,rbPaidR())}라운드를 넘어야 환생`}</button></div>${g?'':`<p style="color:#ffb3a8;font-size:12.5px;margin-top:6px">이전 환생 기록 ${rbPaidR()}라운드를 넘어서야 환생할 수 있어요 (지금 이번 생 최고 ${S.lifeBest||0}라운드)</p>`}`;
@@ -2060,19 +2060,37 @@ function cmdTab(){const C=TYPES.cmd,st=statsFor('cmd',0);
  `<p class="rsum">보석으로 지휘관을 강화해요. 체력·공격력·공격 속도는 끝없이 올릴 수 있어요(레벨이 오를수록 비용 증가). 실패 없이 바로 올라가요. 무기는 배치 화면의 ⭐ 지휘관 무기 버튼으로 바꿔요.</p>`+
  `<div class="cupH" style="margin-top:14px"><div style="font-size:34px">🎖️</div><div><b>특수 능력 · 훈장 ${S.medal||0}개</b><small>대장 돌파에서 훈장을 모아 해금하고 강화해요. 해금한 능력은 캠페인과 대장 돌파에서 모두 적용돼요.</small></div></div>`+
  `<div class="cupL">${Object.keys(SK).map(k=>{const q=SK[k],lv=skLv(k),eqi=(S.skEq||[]).indexOf(k),mx=lv>=SK_MAX,c=lv?skCost(lv):q.cost;return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>${lv?'Lv.'+lv+'/'+SK_MAX:'잠김'}</em></b><small>${q.d}${lv?' · '+skInfo(k,lv):''}</small></div><button data-sk="${k}" ${mx||(S.medal||0)<c?'disabled':''}>${mx?'최대':(lv?'강화':'해금')+' 🎖️'+c}</button></div>`}).join('')}</div>`}
+// ===== 능력치 강화 계산 =====
+// 같은 묶음끼리는 더하고(합연산), 묶음끼리는 곱함(곱연산):
+// 최종 = 기본 × (1+작전 카드) × (1+유물) × (1+보석 강화) × (1+영구 강화)
+const CARD_SOFT=x=>x<=100?x:100+(x-100)*.6; // 작전 카드는 +100% 넘는 부분은 60%만 적용
+function permPct(type,stat){const T=TYPES[type];if(T.prop||(SOLO()&&!T.cmd))return 0;const A=achFx(),n=S.rbN||0;let v=5*n;
+ if(stat==='atk')v+=10*rbLv('pw')+(SOLO()?0:A.atk);else if(stat==='hp')v+=12*rbLv('vit')+(SOLO()?0:A.hp);else return 0;
+ if(T.cmd)v+=12*rbLv('cmdr')+(A.cmd||0);return v}
+function buffParts(type){const T=TYPES[type],F=relicFx(),C=cardFx(),cm=T.cmd?C.cmd:0,tr=!T.cmd&&!T.prop&&!SOLO();
+ const P={atk:{},hp:{},aspd:{}};
+ P.atk.card=CARD_SOFT(C.atk+cm+(C.ta[type]||0));P.hp.card=CARD_SOFT(C.hp+cm+(C.th[type]||0));P.aspd.card=C.aspd;
+ P.atk.relic=F.atk+(T.shot?F.ranged:F.melee);P.hp.relic=F.hp;P.aspd.relic=F.aspd;
+ P.atk.gem=T.cmd?cupLv('dmg')*7:tr?cupLv('tdmg')*4:0;P.hp.gem=T.cmd?cupLv('hp')*10:tr?cupLv('thp')*5:0;P.aspd.gem=T.cmd?cupLv('aspd')*4:0;
+ P.atk.perm=permPct(type,'atk');P.hp.perm=permPct(type,'hp');P.aspd.perm=0;
+ for(const k in P){const q=P[k];q.tot=(1+q.card/100)*(1+q.relic/100)*(1+q.gem/100)*(1+q.perm/100)}
+ P.aspd.tot=Math.min(2.5,P.aspd.tot);return P}
 function statsFor(type,team,mul){const T=TYPES[type];mul=mul||1;let hpm=mul,X={rm:1,sm:1,cm:1,crit:0,red:0};
- if(team===0){const F=relicFx(),C=cardFx(),cm=T.cmd?C.cmd:0;mul=(1+(F.atk+(T.shot?F.ranged:F.melee))/100)*(1+(C.atk+cm+(C.ta[type]||0))/100);hpm=(1+F.hp/100)*(1+(C.hp+cm+(C.th[type]||0))/100);
-  X={rm:(1+(T.shot?Math.min(60,F.rng+C.rng)/100:0))*(T.shot?1-curseFx().fog/100:1),sm:(1+F.spd/100)*(1+C.spd/100),cm:1/Math.min(2.5,(1+F.aspd/100)*(1+C.aspd/100)),crit:Math.min(.6,(F.crit+C.crit)/100),red:Math.min(.7,F.def/100),critD:C.critD,ls:Math.min(.4,C.ls/100),kb:C.kb};
+ if(team===0){const F=relicFx(),C=cardFx(),BP=buffParts(type);mul=BP.atk.tot;hpm=BP.hp.tot;
+  X={rm:(1+(T.shot?Math.min(60,F.rng+C.rng)/100:0))*(T.shot?1-curseFx().fog/100:1),sm:(1+F.spd/100)*(1+C.spd/100),cm:1/BP.aspd.tot,crit:Math.min(.6,(F.crit+C.crit)/100),red:Math.min(.7,F.def/100),critD:C.critD,ls:Math.min(.4,C.ls/100),kb:C.kb};
   const pr=promoOf(type);if(pr){const q=pr.f;hpm*=q.hp||1;mul*=q.dmg||1;X.cm*=q.cm||1;X.rm*=q.rng||1;X.sm*=q.sm||1;X.crit+=q.crit||0;
    Object.assign(X,{arm:q.arm||0,addR:q.addR||0,multi:q.multi||0,bers:q.bers||0,refl:q.refl||0,clv:q.clv||1,spl:q.spl||1,bigK:q.big||1,aoeH:q.aoeH||0,maxM:q.maxM||0,slowM:q.slow||0,chg:q.chg||1,promo:pr.n})}
   const B=curseFx();if(C.thorns)X.refl=(X.refl||0)+.3;X.fa=C.fa;X.dbl=C.dbl;if(type==='fist')X.dthrow=C.dthrow;if(type==='bow')X.hsq=C.hs;if(type==='medic')X.mcnt=C.mcnt;if(type==='bomb'&&C.nade)X.nadeMax=T.nades+C.nade;
-  if(T.cmd){hpm*=Math.max(.2,1-B.cmdhp/100);X.rev=C.cmdrev;hpm*=1+cupLv('hp')*.1;mul*=1+cupLv('dmg')*.07;X.cm/=1+cupLv('aspd')*.04;X.sm*=1+cupLv('spd')*.03;X.red=Math.min(.75,X.red+cupLv('def')*.02)}}
+  if(T.cmd){hpm*=Math.max(.2,1-B.cmdhp/100);X.rev=C.cmdrev;X.sm*=1+cupLv('spd')*.03;X.red=Math.min(.75,X.red+cupLv('def')*.02)}}
  else{const B=curseFx();if(S.ch&&S.ch.rule.ehp)hpm*=S.ch.rule.ehp;if(!S.ch&&!SOLO()){const k=eLvK();mul*=1+k.a;hpm*=1+k.h}mul*=1+B.eatk/100;hpm*=1+B.ehp/100;X.sm=1+B.espd/100;X.cm=1/(1+B.easpd/100);X.crit=Math.min(.6,B.ecrit/100);X.red=Math.min(.6,B.ered/100);X.erev=B.erev/100;X.eboom=B.eboom}
- if(team===0&&!T.prop&&(!SOLO()||T.cmd)){const rb=1+.03*(S.rbN||0);mul*=(1+.05*rbLv('pw'))*rb;hpm*=(1+.06*rbLv('vit'))*rb;if(T.cmd){mul*=1+.08*rbLv('cmdr');hpm*=1+.08*rbLv('cmdr')}{const A=achFx();if(!SOLO()){mul*=1+A.atk/100;hpm*=1+A.hp/100}if(T.cmd){mul*=1+A.cmd/100;hpm*=1+A.cmd/100}}}
- if(!T.cmd&&!T.prop){hpm*=1.35;mul*=1.3}
- if(team===0&&!T.cmd&&!T.prop&&!SOLO()){const k=Math.max(0,(S.round||1)-10);mul*=1.35*(1+.012*k)*(1+cupLv('tdmg')*.04);hpm*=1.4*(1+.015*k)*(1+cupLv('thp')*.05)}
+ const bs=baseK(type,team);mul*=bs.a;hpm*=bs.h;
  if(T.cmd&&team===0&&SOLO()){const s=S.solo||{},A=augN,lv=s.lv||1;hpm*=1.6*(1+.08*(lv-1))*(1+.3*A('hp'))*(A('glass')?1/3:1)*(A('god')?1.6:1);mul*=1.3*(1+.065*(lv-1))*(1+.25*A('atk'))*(A('glass')?2.5:1)*(A('god')?1.6:1)*(1+(s.soul||0))*(s.dice||1);X.sm*=(1+.15*A('spd'))*(A('god')?1.3:1);X.cm/=(1+.18*A('aspd'))*(A('god')?1.6:1);X.crit+=.15*A('crit');if(A('angel'))X.rev=1}
  return{mul,hpm,X}}
+// 병종 기본 보정 (강화와 별개): 일반 병사 기본 상향 + 캠페인 라운드에 따른 아군 병사 성장
+function baseK(type,team){const T=TYPES[type];let a=1,h=1;if(!T.cmd&&!T.prop){h*=1.35;a*=1.3}
+ if(team===0&&!T.prop&&!SOLO()&&!(S.ch&&S.ch.kind==='endless')){const k=Math.max(0,(S.round||1)-10);if(T.cmd){a*=1+.006*k;h*=1+.006*k}else{a*=1.35*(1+.021*k);h*=1.4*(1+.021*k)}}
+ else if(team===0&&!T.cmd&&!T.prop&&!SOLO()){const k=Math.max(0,(S.round||1)-10);a*=1.35*(1+.016*k);h*=1.4*(1+.018*k)}return{a,h}}
+
 // 전차·장갑차: 전투 중에는 어떤 방법으로도 체력 비율이 다시 올라가지 않음
 function noHeal(u){let h=u.hp,q=1;Object.defineProperty(u,'hp',{configurable:true,enumerable:true,get:()=>h,set(v){const n=v/(u.max||1);if(S.phase==='battle'&&n>q+1e-6&&v!==0)return;h=v;q=n}})}
 function spawn(type,team,x,z,mul){if(team===1&&TYPES[type]&&!TYPES[type].prop){S.seenE=S.seenE||{};S.seenE[type]=1}
@@ -2508,7 +2526,7 @@ function cardTick(){const dt=Math.max(0,battleT-lastTick);lastTick=battleT;if(dt
  if(B.eregen)for(const u of E)u.hp=Math.min(u.max,u.hp+u.max*B.eregen/100*dt);
  {let on=false;if(C.last){on=A.length<=3&&A.length>0;if(on&&!S.lastOn)announce('🔥 결사대!','#ff7a3a');S.lastOn=on}
   if(C.last||B.sleep){const f=(on?1.3:1)*(B.sleep&&battleT<2+4*B.sleep?.4:1);for(const u of A)u.sm=TYPES[u.type].cmd?u.smB*f:Math.min(Math.max(1.2,u.smB),u.smB*f)}}
- if(B.hunger)for(const u of A)if(!TYPES[u.type].cmd)u.hp=Math.max(1,u.hp-u.max*B.hunger/100*dt);
+ if(B.hunger){const hg=S.ch?B.hunger:Math.min(B.hunger,BT.hunger.f.hunger);for(const u of A)if(!TYPES[u.type].cmd)u.hp=Math.max(1,u.hp-u.max*hg/100*dt)};
  if(C.thunder&&battleT-(S.thT||0)>=9&&E.length){S.thT=battleT;const e=E[Math.random()*E.length|0],src=A[0]||units.find(u=>u.team===0);if(src){const p=e.g.position;
   const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(p.x+.6,p.y+14,p.z),new V3(p.x-.3,p.y+6,p.z+.3),new V3(p.x+.2,p.y+3,p.z),p.clone()]),new THREE.LineBasicMaterial({color:0xcfe8ff,transparent:true}));scene.add(ln);effects.push({o:ln,life:.25,max:.25,fn:(q,k)=>q.o.material.opacity=k});
   damage(e,90+S.round*8,src);spark(p.clone().setY(p.y+1),0xcfe8ff,.8);sfx('boom',p)}}
@@ -2704,7 +2722,7 @@ function genOffer(){const t=rollTier(),own=S.cards||[],opts=[];
  {const r=S.round,lk=locked.filter(k=>(TYPES[k].unlock||1)<=r+8),bs=Math.min(1.3,.55+r*.02);
   if(t!==3&&lk.length&&Math.random()<Math.min(.22,.09+r*.003)){const ws=lk.map((k,i)=>({k,w:Math.pow(bs,i)}));const k=pickW(ws).k;opts[Math.random()*opts.length|0]={c:'unl',k}}}
  return{r:S.round,t,o:opts}}
-function genBad(t){const opts=[];const ids=Object.keys(BT).filter(id=>BT[id].t===t);const cand=ids.map(id=>({c:id,w:BT[id].q?0:3,q:BT[id].q}));
+function genBad(t){const opts=[];const ids=Object.keys(BT).filter(id=>BT[id].t===t&&!(id==='hunger'&&!S.ch&&(S.curses||[]).some(x=>x.c==='hunger')));const cand=ids.map(id=>({c:id,w:BT[id].q?0:3,q:BT[id].q}));
  {const sw=cand.reduce((a,x)=>a+(x.q?0:x.w),0),qs=cand.filter(x=>x.q);qs.forEach(x=>x.w=sw*.22/Math.max(1,qs.length))}
  for(let g=0;g<100&&opts.length<3;g++){const c=pickW(cand);if(!opts.some(o=>o.c===c.c))opts.push({c:c.c})}return{r:S.round,t,o:opts,bad:1}}
 const REROLL=15;
@@ -3616,7 +3634,7 @@ function infoTab(){const r=S.round,F=relicFx(),atk=isAtk(r),L=enemyPreview(r),cn
  <details class="more"><summary>적 구성 보기</summary><p class="rsum" style="margin:6px 0">${mapNameOf(tierOf(r))} · ${mis}</p><div class="chips">${comp}</div><p class="rsum" style="margin:6px 0 0">${atk?'거점 수비':'사방에서 출발 · 일부 우회'} · 적 포인트 ${ePts(S.round,atk)}</p>${isBossR(r)?`<p class="rsum" style="color:#ffb3a8;margin:6px 0 0">${TYPES[bossOf(r)].desc}</p>`:''}</details>
  <details class="more"><summary>내 전력 보기</summary>${row('지휘관 체력 / 공격',chp+' / '+cdm)}${row('작전 카드',lv+'장')}${row('해금 병종',`${unl} / ${KEYS.length}`)}${cl.length?row('적 강화 (대가 카드)',cl.join(' · ')):''}${row('전직',Object.keys(S.promo||{}).length+'종')}${row('장착 유물',`${S.equip.length} / 10`)}<div class="chips" style="margin-top:8px">${fx}</div></details>`}
 function renderMenu(){
- {const P=cmdPower(),pr=predRound();$('mPow').innerHTML=`<span class="pw">⚔️ 영구 전투력 <b>${P.toFixed(2)}</b></span><span class="pr">🎯 예상 최대 <b>${pr}</b>라운드</span>`;$('mPow').title='영구 강화(환생해도 남는 환생석 강화·훈장 스킬·업적·환생 횟수)만으로 계산한 전투력과, 그 힘으로 갈 수 있을 것 같은 라운드예요. 캠페인 증강·유물·보석 강화는 빼고 계산해요'}
+ {const P=cmdPower(),pr=predRound();$('mPow').innerHTML=`<span class="pw">⚔️ 영구 전투력 <b>${P.toFixed(2)}</b></span><span class="pr">🎯 예상 최대 <b>${pr}</b>라운드</span><button id="mStatB" class="stb">📊 강화 능력치</button>`;$('mPow').title='영구 강화(환생해도 남는 환생석 강화·훈장 스킬·업적·환생 횟수)만으로 계산한 전투력과, 그 힘으로 갈 수 있을 것 같은 라운드예요. 캠페인 증강·유물·보석 강화는 빼고 계산해요'}
  $('gemV').textContent=S.gems;$('mSub').textContent=S.best?`최고 기록 ${S.best}라운드 돌파`:'';
  $('sortie').textContent=`라운드 ${S.round} ${modeName(S.round)}${isBossR(S.round)?' '+ICON[bossOf(S.round)]+' 보스전':''} 출격`;
  {const bb=$('bulkB'),bt=bulkMax();bb.style.display=bt>S.round?'flex':'none';bb.innerHTML=`♻️ ${bt}라운드까지 일괄 소탕<small>전투력 예상 최대 ${predRound()}라운드의 2/3 · 보스 포함 바로 승리 · 카드는 해금 우선 자동 선택 (특별 카드 제외)</small>`}
@@ -4094,7 +4112,7 @@ function specApply(){const k=specBlk();if(!k)return;const F=THIRD[k],M=SPEC[k];l
 {const _eb=endBattle;endBattle=function(win,...a){const g0=S.gems,sp=specBlk();const r=_eb.call(this,win,...a);try{if(sp&&win&&S.gems>g0){const x=Math.round((S.gems-g0)*.6);S.gems+=x;if(!S.sweeping)setTimeout(()=>flashHint(`${THIRD[sp].ic} 특수 작전 보너스 💎+${x}`),900)}}catch(e){}return r}}
 // ---- 환생 후 전투력 예측: 대장 영구 강화(환생·훈장·업적)만으로 계산
 function cmdPower(){let sk=0;for(const k in (S.skills||{}))sk+=S.skills[k]|0;
- return (1+.08*rbLv('cmdr'))*(1+.05*rbLv('pw'))*(1+.06*rbLv('vit'))*(1+.03*(S.rbN||0))*(1+(achFx().cmd||0)/100)*(1+.03*sk)}
+ return Math.sqrt((1+permPct('cmd','atk')/100)*(1+permPct('cmd','hp')/100))*(1+.03*sk)}
 function predRound(){const P=cmdPower();let r=Math.round(10+28*Math.log(P)+2*(S.rbN||0));r=Math.max(6,r);if(S.rbBest)r=Math.min(r,S.rbBest);return r}
 function endPredT(){const P=cmdPower();return Math.round((120+Math.max(S.lifeBest||0,S.round||1)*10)*Math.sqrt(P))}
 function rbAutoRun(){if(!S.rbAuto||S.ch||SOLO())return;S.rbAuto=0;const pr=predRound(),to=bulkMax();save();if(to<=S.round)return;
@@ -4221,6 +4239,37 @@ function defSpread(dt){if(S.phase!=='battle'||!base||!base.alive||!MAP||!MAP.srv
 }
 {const _si=simulate;simulate=function(dt){const r=_si(dt);try{defSpread(dt)}catch(e){}return r}}
 
+// ===== 강화 능력치 창: 어떤 강화가 얼마나 붙었는지와 계산식 =====
+let statTab='cmd';
+function statWin(){const M=$('modal'),ty=statTab==='cmd'?'cmd':statTab==='rng'?'gun':'sword',T=TYPES[ty],BP=buffParts(ty),F=relicFx(),C=cardFx(),A=achFx(),bk=baseK(ty,0);
+ const pc=v=>(v>=0?'+':'')+(+v.toFixed(1))+'%',x=v=>'×'+v.toFixed(2);
+ const col={card:'#7db8ff',relic:'#c890ff',gem:'#5fe0c0',perm:'#ffcd4d'},nm={card:'작전 카드',relic:'유물',gem:'보석 강화',perm:'영구 강화'};
+ const raw={atk:C.atk+(T.cmd?C.cmd:0)+(C.ta[ty]||0),hp:C.hp+(T.cmd?C.cmd:0)+(C.th[ty]||0)};
+ const why=(st,g)=>{const n=S.rbN||0;
+  if(g==='card')return st==='aspd'?'카드 공격 속도 합계':(raw[st]>100?`카드 합계 ${pc(raw[st])} → +100% 넘는 부분은 60%만 적용`:'카드끼리 더함');
+  if(g==='relic')return st==='atk'?`유물 공격력 ${pc(F.atk)} + ${T.shot?'원거리':'근접'} ${pc(T.shot?F.ranged:F.melee)}`:st==='hp'?'유물 체력 합계':'유물 공격 속도 합계';
+  if(g==='gem'){if(T.cmd)return{atk:`공격력 Lv.${cupLv('dmg')} × 7%`,hp:`체력 Lv.${cupLv('hp')} × 10%`,aspd:`공격 속도 Lv.${cupLv('aspd')} × 4%`}[st];return{atk:`전군 공격력 Lv.${cupLv('tdmg')} × 4%`,hp:`전군 체력 Lv.${cupLv('thp')} × 5%`,aspd:'없음'}[st]}
+  if(st==='aspd')return'없음';const p=[];if(st==='atk'&&rbLv('pw'))p.push(`불멸의 혼 Lv.${rbLv('pw')}×10%`);if(st==='hp'&&rbLv('vit'))p.push(`윤회의 육체 Lv.${rbLv('vit')}×12%`);if(T.cmd&&rbLv('cmdr'))p.push(`전생의 지휘관 Lv.${rbLv('cmdr')}×12%`);if(n)p.push(`환생 ${n}회×5%`);
+  const av=(st==='atk'?A.atk:A.hp)+(T.cmd?A.cmd||0:0);if(av)p.push(`업적 ${pc(av)}`);return p.join(' + ')||'아직 없음'};
+ const row=(st,lab)=>{const q=BP[st],gs=['card','relic','gem','perm'],tot=st==='aspd'?q.tot:q.tot*(st==='atk'?bk.a:st==='hp'?bk.h:1);
+  const chips=gs.map(g=>`<div style="flex:1;min-width:0;padding:5px 4px;border-radius:8px;background:${col[g]}1c;border:1px solid ${col[g]}55;text-align:center"><small style="display:block;color:${col[g]};font-size:10.5px">${nm[g]}</small><b style="font-size:14px">${pc(q[g])}</b></div>`).join('<span style="align-self:center;color:var(--mute)">×</span>');
+  const base=st!=='aspd'&&(st==='atk'?bk.a:bk.h)!==1?`<span style="color:var(--mute)"> × 기본 보정 ${(st==='atk'?bk.a:bk.h).toFixed(2)}</span>`:'';
+  return`<div style="margin:0 0 12px;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.04);text-align:left">
+   <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">${lab}</b><b style="font-size:19px;color:#7dffb0">${x(tot)}</b></div>
+   <div style="display:flex;gap:4px;margin:6px 0">${chips}</div>
+   <div style="font-size:11.5px;line-height:1.55;color:#cfd6e6">= ${gs.map(g=>`<span style="color:${col[g]}">(1${pc(q[g]).replace('+',' + ').replace(/^-/,' - ')})</span>`).join(' × ')}${base}${st==='aspd'&&q.tot>=2.5?' <span style="color:#ff9a7a">(최대 ×2.50)</span>':''}</div>
+   <div style="font-size:11px;line-height:1.5;color:var(--mute);margin-top:4px">${gs.map(g=>`<span style="color:${col[g]}">●</span> ${nm[g]}: ${why(st,g)}`).join('<br>')}</div></div>`};
+ const tb=(k,t)=>`<button data-stt="${k}" style="flex:1;padding:7px 4px;font-size:13px;border-radius:9px;${statTab===k?'background:#7dffb0;color:#0b2a17;font-weight:800':'background:rgba(255,255,255,.08);color:#cfd6e6'}">${t}</button>`;
+ $('mbox').innerHTML=`<h2>📊 강화 능력치</h2>
+  <div style="display:flex;gap:5px;margin:4px 0 8px">${tb('cmd','⭐ 지휘관')}${tb('rng','🔫 원거리 병사')}${tb('mel','🗡️ 근접 병사')}</div>
+  <div style="font-size:11.5px;line-height:1.5;color:#cfd6e6;text-align:left;padding:7px 9px;border-radius:9px;background:rgba(125,255,176,.07);margin-bottom:9px">같은 종류끼리는 <b>더하고</b>, 종류끼리는 <b>곱해요</b>.<br><b>최종 = (1+작전 카드) × (1+유물) × (1+보석 강화) × (1+영구 강화)</b><br><small style="color:var(--mute)">예: 카드 20% 두 장 = +40%, 카드 20%와 유물 20% = ×1.44 (+44%)</small></div>
+  <div style="max-height:56vh;overflow:auto">${row('atk','⚔️ 공격력')}${row('hp','❤️ 체력')}${row('aspd','⚡ 공격 속도')}
+  <small style="display:block;color:var(--mute);text-align:left;line-height:1.5">기본 보정: 일반 병사 기본 상향과 캠페인 라운드에 따른 성장이에요. 2차 전직, 대가 카드, 전투 중 효과는 따로 붙어요.</small></div>
+  <button id="statX" class="sec" style="width:100%;margin-top:10px">닫기</button>`;M.style.display='flex';
+ $('mbox').querySelectorAll('[data-stt]').forEach(b=>b.onclick=()=>{statTab=b.dataset.stt;statWin()});$('statX').onclick=()=>{M.style.display='none'}}
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#mStatB'))statWin()});
+{const st=document.createElement('style');st.textContent='#mPow .stb{padding:4px 10px;font-size:12.5px;border-radius:999px;background:rgba(125,255,176,.14);border:1px solid #7dffb066;color:#d8ffe8;font-weight:700;margin-left:2px}';document.head.appendChild(st)}
+
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
@@ -4231,7 +4280,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="55b5eddb26",L="2026.12.24 17:57",M="체력 감소 효과로 병사들이 서버 옆 한 점에 몰리던 문제 수정";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="9ea87fb0db",L="2026.12.25 08:17",M="강화 계산 정리(종류끼리 합·종류 간 곱) · 강화 능력치 창 · 식량 부족 1장 제한";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4241,7 +4290,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="55b5eddb26";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="9ea87fb0db";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
