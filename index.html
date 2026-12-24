@@ -471,7 +471,7 @@ const CLS={mortar:'art',radio:'art',medicK:'inf',turret:'rng',bombK:'inf',fist:'
 const CTR=[['cqb','inf',1.5],['inf','snp',1.7],['inf','art',1.5],['snp','rng',1.3],['snp','cmd',1.3],['rng','inf',1.2],['cqb','shield',1.3],['rng','shield',.6],['snp','shield',.8],['art','shield',1.3],['art','cqb',1.25],['big','cqb',1.3],['art','big',1.3],['shield','inf',1.3],['snp','big',1.25]];
 const CTRT={axe:{shield:1.4},assn:{cmd:1.8,snp:1.6,art:1.6},cannon:{big:1.3}};
 function cmul(a,b){const A=CLS[a],B=CLS[b];let m=1;for(const[x,y,v]of CTR)if(x===A&&y===B)m*=v;const t=CTRT[a];if(t&&t[B])m*=t[B];if(TYPES[b]&&TYPES[b].nr)m*=(ATV[a]||1)*(b==='tank'&&A==='inf'?.3:1);else if(a==='atgm')m*=.6;return m}
-// 중장갑: 환생 강화 '전차 사냥꾼' 대상
+// 중장갑: 영구 강화 '전차 사냥꾼' 대상
 const HVY={tank:1,apc:1,exo:1,titan:1,boss:1,boss3:1};
 // 전차·장갑차에게 주는 추가 피해
 const ATV={atgm:11,cannon:1.6,missile:1.6,rail:1.4,trap:1.5,bomb:1.2,mortar:1.2,boss2:1.2};
@@ -569,7 +569,7 @@ const rbLv=k=>(S.rbUp&&S.rbUp[k])|0,rbF=r=>r<15?0:Math.floor(Math.pow(r-9,1.7)/2
 function rbWin(){const g=rbGain(),N=S.rbN||0;
  $('mbox').innerHTML=`<h2 style="color:#c9a8ff">♻️ 환생</h2><p>환생석 <b style="color:#e3d0ff">💠 ${S.rb||0}</b> · 환생 ${N}회 <small style="color:#cfc6e8">(환생할 때마다 전 병력 공격력·체력 +3% 영구 · 현재 <b style="color:#7dffb0">+${N*3}%</b>)</small></p>
  <div style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;text-align:left;margin:8px 0">${Object.keys(RB).map(k=>{const q=RB[k],l=rbLv(k),mx=q.mx&&l>=q.mx,c=q.c(l);return`<div style="display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:11px;background:#1d1830;border:1px solid #4a3a7a"><span style="font-size:22px">${q.ic}</span><div style="flex:1;min-width:0"><b>${q.n} <em style="color:#c9a8ff;font-style:normal">Lv.${l}${q.mx?'/'+q.mx:''}</em></b><div style="font-size:12px;color:#cfc6e8">${q.d} <small style="color:#9d92c0">(레벨당)</small></div>${(()=>{const R=RBSTEP[k];if(!R)return'';const v=x=>Math.round(R[0]*x*100)/100;return`<div style="font-size:12.5px;margin-top:2px"><b style="color:#7dffb0">현재 +${v(l)}${R[1]}</b>${mx?' <span style="color:#ffd98a">(최대)</span>':` <span style="color:#9d92c0">→ 다음 +${v(l+1)}${R[1]}</span>`}</div>`})()}</div><button data-rbu="${k}" class="rbBtn" style="flex:none;min-width:74px" ${mx||(S.rb||0)<c?'disabled':''}>${mx?'최대':'💠 '+c}</button></div>`}).join('')}</div>
- <details class="more" style="text-align:left"><summary>환생하면 어떻게 돼요?</summary><p class="rsum">이번 생 최고 ${S.lifeBest||0}라운드 → 지금 환생하면 💠 ${g}<br>· 환생석은 <b>이미 보상받은 라운드(${rbPaidR()}라운드)를 넘어선 만큼만</b> 받아요. 한 번에 100라운드를 가서 환생하든, 10라운드씩 나눠 환생하든 받는 총량은 같아요. 깊이 갈수록 라운드당 환생석이 크게 늘어요 (15라운드부터).<br>· 캠페인이 1라운드부터 다시 시작해요. 맵 모양과 적 배치가 새로 무작위로 바뀌어요.<br>· <b style="color:#ffb3a8">초기화:</b> 보석·유물·지휘관 보석 강화·작전 카드·대가 카드·해금 병종·전직, 무한 모드·대장 돌파 기록 (둘 다 처음부터)<br>· <b style="color:#9fffb8">유지:</b> 훈장·특수 능력·환생 강화<br>· 캠페인은 4라운드 묶음(1~4, 6~9 …)으로 소탕(바로 승리)할 수 있어요. 최고 기록까지 다 깬 묶음만 되고, 보스 라운드는 직접 싸워요. 작전 카드는 자동으로 골라져요. 무한 모드·대장 돌파는 소탕이 없어요.<br>· 무한 모드·대장 돌파의 2/3 지점 시작은 환생 뒤 새 기록 기준이에요.</p></details>
+ <details class="more" style="text-align:left"><summary>환생하면 어떻게 돼요?</summary><p class="rsum">이번 생 최고 ${S.lifeBest||0}라운드 → 지금 환생하면 💠 ${g}<br>· 환생석은 <b>이미 보상받은 라운드(${rbPaidR()}라운드)를 넘어선 만큼만</b> 받아요. 한 번에 100라운드를 가서 환생하든, 10라운드씩 나눠 환생하든 받는 총량은 같아요. 깊이 갈수록 라운드당 환생석이 크게 늘어요 (15라운드부터).<br>· 캠페인이 1라운드부터 다시 시작해요. 맵 모양과 적 배치가 새로 무작위로 바뀌어요.<br>· <b style="color:#ffb3a8">초기화:</b> 보석·유물·지휘관 보석 강화·작전 카드·대가 카드·해금 병종·전직, 무한 모드·대장 돌파 기록 (둘 다 처음부터)<br>· <b style="color:#9fffb8">유지:</b> 훈장·특수 능력·영구 강화<br>· 캠페인은 4라운드 묶음(1~4, 6~9 …)으로 소탕(바로 승리)할 수 있어요. 최고 기록까지 다 깬 묶음만 되고, 보스 라운드는 직접 싸워요. 작전 카드는 자동으로 골라져요. 무한 모드·대장 돌파는 소탕이 없어요.<br>· 무한 모드·대장 돌파의 2/3 지점 시작은 환생 뒤 새 기록 기준이에요.</p></details>
  <div class="row2"><button class="sec" id="rbX">닫기</button><button id="rbGo" class="rbBtn" ${g?'':'disabled'}>${g?`♻️ 환생 (+💠 ${g})`:`🔒 ${Math.max(14,rbPaidR())}라운드를 넘어야 환생`}</button></div>${g?'':`<p style="color:#ffb3a8;font-size:12.5px;margin-top:6px">이전 환생 기록 ${rbPaidR()}라운드를 넘어서야 환생할 수 있어요 (지금 이번 생 최고 ${S.lifeBest||0}라운드)</p>`}`;
  $('modal').style.display='flex';
  $('mbox').querySelectorAll('[data-rbu]').forEach(b=>b.onclick=()=>{const k=b.dataset.rbu,l=rbLv(k),c=RB[k].c(l);if((RB[k].mx&&l>=RB[k].mx)||(S.rb||0)<c)return;S.rb-=c;S.rbUp=S.rbUp||{};S.rbUp[k]=l+1;sfx('drop');save();rbWin()});
@@ -3581,14 +3581,14 @@ function infoTab(){const r=S.round,F=relicFx(),atk=isAtk(r),L=enemyPreview(r),cn
  return`<div class="mission ${atk?'atk':'def'}"><div class="mi">${atk?'⚔️':'🛡️'}</div><div style="min-width:0"><div class="mh">라운드 ${r} · ${modeName(r)}${isBossR(r)?` · ${ICON[bossOf(r)]} 보스전`:''}</div><div class="mt">${atk?'적 서버실을 <b>5초 탈취</b>하거나 적 전멸':'서버실 A·B를 지키세요'}</div>${ev?`<div class="mtags"><span class="tg ev">${ev.ic} ${ev.n} · ${ev.s}</span></div>`:''}${tip}</div></div>
  <div class="qrow">${chip(`💰 <b>${budgetNow()}</b> 포인트`)}${chip(`👥 최대 <b>${cap(r)}</b>명`)}${chip(`⚠️ 적 <b>${L.length}</b>명`)}</div>
  ${rec.length?`<p class="qrec">👍 추천 병종 ${rec.map(([k])=>`<b>${ICON[k]||''} ${TYPES[k].name}</b>`).join(' · ')}</p>`:''}
- ${nemPanel()}<button data-act="ach" class="qrb achBtn">🏆 업적 · 도감 <small>${achReady()?`받을 보상 ${achReady()}개!`:`달성 ${achDone()}/${achTotal()}`}</small></button><button data-act="rb" class="rbBtn qrb">♻️ 환생 · 환생 강화 <small>${S.rbN?`환생 ${S.rbN}회 · `:''}💠 ${S.rb||0}${rbGain()?` · 지금 환생하면 +${rbGain()}`:''}</small></button>
+ ${nemPanel()}<button data-act="ach" class="qrb achBtn">🏆 업적 · 도감 <small>${achReady()?`받을 보상 ${achReady()}개!`:`달성 ${achDone()}/${achTotal()}`}</small></button><button data-act="rb" class="rbBtn qrb">♻️ 환생 · 영구 강화 <small>${S.rbN?`환생 ${S.rbN}회 · `:''}💠 ${S.rb||0}${rbGain()?` · 지금 환생하면 +${rbGain()}`:''}</small></button>
  <details class="more"><summary>적 구성 보기</summary><p class="rsum" style="margin:6px 0">${mapNameOf(tierOf(r))} · ${mis}</p><div class="chips">${comp}</div><p class="rsum" style="margin:6px 0 0">${atk?'거점 수비':'사방에서 출발 · 일부 우회'} · 적 포인트 ${ePts(S.round,atk)}</p>${isBossR(r)?`<p class="rsum" style="color:#ffb3a8;margin:6px 0 0">${TYPES[bossOf(r)].desc}</p>`:''}</details>
  <details class="more"><summary>내 전력 보기</summary>${row('지휘관 체력 / 공격',chp+' / '+cdm)}${row('작전 카드',lv+'장')}${row('해금 병종',`${unl} / ${KEYS.length}`)}${cl.length?row('적 강화 (대가 카드)',cl.join(' · ')):''}${row('전직',Object.keys(S.promo||{}).length+'종')}${row('장착 유물',`${S.equip.length} / 10`)}<div class="chips" style="margin-top:8px">${fx}</div></details>`}
 function renderMenu(){
- {const P=cmdPower(),pr=predRound();$('mPow').innerHTML=`<span class="pw">⚔️ 전투력 <b>${P.toFixed(2)}</b></span><span class="pr">🎯 예상 최대 <b>${pr}</b>라운드</span>`;$('mPow').title='대장 영구 강화(환생·훈장 스킬·업적)로 계산한 전투력과, 그 힘으로 갈 수 있을 것 같은 라운드예요'}
+ {const P=cmdPower(),pr=predRound();$('mPow').innerHTML=`<span class="pw">⚔️ 영구 전투력 <b>${P.toFixed(2)}</b></span><span class="pr">🎯 예상 최대 <b>${pr}</b>라운드</span>`;$('mPow').title='영구 강화(환생해도 남는 환생석 강화·훈장 스킬·업적·환생 횟수)만으로 계산한 전투력과, 그 힘으로 갈 수 있을 것 같은 라운드예요. 캠페인 증강·유물·보석 강화는 빼고 계산해요'}
  $('gemV').textContent=S.gems;$('mSub').textContent=S.best?`최고 기록 ${S.best}라운드 돌파`:'';
  $('sortie').textContent=`라운드 ${S.round} ${modeName(S.round)}${isBossR(S.round)?' '+ICON[bossOf(S.round)]+' 보스전':''} 출격`;
- {const bb=$('bulkB'),bt=bulkMax();bb.style.display=bt>S.round?'flex':'none';bb.innerHTML=`♻️ ${bt}라운드까지 일괄 소탕<small>환생 전 기록(${S.rbBest||S.best||0})의 70% · 보스 포함 바로 승리 · 카드는 해금 우선 자동 선택 (특별 카드 제외)</small>`}
+ {const bb=$('bulkB'),bt=bulkMax();bb.style.display=bt>S.round?'flex':'none';bb.innerHTML=`♻️ ${bt}라운드까지 일괄 소탕<small>전투력 예상 최대 ${predRound()}라운드의 2/3 · 보스 포함 바로 승리 · 카드는 해금 우선 자동 선택 (특별 카드 제외)</small>`}
  {const sb=$('sweepB'),mx=sweepMax();sb.style.display='none';sb.disabled=!canSweep();sb.innerHTML=canSweep()?`⏩ ${S.round}~${sweepEnd(S.round)}라운드 소탕<small>4라운드씩 바로 승리 · 작전 카드는 자동 선택 · ${mx}라운드까지 가능</small>`:`⏩ 소탕 불가 · 보스 라운드<small>보스 라운드는 직접 싸워야 해요 · ${mx}라운드까지 소탕 가능</small>`}
  [...document.querySelectorAll('.tabs button')].forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  let h='';
@@ -4021,7 +4021,7 @@ function thirdTick(dt){if(S.phase!=='battle')return;const P=S.thirdR===S.round?S
 function eLvK(){const r=Math.max(1,S.round||1),k=Math.max(0,r-8);return{a:k*.0018,h:k*.0024}}
 {const _sb=startBattle;startBattle=function(...a){const r=_sb.apply(this,a);try{if(!S.ch&&!SOLO()&&S.phase==='battle'){const k=eLvK();flashHint(`👹 적 Lv.${S.round} · 공격력 +${Math.round(k.a*100)}% · 체력 +${Math.round(k.h*100)}%`)}}catch(e){}return r}}
 // 환생 후 일괄 소탕: 환생 전 최고 기록의 70%까지 (보스 포함), 특별(프리즘 이상) 카드 제외·해금 우선
-function bulkMax(){return (S.rbN||0)>0&&!S.ch?Math.floor((S.rbBest||S.best||0)*.7):0}
+function bulkMax(){return (S.rbN||0)>0&&!S.ch?Math.floor(predRound()*2/3):0}
 {const _rt=rollTier;rollTier=function(){const t=_rt();return S.bulk&&t>=3?2:t}}
 function doBulk(to,auto){const end=to||bulkMax();if(S.round>=end||S.ch)return;audio();sfx('click');$('menu').style.display='none';$('cards').style.display='none';
  const a=S.round,log=[],g0=S.gems;S.sweeping=1;S.bulk=auto?0:1;
@@ -4057,11 +4057,11 @@ function specApply(){const k=specBlk();if(!k)return;const F=THIRD[k],M=SPEC[k];l
 {const _eb=endBattle;endBattle=function(win,...a){const g0=S.gems,sp=specBlk();const r=_eb.call(this,win,...a);try{if(sp&&win&&S.gems>g0){const x=Math.round((S.gems-g0)*.6);S.gems+=x;if(!S.sweeping)setTimeout(()=>flashHint(`${THIRD[sp].ic} 특수 작전 보너스 💎+${x}`),900)}}catch(e){}return r}}
 // ---- 환생 후 전투력 예측: 대장 영구 강화(환생·훈장·업적)만으로 계산
 function cmdPower(){let sk=0;for(const k in (S.skills||{}))sk+=S.skills[k]|0;
- return (1+.08*rbLv('cmdr'))*(1+.05*rbLv('pw'))*(1+.06*rbLv('vit'))*(1+(achFx().cmd||0)/100)*(1+.03*sk)}
+ return (1+.08*rbLv('cmdr'))*(1+.05*rbLv('pw'))*(1+.06*rbLv('vit'))*(1+.03*(S.rbN||0))*(1+(achFx().cmd||0)/100)*(1+.03*sk)}
 function predRound(){const P=cmdPower();let r=Math.round(10+28*Math.log(P)+2*(S.rbN||0));r=Math.max(6,r);if(S.rbBest)r=Math.min(r,S.rbBest);return r}
 function endPredT(){const P=cmdPower();return Math.round((120+Math.max(S.lifeBest||0,S.round||1)*10)*Math.sqrt(P))}
-function rbAutoRun(){if(!S.rbAuto||S.ch||SOLO())return;S.rbAuto=0;const pr=predRound(),half=Math.floor(pr/2),bm=bulkMax(),to=Math.max(half,bm);save();if(to<=S.round)return;
- doBulk(to,`대장 전투력 ${cmdPower().toFixed(2)} → 예상 최대 ${pr}라운드 · ${to===bm?`환생 전 기록(${S.rbBest||S.best||0})의 70%인`:'예상의 절반인'} ${to}라운드까지 자동 소탕 (증강은 원래 우선순위대로)`)}
+function rbAutoRun(){if(!S.rbAuto||S.ch||SOLO())return;S.rbAuto=0;const pr=predRound(),to=bulkMax();save();if(to<=S.round)return;
+ doBulk(to,`대장 전투력 ${cmdPower().toFixed(2)} → 예상 최대 ${pr}라운드 · 그 2/3인 ${to}라운드까지 자동 소탕 (증강은 원래 우선순위대로)`)}
 {const _gm=goMenu;goMenu=function(...a){const r=_gm.apply(this,a);try{if(S.rbAuto)setTimeout(rbAutoRun,500)}catch(e){}return r}}
 
 loop();
@@ -4074,7 +4074,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="95449d3b3f",L="2026.12.24 16:25",M="환생: 이전 기록을 넘어야 가능 · 넘은 만큼만 보상";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="bc8bd3a855",L="2026.12.24 16:28",M="소탕 한도를 전투력 예상의 2/3로 · 영구 강화 이름 정리";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4084,7 +4084,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="95449d3b3f";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="bc8bd3a855";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
