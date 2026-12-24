@@ -2502,7 +2502,7 @@ function cardTick(){const dt=Math.max(0,battleT-lastTick);lastTick=battleT;if(dt
  if(C.regen)for(const u of A)u.hp=Math.min(u.max,u.hp+u.max*Math.min(5,C.regen)/100*dt);
  if(B.eregen)for(const u of E)u.hp=Math.min(u.max,u.hp+u.max*B.eregen/100*dt);
  {let on=false;if(C.last){on=A.length<=3&&A.length>0;if(on&&!S.lastOn)announce('🔥 결사대!','#ff7a3a');S.lastOn=on}
-  if(C.last||C.sprint||B.sleep){const f=(on?1.3:1)*(C.sprint&&battleT<8?1.6:1)*(B.sleep&&battleT<2+4*B.sleep?.4:1);for(const u of A)u.sm=TYPES[u.type].cmd?u.smB*f:Math.min(Math.max(1.2,u.smB),u.smB*f)}}
+  if(C.last||B.sleep){const f=(on?1.3:1)*(B.sleep&&battleT<2+4*B.sleep?.4:1);for(const u of A)u.sm=TYPES[u.type].cmd?u.smB*f:Math.min(Math.max(1.2,u.smB),u.smB*f)}}
  if(B.hunger)for(const u of A)if(!TYPES[u.type].cmd)u.hp=Math.max(1,u.hp-u.max*B.hunger/100*dt);
  if(C.thunder&&battleT-(S.thT||0)>=9&&E.length){S.thT=battleT;const e=E[Math.random()*E.length|0],src=A[0]||units.find(u=>u.team===0);if(src){const p=e.g.position;
   const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(p.x+.6,p.y+14,p.z),new V3(p.x-.3,p.y+6,p.z+.3),new V3(p.x+.2,p.y+3,p.z),p.clone()]),new THREE.LineBasicMaterial({color:0xcfe8ff,transparent:true}));scene.add(ln);effects.push({o:ln,life:.25,max:.25,fn:(q,k)=>q.o.material.opacity=k});
@@ -2602,7 +2602,7 @@ const CT={
  mcnt:{t:1,q:1,n:'전투 의무병',d:'의무병이 공격받으면 권총으로 즉시 반격 (0.7초마다, 강한 한 방)',f:{mcnt:1},need:'medic',ic:'⛑️',once:1},
  bounty:{t:0,q:1,n:'현상금 사냥꾼',d:'적을 처치할 때마다 보석 +1 (한 전투 최대 15개)',f:{bounty:1},ic:'💰',once:1},
  dodge:{t:0,q:1,n:'행운의 부적',d:'아군이 12% 확률로 공격을 완전히 피함',f:{dodge:12},ic:'🍀',once:1},
- sprint:{t:0,q:1,n:'돌격 나팔',d:'전투 시작 8초 동안 아군 이동 속도 +60%',f:{sprint:1},ic:'📯',once:1},
+ sprint:{t:0,q:1,n:'돌격 나팔',d:'전투 시작 10초 동안 아군 공격력 +40%',f:{sprint:1},ic:'📯',once:1},
  pinata:{t:0,q:1,n:'보급 상자',d:'적이 쓰러질 때 15% 확률로 상자를 떨어뜨려 주변 아군 체력 30% 회복',f:{pinata:1},ic:'🎁',once:1},
  medal:{t:1,q:1,n:'훈장 수여',d:'적을 처치할 때마다 그 병사 공격력 +12% (최대 5번, 전투 동안)',f:{medal:1},ic:'🎖️',once:1},
  twin:{t:1,q:1,n:'쌍둥이 형제',d:'전투가 시작되면 병사마다 15% 확률로 쌍둥이가 함께 출전',f:{twin:1},ic:'👯',once:1},
@@ -4071,6 +4071,10 @@ function rbAutoRun(){if(!S.rbAuto||S.ch||SOLO())return;S.rbAuto=0;const pr=predR
  doBulk(to,`대장 전투력 ${cmdPower().toFixed(2)} → 예상 최대 ${pr}라운드 · 그 2/3인 ${to}라운드까지 자동 소탕 (증강은 원래 우선순위대로)`)}
 {const _gm=goMenu;goMenu=function(...a){const r=_gm.apply(this,a);try{if(S.rbAuto)setTimeout(rbAutoRun,500)}catch(e){}return r}}
 
+// 돌격 나팔: 전투 시작 10초 동안 아군 공격력 +40% / 아군 이동 속도는 어떤 효과든 합쳐서 최대 +20% (지휘관 제외)
+{const _dm=damage;damage=function(t,dm,u,...a){try{if(u&&u.team===0&&S.phase==='battle'&&battleT<10&&!S.ch&&cardFx().sprint)dm*=1.4}catch(e){}return _dm.call(this,t,dm,u,...a)}}
+{const _si=simulate;simulate=function(dt){const r=_si(dt);try{for(const u of units)if(u.team===0&&u.alive&&!TYPES[u.type].cmd&&u.sm>1.2)u.sm=1.2}catch(e){}return r}}
+
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
@@ -4081,7 +4085,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="14d26d423e",L="2026.12.24 16:35",M="전쟁 지도 개편 · 문구 잘림 수정 · 보스 적 정보는 눌러서 보기";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="fbe0d354c8",L="2026.12.24 16:38",M="돌격 나팔 → 공격력 카드 · 병사 이속 최대 +20%";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4091,7 +4095,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="14d26d423e";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="fbe0d354c8";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
