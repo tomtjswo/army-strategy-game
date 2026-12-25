@@ -273,7 +273,7 @@ button{white-space:nowrap;flex-shrink:0}
  #views{gap:4px}
  #views button::before,#snd::before,#cleanB::before{font-size:17px;line-height:1}
  #views [data-v=top]::before{content:'🗺️'}#views [data-v=tilt]::before{content:'↗'}#views [data-v=base]::before{content:"💻"}
- #icoB::before{content:'🏷️'}#mmB{font-size:0}#mmB::before{content:'🧭';font-size:18px}#cleanB::before{content:'🙈'}#views .rot{font-size:18px}#snd::before{content:'🔊'}#snd.muted::before{content:'🔇'}
+ #icoB::before{content:'🏷️'}#mmB{font-size:0}#mmB::before{content:'🧭';font-size:18px}#cleanB::before{content:'🙈'}#pipB::before{content:'📺';font-size:17px;line-height:1}#views .rot{font-size:18px}#snd::before{content:'🔊'}#snd.muted::before{content:'🔇'}
  #vs{padding:5px 10px;gap:8px;flex:1 1 100%;max-width:none}
  .side b{font-size:22px}.side .tm,.side small{font-size:11px}.basebox .top b{font-size:14px}.tmc .nm b{font-size:24px}.tmc .hd{font-size:11px}#vs{column-gap:8px}.pips{max-width:96px}.pips i{width:5px;height:9px}
  #follow{width:auto;max-width:100%;padding:8px 10px}#follow h2{font-size:17px}
@@ -358,7 +358,7 @@ details.more{margin-top:10px;background:rgba(255,255,255,.04);border-radius:12px
     <div class="tmc en"><div class="hd">적<span class="dot"></span></div><div class="nm"><b id="eN">0</b><small id="eT"></small></div><div class="bar mini"><i id="eB" class="low"></i></div><div class="pips" id="eP"></div></div>
     <span id="cmdV"></span><span id="wv"></span>
    </div>
-   <div id="topR"><div id="views"><button data-v="top" title="전장 전체 보기">전체</button><button data-v="tilt" title="비스듬히 보기">비스듬히</button><button data-v="base" title="서버실로 이동">서버실</button><button id="icoB" title="머리 위 병종 아이콘 켜기/끄기">아이콘</button><button id="mmB" title="미니맵 켜기/끄기">미니맵</button><button data-r="1" title="왼쪽으로 회전" class="rot">⟲</button><button data-r="-1" title="오른쪽으로 회전" class="rot">⟳</button></div><button id="snd" title="소리 켜기/끄기">소리 켬</button><button id="cleanB" title="UI 숨기기 (H)">UI 숨기기</button></div>
+   <div id="topR"><div id="views"><button data-v="top" title="전장 전체 보기">전체</button><button data-v="tilt" title="비스듬히 보기">비스듬히</button><button data-v="base" title="서버실로 이동">서버실</button><button id="icoB" title="머리 위 병종 아이콘 켜기/끄기">아이콘</button><button id="mmB" title="미니맵 켜기/끄기">미니맵</button><button data-r="1" title="왼쪽으로 회전" class="rot">⟲</button><button data-r="-1" title="오른쪽으로 회전" class="rot">⟳</button></div><button id="snd" title="소리 켜기/끄기">소리 켬</button><button id="cleanB" title="UI 숨기기 (H)">UI 숨기기</button><button id="pipB" title="작은 화면 (다른 앱 쓰면서 보기)">작은 화면</button></div>
   </div>
   <div id="hint" class="panel"></div>
   <div id="follow" class="panel"></div>
@@ -4275,6 +4275,25 @@ function statWin(){const M=$('modal'),ty=statTab==='cmd'?'cmd':statTab==='rng'?'
 document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#mStatB'))statWin()});
 {const st=document.createElement('style');st.textContent='#mPow .pr.cur{border-color:#7dffb0;background:rgba(125,255,176,.12)}#mPow .pr.cur b{color:#7dffb0}#mPow .stb{padding:4px 10px;font-size:12.5px;border-radius:999px;background:rgba(125,255,176,.14);border:1px solid #7dffb066;color:#d8ffe8;font-weight:700;margin-left:2px}';document.head.appendChild(st)}
 
+// ===== 작은 화면(PIP): 전투 화면을 영상으로 만들어 떠 있는 작은 창으로 보기 =====
+let pipV=null;const pipOn=()=>!!(document.pictureInPictureElement||(pipV&&pipV.webkitPresentationMode==='picture-in-picture'));
+async function togglePip(){try{
+ if(document.pictureInPictureElement){await document.exitPictureInPicture();return}
+ if(pipV&&pipV.webkitPresentationMode==='picture-in-picture'){pipV.webkitSetPresentationMode('inline');return}
+ const c=$('c');if(!c.captureStream){flashHint('이 기기에서는 작은 화면을 쓸 수 없어요');return}
+ if(!pipV){pipV=document.createElement('video');pipV.muted=true;pipV.playsInline=true;pipV.setAttribute('playsinline','');pipV.autoplay=true;
+  pipV.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(pipV);pipV.srcObject=c.captureStream(30)}
+ await pipV.play();
+ if(document.pictureInPictureEnabled&&pipV.requestPictureInPicture)await pipV.requestPictureInPicture();
+ else if(pipV.webkitSupportsPresentationMode&&pipV.webkitSupportsPresentationMode('picture-in-picture'))pipV.webkitSetPresentationMode('picture-in-picture');
+ else{flashHint('이 기기에서는 작은 화면을 쓸 수 없어요');return}
+ flashHint('📺 작은 화면으로 볼 수 있어요. 다른 앱으로 가도 전투가 계속 보여요')}catch(e){flashHint('작은 화면을 열지 못했어요: '+(e&&e.message||e))}}
+$('pipB').onclick=togglePip;
+// 화면이 가려져도 작은 화면이 켜져 있으면 게임이 계속 돌아가게 (게임 루프가 겹치지 않게 한 줄로만)
+{const _raf=window.requestAnimationFrame.bind(window);let loopQ=false;
+ window.requestAnimationFrame=f=>{if(f===loop){if(loopQ)return 0;loopQ=true;return _raf(()=>{loopQ=false;f()})}return _raf(f)};
+ setInterval(()=>{if(document.hidden&&pipOn())try{loop()}catch(e){}},33)}
+
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
@@ -4285,7 +4304,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="11c6e1856c",L="2026.12.25 17:38",M="메인에 현재 전력 기준 예상 라운드 추가";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="00ce222dd5",L="2026.12.25 17:43",M="📺 작은 화면(PIP)으로 전투 보기";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4295,7 +4314,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="11c6e1856c";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="00ce222dd5";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
