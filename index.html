@@ -2071,8 +2071,8 @@ const CUP=[{k:'hp',n:'체력',ic:'❤️',per:10,u:'%'},{k:'dmg',n:'공격력',i
 const cupLv=k=>SOLO()?0:(S.cmdUp&&S.cmdUp[k])|0,cupCost=lv=>Math.max(1,Math.round((15+lv*12+Math.floor(lv*lv*.6))*(1-Math.min(.7,.07*skLv('thrift')))));
 function cmdTab(){const C=TYPES.cmd,st=statsFor('cmd',0);
  return`<div class="cupH"><div style="font-size:40px">⭐</div><div><b>지휘관</b><small>체력 ${Math.round(C.hp*st.hpm)} · 공격 ${Math.round(C.dmg*st.mul)} · 사거리 ${C.range} <span style="color:var(--mute)">(사거리는 강화할 수 없어요)</span></small></div></div>`+
- `<div class="cupL">${CUP.map(q=>{const lv=cupLv(q.k),M=q.mx||CUP_MAX,mx=lv>=M,c=cupCost(lv);return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>Lv.${lv}${q.mx?'/'+q.mx:''}</em></b><small>현재 +${lv*q.per}${q.u}${mx?' · 최대':` → +${(lv+1)*q.per}${q.u}`}</small>${q.mx?`<div class="bar"><i style="width:${lv/q.mx*100}%"></i></div>`:''}</div><button data-cup="${q.k}" ${mx||S.gems<c?'disabled':''}>${mx?'최대':'💎 '+c}</button></div>`}).join('')}</div>`+
- `<p class="rsum">보석으로 지휘관을 강화해요. 체력·공격력·공격 속도는 끝없이 올릴 수 있어요(레벨이 오를수록 비용 증가). 실패 없이 바로 올라가요.</p>`+
+ `<div class="cupL">${[CORE_UP,...CUP.filter(q=>!CORE_K.includes(q.k))].map(q=>{const lv=q.k==='core'?coreLv():cupLv(q.k),M=q.mx||CUP_MAX,mx=lv>=M,c=q.k==='core'?coreCost(lv):cupCost(lv);return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>Lv.${lv}${q.mx?'/'+q.mx:''}</em></b><small>${q.k==='core'?`현재 체력 +${lv*10}% · 공격력 +${lv*7}% · 공격 속도 +${lv*4}% → 다음 +${(lv+1)*10}% · +${(lv+1)*7}% · +${(lv+1)*4}%`:`현재 +${lv*q.per}${q.u}${mx?' · 최대':` → +${(lv+1)*q.per}${q.u}`}`}</small>${q.mx?`<div class="bar"><i style="width:${lv/q.mx*100}%"></i></div>`:''}</div><button data-cup="${q.k}" ${mx||S.gems<c?'disabled':''}>${mx?'최대':'💎 '+c}</button></div>`}).join('')}</div>`+
+ `<p class="rsum">보석으로 지휘관을 강화해요. 기본 능력(체력·공격력·공격 속도)은 한 번에 함께 오르고 끝없이 올릴 수 있어요(레벨이 오를수록 비용 증가). 실패 없이 바로 올라가요.</p>`+
  `<div class="cupH" style="margin-top:14px"><div style="font-size:34px">🎖️</div><div><b>특수 능력 · 훈장 ${S.medal||0}개</b><small>대장 돌파에서 훈장을 모아 해금하고 강화해요. 해금한 능력은 캠페인과 대장 돌파에서 모두 적용돼요.</small></div></div>`+
  `<div class="cupL">${Object.keys(SK).map(k=>{const q=SK[k],lv=skLv(k),eqi=(S.skEq||[]).indexOf(k),mx=lv>=SK_MAX,c=lv?skCost(lv):q.cost;return`<div class="cupR skR" data-skd="${k}"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>${lv?'Lv.'+lv+'/'+SK_MAX:'잠김'}</em> <i class="skQ">ⓘ</i></b><small>${q.d}${lv?' · '+skInfo(k,lv):''}</small></div><button data-sk="${k}" ${mx||(S.medal||0)<c?'disabled':''}>${mx?'최대':(lv?'강화':'해금')+' 🎖️'+c}</button></div>`}).join('')}</div>`}
 // ===== 능력치 강화 계산 =====
@@ -3715,6 +3715,7 @@ $('tabBody').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.sk){const k=b.dataset.sk,lv=skLv(k),c=lv?skCost(lv):SK[k].cost;if(lv>=SK_MAX||(S.medal||0)<c)return;S.medal-=c;S.skills=S.skills||{};S.skills[k]=lv+1;S.skEq=S.skEq||[];if(!lv&&S.skEq.length<3)S.skEq.push(k);sfx('drop');save();renderMenu();return}
  if(b.dataset.skq){const k=b.dataset.skq;S.skEq=S.skEq||[];if(S.skEq.includes(k))S.skEq=S.skEq.filter(q=>q!==k);else{S.skEq.push(k);if(S.skEq.length>3)S.skEq.shift()}sfx('click');save();renderMenu();return}
+ if(b.dataset.cup==='core'){const lv=coreLv(),c=coreCost(lv);if(S.gems<c)return;S.gems-=c;S.cmdUp=S.cmdUp||{};for(const k of CORE_K)S.cmdUp[k]=lv+1;sfx('drop');save();renderMenu();return}
  if(b.dataset.cup){const k=b.dataset.cup,lv=cupLv(k),c=cupCost(lv);if(lv>=((CUP.find(q=>q.k===k)||{}).mx||CUP_MAX)||S.gems<c)return;S.gems-=c;S.cmdUp=S.cmdUp||{};S.cmdUp[k]=lv+1;sfx('drop');save();renderMenu();return}
  if(b.dataset.rmc!=null){const nm=b.dataset.rmc,i=(S.curses||[]).findIndex(c=>cardInfo(c).n===nm);if(i<0)return;const q=cardInfo(S.curses[i]),fr=(S.freeCl||0)>0;if(fr){S.freeCl--;S.curses.splice(i,1);cardsChanged();curseMsg=`${q.ic} ${q.n} 무료 정화 완료`}else{if(!curseRR(q)||S.gems<CURSE_RR)return;const cur=S.curses[i].c,L=Object.keys(BT).filter(id=>BT[id].t===BT[cur].t&&id!==cur);if(!L.length)return;const nid=L[Math.random()*L.length|0];S.gems-=CURSE_RR;S.curses[i]=Object.assign({},S.curses[i],{c:nid});cardsChanged();const nq=cardInfo(S.curses[i]);curseMsg=`${q.ic} ${q.n} → ${nq.ic} ${nq.n} (💎${CURSE_RR})`}sfx('drop');save();renderMenu();return}
  if(b.dataset.act){const k=b.dataset.k;
@@ -4934,6 +4935,11 @@ function facRecHtml(){const rows=Object.keys(FAC).map(f=>{const R=facRec(f),t=fa
 // 대가 카드 교체: 프리즘 이상 또는 특수 카드만, 보석 1000
 const CURSE_RR=1000;function curseRR(q){return q&&((q.t|0)>=2||!!q.q)}
 
+// 지휘관 보석 강화: 체력·공격력·공격 속도를 하나로 (비용 2.5배)
+const CORE_K=['hp','dmg','aspd'],CORE_UP={k:'core',n:'기본 능력 (체력·공격력·공격 속도)',ic:'💪',per:0,u:''};
+function coreLv(){return Math.max(...CORE_K.map(k=>cupLv(k)))}
+function coreCost(lv){return Math.round(cupCost(lv)*2.5)}
+
 
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
@@ -5000,7 +5006,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="72b421153b",L="2026.12.27 08:17",M="공격 시 여러 갈래로 진격 + 대가 카드 교체(💎1000, 프리즘·특수만)";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="80b4c123d6",L="2026.12.27 08:18",M="지휘관 보석 강화: 체력·공격력·공격 속도 하나로 통합";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -5010,7 +5016,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="72b421153b";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="80b4c123d6";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
