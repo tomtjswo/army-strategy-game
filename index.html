@@ -460,7 +460,7 @@ const TYPES={
  exo:{name:'외골격 중보병',cost:140,hp:520,dmg:8,range:8,cd:.2,spd:2.3,unlock:36,shot:'bullet',acc:.75,snd:'mg',run:1,armor:.4,scale:1.3,desc:'강화 외골격을 입은 중보병. 기관총을 들고 달리면서 쏨. 아주 단단함. 최대 2명'},
  missile:{name:'사드 포대',cost:90,hp:200,dmg:110,range:999,scale:1.7,cd:42,spd:0,unlock:12,shot:'bomb',splash:10,minR:7,ff:1,fixed:1,armor:.3,lim:1,desc:'사거리 무한! 맵 어디든 닿는 미사일로 엄청 넓은 범위를 폭격. 미사일이 날아가는 데 5초가 걸리고, 장전이 아주 느리고(42초) 7칸 안은 못 쏨. 폭발에 아군도 다침! 최대 1개'},
  ltur:{name:'레이저 포탑',cost:70,hp:220,dmg:22,range:13,cd:1.5,spd:0,unlock:10,shot:'bullet',acc:1,snd:'snipe',fixed:1,armor:.3,lim:2,desc:'빗나가지 않는 레이저를 먼 거리로 쏘는 포탑. 연사는 느림. 최대 2개'},
- atgm:{name:'대전차 미사일병',cost:65,hp:90,dmg:45,range:10.7,cd:5,spd:2.4,unlock:18,shot:'bomb',splash:1.6,minR:3,los:1,at:1,desc:'적을 따라가는 유도 미사일. 전차·장갑차·헬기를 먼저 노리고 3배 피해를 줌. 일반 병사에게는 약함. 최대 3명'},
+ atgm:{name:'대전차 미사일병',cost:65,hp:90,dmg:45,range:10.7,cd:5,spd:2.4,unlock:18,shot:'bomb',splash:1.6,minR:3,los:1,at:1,desc:'적을 따라가는 유도 미사일. 전차·장갑차·헬기를 먼저 노리고 5배 피해를 줌. 일반 병사에게는 약함. 최대 3명'},
  titan:{name:'타이탄 강화병',cost:300,hp:900,dmg:14,range:9,cd:.15,spd:2.6,unlock:999,ex:1,shot:'bullet',acc:.8,snd:'mg',run:1,armor:.5,scale:1.7,lim:1,desc:'초월 카드 전용. 거대한 강화 갑옷에 중기관총. 엄청 단단하고 달리면서 난사. 최대 1명'},
  rail:{name:'레일건 저격병',cost:220,hp:150,dmg:130,range:19,cd:4.5,spd:2.5,unlock:999,ex:1,shot:'bullet',acc:1,snd:'snipe',lim:1,desc:'초월 카드 전용. 전자기 레일건으로 맵 끝에서 한 방에 꿰뚫음. 절대 빗나가지 않음. 최대 1명'},
  giant:{name:'화염방사병',cost:170,hp:300,dmg:14,range:2.6,cd:.35,spd:2.9,unlock:8,cleave:1.8,armor:.1,scale:1.25,flame:1,desc:'짧은 거리에 불을 뿜어 앞쪽 적을 한꺼번에 태움. 두꺼운 방호복'}
@@ -479,7 +479,7 @@ function cmul(a,b){const A=CLS[a],B=CLS[b];let m=1;for(const[x,y,v]of CTR)if(x==
 // 중장갑: 영구 강화 '전차 사냥꾼' 대상
 const HVY={tank:1,apc:1,exo:1,titan:1,boss:1,boss3:1};
 // 전차·장갑차에게 주는 추가 피해
-const ATV={atgm:3,cannon:1.6,missile:1.6,rail:1.4,trap:1.5,bomb:1.2,mortar:1.2,boss2:1.2};
+const ATV={atgm:5,cannon:1.6,missile:1.6,rail:1.4,trap:1.5,bomb:1.2,mortar:1.2,boss2:1.2};
 const CNAME={inf:'근접병',rng:'소총·권총',cqb:'근거리 화기',snp:'저격수',shield:'방패병',art:'폭발물',sup:'지원병',big:'중화기·보스',cmd:'지휘관'};
 function ctrText(k){const st=[],wk=[];for(const c in CNAME){const a=cmul(k,Object.keys(CLS).find(q=>CLS[q]===c)),b=cmul(Object.keys(CLS).find(q=>CLS[q]===c),k);if(a>1.05)st.push(CNAME[c]);if(b>1.05)wk.push(CNAME[c])}
  if(ATV[k])st.unshift('전차·장갑차·헬기');if(TYPES[k].nr||k==='heli')wk.unshift('대전차 미사일·로켓');
@@ -3173,7 +3173,7 @@ function simulate(dt){
  units.forEach(u=>stepUnit(u,dt));separate(dt);stepProj(dt);stepMines(dt);stepStrikes(dt);
  if(base.flash>0){base.flash=Math.max(0,base.flash-dt*4);base.mats.forEach(m=>m.emissive.setRGB(base.flash*.5,0,0))}
  // 제3세력이 살아 있으면 적이 남은 것: 서버를 탈취하거나 제3세력까지 모두 쓰러뜨려야 끝
- const e=units.some(u=>(u.team===1||u.team===2)&&u.alive),a=units.some(u=>u.team===0&&u.alive);
+ const e=units.some(u=>(u.team===1||u.team===2)&&u.alive),a=units.some(u=>u.team===0&&u.alive&&!(TYPES[u.type]||{}).fixed&&!(TYPES[u.type]||{}).prop&&!u.isBase);
  {const mc=units.find(u=>u.team===0&&u.type==='cmd'),ec=units.find(u=>u.team===1&&TYPES[u.type].cmd);
   }
  if(endT<0&&SOLO()&&!(myCmd()&&myCmd().alive)){endT=0;S.endWin=false;S.endWhy='대장 전사'}
@@ -3181,7 +3181,7 @@ function simulate(dt){
  if(endT<0&&ATK&&MAP.corr){if(S.flagDone||!a||battleT>420){endT=0;S.endWin=!!S.flagDone;S.endWhy=S.flagDone?'깃발 점령':!a?'대장 전사':'시간 초과'}}
  else if(endT<0&&ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!S.reinDone))||battleT>(MAP.corr?420:ATK_T))){endT=0;S.endWin=a&&(!base.alive||!e);S.endWhy=!a?'병사 전멸':battleT>(MAP.corr?420:ATK_T)?'시간 초과':''}
  if(endT<0&&S.ch&&S.ch.kind==='endless'){if(!base.alive){endT=0;S.endWin=false;S.endWhy='서버 탈취당함'}}
- else if(endT<0&&!ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!(S.ch&&S.ch.kind==='endless')))||battleT>300)){endT=0;S.endWin=!e||(base.alive&&a);S.endWhy=!base.alive?'서버 탈취당함':!a?'병사 전멸':''}
+ else if(endT<0&&!ATK&&(!base.alive||!e||(!a&&!(cardFx().rein&&!S.reinDone&&!(S.ch&&S.ch.kind==='endless')))||battleT>300)){endT=0;S.endWin=!e||(base.alive&&a);S.endWhy=!base.alive?'서버 탈취당함':!a?'병사 전멸':''}
  if(endT===0&&S.endWin&&e&&!S.ch)announce(ATK?'💻 적 서버 탈취 성공!':'⏱ 끝까지 버텼어요!','#7cff9a');
  if(endT===0&&S.endWin&&!e&&lastKill&&!S.ch){slowT=1.6;const p=lastKill.g.position;camTw={p0:camPos().clone(),t0:controls.target.clone(),p1:new V3(p.x,0,p.z).add(new V3(0,24*.8,24*.6)),t1:new V3(p.x,0,p.z),k:0};autoHold=9;announce('🏁 마지막 처치!','#ffffff')}
  if(endT>=0){endT+=dt;if(endT>2)endBattle(S.endWin,S.endWhy)}
@@ -4923,7 +4923,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="d37495e05d",L="2026.12.26 11:09",M="원거리병이 근접병 피해 끝까지 도망가지 않게 (최대 4칸·1.6초)";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="ffd73d1c0a",L="2026.12.26 11:10",M="아군 전멸 시 바로 패배 + 대전차 보너스 5배";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4933,7 +4933,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="d37495e05d";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="ffd73d1c0a";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
