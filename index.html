@@ -534,7 +534,7 @@ const ATK_T=240;const isAtk=r=>(S.ch&&S.ch.kind==='solo')||tierOf(r)%2===1;let A
 const modeName=r=>SOLO()?'대장 돌파':isAtk(r)?'공격전':'수비전';
 // ================= 대장 단독 돌파 =================
 const SOLO=()=>!!(S.ch&&S.ch.kind==='solo');
-const soloEM=r=>Math.pow(1.09,r-1);
+const soloEM=r=>Math.pow(1.11,r-1);
 const medalsFor=n=>{let m=0;for(let r=1;r<=n;r++)m+=2+Math.floor(r/2);return m};
 const AUG={
  atk:{t:0,n:'날 선 투지',d:'공격력 +25%',ic:'⚔️',mx:3},hp:{t:0,n:'강철 피부',d:'체력 +30%',ic:'🛡️',mx:3},spd:{t:0,n:'바람걸음',d:'이동 속도 +15%',ic:'💨',mx:3},
@@ -2868,7 +2868,7 @@ function attack(u,t){u.lastAtk=battleT;
   if(u.type==='tank'){const q=t.isBase?aimPt(t,from):t.g.position,a=q.x-from.x,b=q.z-from.z,l=Math.hypot(a,b)||1,k=Math.min(3.2,l*.6);from.x+=a/l*k;from.z+=b/l*k;from.y=u.g.position.y+2.3}
   const m=new THREE.Mesh(G('bmb',()=>0),G('bmbm',()=>lam(0x2a2a2e)));m.position.copy(from);scene.add(m);
   const to=t.isBase?aimPt(t,from):t.g.position.clone();to.y=heightAt(to.x,to.z);const d=from.distanceTo(to);if(t.fly)to.y+=airH(t);
-  sfx(T.after?'boom':T.nades?'pin':'throw',from);projs.push({k:'bomb',m,u,from,to,tt:0,shell:u.type==='tank',dur:u.type==='missile'?5:u.type==='tank'?.05+d/80:.55+d/14,h:u.type==='tank'?.25+d*.02:(T.minR&&!T.nades?.8:1.5)+d*(T.minR&&!T.nades?.18:.25),dmg:dm,splash:T.splash*(u.spl||1),ff:T.ff,home:T.at&&!t.isBase?t:null});
+  sfx(T.after?'boom':T.nades?'pin':'throw',from);projs.push({k:'bomb',m,u,from,to,tt:0,shell:u.type==='tank',dur:u.type==='missile'?5:u.type==='tank'?.05+d/80:.55+d/14,h:u.type==='tank'?.25+d*.02:(T.minR&&!T.nades?.8:1.5)+d*(T.minR&&!T.nades?.18:.25),dmg:dm,splash:T.splash*(u.spl||1),ff:T.ff,home:(T.at||T.homing)&&!t.isBase?t:null});
   if(T.nades){if(Math.random()<.55)say(u,T.after?'mortar':'nade',{force:1});u.nade=(u.nade??(u.nadeMax||T.nades))-1;if(u.nade<=0){u.type=T.after||'bombK';u.look.wpn=T.after?'stone':'fist';u.cd=.8;u.target=null;u.retT=0;u.repo=null;setTimeout(()=>{if(u.alive&&Math.random()<.6)say(u,T.after?'pistol':'knife',{force:1})},900)}}
  }
 }
@@ -3682,7 +3682,7 @@ function renderMenu(){
     <button data-act="ch" data-k="endless" class="chB">무한 모드 시작</button></div>
    <div class="chC so"><div class="chI">⭐</div><b class="chN">대장 돌파</b><p class="chD">대장 혼자 관문을 뚫고 증강을 골라 강해져요</p>
     <div class="chS"><span>최고 기록</span><b>${S.soloBest||0}라운드</b></div><div class="chS"><span>다음 시작</span><b>${soloStartR()}라운드</b></div><div class="chS"><span>보상</span><b>🎖️ 훈장 (보유 ${S.medal||0})</b></div>
-    <details class="chX"><summary>자세히</summary>적은 라운드마다 레벨업(평균 능력치 +9%)해요. 대장은 이길 때마다 레벨업하고 판타지 증강을 골라요. 캠페인의 카드·유물·보석 강화는 적용되지 않고, 여기서 고른 증강은 이번 판에만 적용돼요. 끝나면 직접 깬 라운드만큼 훈장을 받고, 최고 기록을 넘으면 보너스를 더 받아요. 훈장으로 💪 강화 탭의 특수 능력을 해금·강화해요 (캠페인에도 적용). 짝이 맞는 증강 2개를 가지면 합성 증강이 나타나요.</details>
+    <details class="chX"><summary>자세히</summary>적은 라운드마다 레벨업(평균 능력치 +11%)해요. 대장은 이길 때마다 레벨업하고 판타지 증강을 골라요. 캠페인의 카드·유물·보석 강화는 적용되지 않고, 여기서 고른 증강은 이번 판에만 적용돼요. 끝나면 직접 깬 라운드만큼 훈장을 받고, 최고 기록을 넘으면 보너스를 더 받아요. 훈장으로 💪 강화 탭의 특수 능력을 해금·강화해요 (캠페인에도 적용). 짝이 맞는 증강 2개를 가지면 합성 증강이 나타나요.</details>
     <button data-act="ch" data-k="solo" class="chB">대장 돌파 시작</button></div>
   </div><p class="rsum">도전 중에는 캠페인 진행이 그대로 보관돼요. 지거나 '그만'을 누르면 기록이 저장되고 캠페인으로 돌아와요.</p>`;
  }else{
@@ -4457,9 +4457,9 @@ $('tabBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
 // ================= 세력 (인간 · 마법사 협회 · 언데드 군단 · 미래 기계군) =================
 const FAC={
  human:{n:'인간 군대',ic:'🪖',cw:'sword',cn:'지휘관',deco:null,t:'정규군 · 비용 보통 · 공격 속도 +15%, 치명타 +5%, 체력 +8%',cst:{}},
- mage:{n:'마법사 협회',ic:'🔮',cw:'bomb',cn:'대마법사',deco:'mage',t:'강하지만 느려요 · 비용 +30% · 공격력 +65%, 체력 +28%, 이동 -28% · 지팡이로 마법탄·화염·번개·별빛을 쏘고, 40%는 불덩이·연쇄 번개 주문까지 써요',cst:{dmg:105,cd:1.6,range:8,desc:'꼭 한 명 출전. 화염구를 던져 주변까지 태워요'}},
- undead:{n:'언데드 군단',ic:'💀',cw:'cav',cn:'리치 군주',deco:'undead',t:'압도적인 물량 · 비용 -42%, 최대 인원 1.55배·병종 제한 1.6배 · 한 명은 약하지만(체력 -32%, 공격력 -30%) 쓰러지면 35% 확률로 되살아나요 · 뼈 화살·뼈 투척·망령·역병 · 강령술사는 해골을 일으켜요',cst:{dmg:70,cd:.8,desc:'꼭 한 명 출전. 거대한 낫으로 베고 피를 빨아요'}},
- future:{n:'미래 기계군',ic:'🤖',cw:'laser',cn:'AI 사령관',deco:'future',t:'적지만 하나하나가 정예 · 비용 +85%, 최대 인원 -25% · 체력·공격력 +70%, 사거리 +8% · 플라스마·펄스·레일건 · 3초 안 맞으면 보호막 충전 · 에너지 방패병 주변 받는 피해 -20%',cst:{dmg:60,cd:.9,range:10,desc:'꼭 한 명 출전. 레이저 소총으로 정밀 사격'}}};
+ mage:{n:'마법사 협회',ic:'🔮',cw:'bomb',cn:'대마법사',deco:'mage',t:'강하지만 느려요 · 비용 +30% · 공격력 +65%, 체력 +28%, 이동 -28% · 지팡이로 마법탄·화염·번개·별빛을 쏘고, 40%는 불덩이·연쇄 번개 주문까지 써요',cst:{dmg:190,cd:1.6,range:8,minR:0,ff:0,splash:2.4,homing:1,desc:'꼭 한 명 출전. 화염구를 던져 주변까지 태워요 (가까운 적에게도 던지고 아군은 안 다침)'}},
+ undead:{n:'언데드 군단',ic:'💀',cw:'cav',cn:'리치 군주',deco:'undead',t:'압도적인 물량 · 비용 -42%, 최대 인원 1.55배·병종 제한 1.6배 · 한 명은 약하지만(체력 -32%, 공격력 -30%) 쓰러지면 35% 확률로 되살아나요 · 뼈 화살·뼈 투척·망령·역병 · 강령술사는 해골을 일으켜요',cst:{dmg:136,cd:.8,desc:'꼭 한 명 출전. 거대한 낫으로 베고 피를 빨아요'}},
+ future:{n:'미래 기계군',ic:'🤖',cw:'laser',cn:'AI 사령관',deco:'future',t:'적지만 하나하나가 정예 · 비용 +85%, 최대 인원 -25% · 체력·공격력 +70%, 사거리 +8% · 플라스마·펄스·레일건 · 3초 안 맞으면 보호막 충전 · 에너지 방패병 주변 받는 피해 -20%',cst:{dmg:108,cd:.9,range:10,desc:'꼭 한 명 출전. 레이저 소총으로 정밀 사격'}}};
 const FACS=Object.keys(FAC);
 const FACN={
  mage:{fist:['마검 견습생','🗡️'],stone:['마탄 사수','✨'],sword:['전투 마법사','🔮'],spear:['연발 마법사','💫'],axe:['화염 마법사','🔥'],bow:['별빛 저격 마법사','🌟'],shield:['수호 기사','🛡️'],medic:['치유 사제','💚'],gun:['비전 포격수','🌀'],cav:['그리폰 기사','🦅'],bomb:['폭발 연금술사','🧪'],mortar:['운석 소환사','☄️'],radio:['낙뢰 주술사','🌩️'],trap:['룬 함정술사','🔯'],cannon:['마력 대포수','💥'],kami:['폭주 정령','🎆'],assn:['그림자 도적','🌑'],flag:['전령 마법사','📜'],turret:['마력 수정탑','💎'],dmr:['마법 궁수','🏹'],spec:['대마도사 친위대','🧙'],apc:['전투 골렘','🗿'],tank:['바위 거인','⛰️'],heli:['와이번 기수','🐉'],android:['룬 골렘','🪨'],laser:['번개 마법사','⚡'],exo:['마갑 기사','🛡️'],missile:['메테오 첨탑','☄️'],ltur:['번개 첨탑','🗼'],atgm:['마력 창술사','🔱'],titan:['고대 거인','🗿'],rail:['천공의 대마법사','🌠'],giant:['화염 정령사','🔥'],cmd:['대마법사','🧙'],ecmd:['적 대마법사','🧙'],medicK:['치유 사제(단검)','🗡️'],bombK:['연금술사(단검)','🗡️'],hacker:['환영술사','💻'],jammer:['침묵술사','🔇'],decoy:['환영 분신','🎭']},
@@ -4624,10 +4624,10 @@ function thirdFacs(){return FACS.filter(f=>f!==S.fac&&f!==S.efac)}
 thirdDecide=function(){if(S.ch||SOLO()||S.round<3||isBossR(S.round))return null;if(S.thirdR===S.round)return S.thirdPick;S.thirdR=S.round;
  const B=curseFx(),on=S.round%3===0||(B.thMore>0&&Math.random()<1-Math.pow(.5,B.thMore));const L=thirdFacs();S.thirdPick=on&&L.length?{k:L[Math.random()*L.length|0],at:7+Math.random()*5}:null;return S.thirdPick};
 thirdSpawn=function(P){const F=FAC[P.k],r=S.round,E=thirdEdge();if(!E||!F)return;S.thirdOn=P.k;const B=curseFx(),C=cardFx();
- const budget=Math.round(ePts0(r,false)*.95),pool=KEYS.filter(q=>{const T=TYPES[q];return T.unlock<=Math.max(3,r)&&!T.fixed&&!T.special&&!T.ex&&!T.prop&&!T.heal&&q!=='trap'});
+ const budget=Math.round(ePts0(r,false)*Math.min(.95,.4+r*.028)),pool=KEYS.filter(q=>{const T=TYPES[q];return T.unlock<=Math.max(3,r)&&!T.fixed&&!T.special&&!T.ex&&!T.prop&&!T.heal&&q!=='trap'});
  const list=[];let left=budget;const skew=Math.max(.35,1-r*.012);const vc={};for(let g=0;g<80&&left>0&&list.length<Math.min(26,5+Math.floor(r/3));g++){const c=pool.filter(k=>TYPES[k].cost<=left&&(!TYPES[k].veh||(vc[k]||0)<1));if(!c.length)break;c.sort((a,b)=>TYPES[a].cost-TYPES[b].cost);const k=c[Math.min(c.length-1,Math.floor(Math.pow(Math.random(),skew)*c.length))];list.push(k);left-=TYPES[k].cost;if(TYPES[k].veh)vc[k]=(vc[k]||0)+1}
  if(!list.length)list.push('sword','sword','fist');
- const mult=(1.35+r*.022)*(1+.4*(B.thRage||0));let i=0;const made=[];
+ const mult=Math.min(1.35+r*.022,.9+r*.05)*(1+.4*(B.thRage||0));let i=0;const made=[];
  for(const k of list){const a=Math.random()*7,d=Math.random()*2.6;let x=E.x+Math.cos(a)*d,z=E.z+Math.sin(a)*d;if(!okPt(x,z,heightAt(x,z))){x=E.x;z=E.z}
   facNoAuto=1;let u;try{u=spawn(k,1,x,z)}finally{facNoAuto=0}u.team=2;u.third=P.k;u.fac=P.k;facApply(u);u.max*=mult;u.hp=u.max;u.mul*=mult;u.home={x:0,z:0};
   if(u.look){u.look.team=2}if(u.bar&&barMat[1])u.bar.fg.material=barMat[1];made.push(u);i++;spark(new V3(x,heightAt(x,z)+1,z),0xb070ff,.5)}
@@ -4861,6 +4861,9 @@ function facSnd(u,d){return u&&u.fsk&&FSND[u.fsk]?FSND[u.fsk]:d}
 
 
 
+// 리치 군주(언데드 지휘관): 준 피해의 15%만큼 회복
+{const _dmL=damage;damage=function(t,amt,src,noRef){const h0=t&&t.hp;const r=_dmL.apply(this,arguments);try{if(src&&src.alive&&src.fac==='undead'&&TYPES[src.type]&&TYPES[src.type].cmd&&t&&!t.isBase&&h0>0){const d=Math.max(0,h0-Math.max(0,t.hp));if(d>0)src.hp=Math.min(src.max,src.hp+d*.15)}}catch(e){}return r}}
+
 
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
@@ -4923,7 +4926,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="ffd73d1c0a",L="2026.12.26 11:10",M="아군 전멸 시 바로 패배 + 대전차 보너스 5배";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="4cbbae6809",L="2026.12.26 12:35",M="세력별 지휘관 밸런스(마법사·언데드·미래) + 초반 제3세력 완화 + 대장 돌파 난이도 소폭 상향";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4933,7 +4936,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="ffd73d1c0a";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="4cbbae6809";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
