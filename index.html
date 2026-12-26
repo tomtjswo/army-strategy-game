@@ -366,7 +366,7 @@ details.more{margin-top:10px;background:rgba(255,255,255,.04);border-radius:12px
  </div>
  <div id="bottom">
   <div id="detail" class="panel"></div>
-  <div id="wallet" class="panel"><span>💰 남은 포인트 <b id="wPts">0</b></span><span>👥 병사 <b id="wCnt">0</b></span><button id="cmdWB" title="지휘관 무기 (세력별 고정)">⭐ 지휘관 · <i id="cmdWN">소총</i> <small class="cwFix">고정</small></button></div>
+  <div id="wallet" class="panel"><span>💰 남은 포인트 <b id="wPts">0</b></span><span>👥 병사 <b id="wCnt">0</b></span><button id="cmdWB" title="지휘관 무기 (세력별 고정)" style="display:none!important">⭐ 지휘관 · <i id="cmdWN">소총</i> <small class="cwFix">고정</small></button></div>
   <div id="shopRow">
    <div id="shop" class="panel"></div>
    <div id="actions" class="panel"><button id="go">전투 시작</button><button id="sweepP" style="display:none;background:#2f8f5b">⏩ 4라운드 소탕</button><button id="autoB" title="적 구성과 공격 방향을 보고 포인트 안에서 알아서 배치해요">⚡ 자동 배치</button><button id="undo">되돌리기</button><button id="clr">모두 회수</button><button id="einfoB" title="적 구성과 상성 추천 보기">적 정보</button><button id="lastF" title="지난 전투의 배치를 그대로 다시 놓아요">지난 배치</button><button id="delM" title="켜고 병사를 클릭하면 바로 삭제(포인트 환급)">삭제 모드</button><button id="toMenu" title="메인 화면으로">🏠 메인</button></div>
@@ -401,9 +401,11 @@ details.more{margin-top:10px;background:rgba(255,255,255,.04);border-radius:12px
   <button id="slotX">닫기</button>
  </div></div>
  <div id="menu"><div class="mwrap panel">
-  <div class="mhead"><div><h1>시가지 방어전</h1><p id="mSub"></p><div id="mPow"></div></div><div class="mtools"><div class="gem"><i></i><b id="gemV">0</b><span>보석</span></div><button id="mGear" class="sec gear" title="설정">⚙️</button><div id="mMore"><button id="mSave" class="sec">💾 저장</button><button id="mSnd" class="sec">소리 설정</button><button id="mTitle" class="sec">🏠 타이틀로</button></div></div></div>
+  <div class="mtop"><button id="mSave" class="mini">💾 저장</button><button id="mTitle" class="mini">🏠 타이틀로</button><button id="mSnd" class="mini">🔊 소리</button><span class="sp"></span><div class="gem"><i></i><b id="gemV">0</b><span>보석</span></div><button id="mGear" style="display:none"></button><div id="mMore" style="display:none"></div></div>
+  <div class="mhead"><div><h1>시가지 방어전</h1><p id="mSub"></p><div id="mPow"></div></div></div>
   <button id="sortie">출격</button><button id="sweepB" style="display:none"></button><button id="bulkB" style="display:none"></button>
-  <div class="tabs"><button data-tab="info" class="on">🏠 현황</button><button data-tab="up">🃏 작전 카드</button><button data-tab="cmd">⭐ 지휘관</button><button data-tab="relic">💎 유물</button><button data-tab="spec">⚔️ 특수 부대</button><button data-tab="ch">🎯 도전</button></div>
+  <div class="tabs bigT"><button data-tab="cmd">💪 강화<small>지휘관 강화 · 특수 능력</small></button><button data-tab="ch">🎯 도전<small>무한 모드 · 대장 돌파</small></button></div>
+  <div class="tabs subT"><button data-tab="info" class="on">🏠 현황</button><button data-tab="up">🃏 작전 카드</button><button data-tab="relic">💎 유물</button><button data-tab="spec">⚔️ 특수 부대</button></div>
   <div id="tabBody"></div>
  </div></div>
  <div id="modal"><div class="box panel" id="mbox"></div></div>
@@ -2060,9 +2062,9 @@ const cupLv=k=>SOLO()?0:(S.cmdUp&&S.cmdUp[k])|0,cupCost=lv=>Math.max(1,Math.roun
 function cmdTab(){const C=TYPES.cmd,st=statsFor('cmd',0);
  return`<div class="cupH"><div style="font-size:40px">⭐</div><div><b>지휘관</b><small>무기: ${cmdWName()} · 체력 ${Math.round(C.hp*st.hpm)} · 공격 ${Math.round(C.dmg*st.mul)} · 사거리 ${C.range} <span style="color:var(--mute)">(사거리는 강화할 수 없어요)</span></small></div></div>`+
  `<div class="cupL">${CUP.map(q=>{const lv=cupLv(q.k),M=q.mx||CUP_MAX,mx=lv>=M,c=cupCost(lv);return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>Lv.${lv}${q.mx?'/'+q.mx:''}</em></b><small>현재 +${lv*q.per}${q.u}${mx?' · 최대':` → +${(lv+1)*q.per}${q.u}`}</small>${q.mx?`<div class="bar"><i style="width:${lv/q.mx*100}%"></i></div>`:''}</div><button data-cup="${q.k}" ${mx||S.gems<c?'disabled':''}>${mx?'최대':'💎 '+c}</button></div>`}).join('')}</div>`+
- `<p class="rsum">보석으로 지휘관을 강화해요. 체력·공격력·공격 속도는 끝없이 올릴 수 있어요(레벨이 오를수록 비용 증가). 실패 없이 바로 올라가요. 무기는 배치 화면의 ⭐ 지휘관 무기 버튼으로 바꿔요.</p>`+
+ `<p class="rsum">보석으로 지휘관을 강화해요. 체력·공격력·공격 속도는 끝없이 올릴 수 있어요(레벨이 오를수록 비용 증가). 실패 없이 바로 올라가요.</p>`+
  `<div class="cupH" style="margin-top:14px"><div style="font-size:34px">🎖️</div><div><b>특수 능력 · 훈장 ${S.medal||0}개</b><small>대장 돌파에서 훈장을 모아 해금하고 강화해요. 해금한 능력은 캠페인과 대장 돌파에서 모두 적용돼요.</small></div></div>`+
- `<div class="cupL">${Object.keys(SK).map(k=>{const q=SK[k],lv=skLv(k),eqi=(S.skEq||[]).indexOf(k),mx=lv>=SK_MAX,c=lv?skCost(lv):q.cost;return`<div class="cupR"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>${lv?'Lv.'+lv+'/'+SK_MAX:'잠김'}</em></b><small>${q.d}${lv?' · '+skInfo(k,lv):''}</small></div><button data-sk="${k}" ${mx||(S.medal||0)<c?'disabled':''}>${mx?'최대':(lv?'강화':'해금')+' 🎖️'+c}</button></div>`}).join('')}</div>`}
+ `<div class="cupL">${Object.keys(SK).map(k=>{const q=SK[k],lv=skLv(k),eqi=(S.skEq||[]).indexOf(k),mx=lv>=SK_MAX,c=lv?skCost(lv):q.cost;return`<div class="cupR skR" data-skd="${k}"><span class="i">${q.ic}</span><div class="t"><b>${q.n} <em>${lv?'Lv.'+lv+'/'+SK_MAX:'잠김'}</em> <i class="skQ">ⓘ</i></b><small>${q.d}${lv?' · '+skInfo(k,lv):''}</small></div><button data-sk="${k}" ${mx||(S.medal||0)<c?'disabled':''}>${mx?'최대':(lv?'강화':'해금')+' 🎖️'+c}</button></div>`}).join('')}</div>`}
 // ===== 능력치 강화 계산 =====
 // 같은 묶음끼리는 더하고(합연산), 묶음끼리는 곱함(곱연산):
 // 최종 = 기본 × (1+작전 카드) × (1+유물) × (1+보석 강화) × (1+영구 강화)
@@ -2255,7 +2257,7 @@ function setupRound(){applyCmdW();
  // 캠페인·무한 모드: 배치 화면 30% 확대 (수비전은 방어 구역 가운데, 공격전은 보던 곳 가운데 기준)
  if(!SOLO()){const k=1.3,sc=Math.min(VW,VH)*1.6/d1,off=(zOpt.pT-zOpt.pB)/2,r0=rZ(t1.x,t1.z),Y=zp.map(([x,z])=>rZ(x,z)*KY-(MAP.baseH||0)*HU),cy=ATK?r0*KY+off/sc:(Math.min(...Y)+Math.max(...Y))/2,dz=(cy-off/(sc*k))/KY-r0;t1.x-=dz*sR;t1.z+=dz*cR;d1/=k}
  S.prepCam={x:t1.x,y:t1.y,z:t1.z,d:d1};
- if(E.length&&!(S.ch&&S.ch.kind==='endless')){const f=ATK?fitView(eZone().map(([x,z])=>new V3(x,MAP.baseH||0,z)),zOpt):fitView([...E.map(u=>u.g.position),...[[-ZONE,-ZONE],[ZONE,-ZONE],[ZONE,ZONE],[-ZONE,ZONE]].map(([x,z])=>new V3(x,MAP.baseH||0,z))],{pT:zOpt.pT+4,pB:zOpt.pB+4,pL:zOpt.pL+10,pR:zOpt.pR+10,pad:1.6,maxD:140});controls.target.set(f.tx,f.ty,f.tz);setDist(f.d);camTw=null;S.preview=1;const tok=S.pvTok;flashHint(ATK?'👀 적 거점 방어 배치':'👀 이번 라운드 적 병력과 우리 방어 구역');if(!ATK&&markers)markers.visible=false;
+ if(E.length&&!(S.ch&&S.ch.kind==='endless')){const AU=units.filter(u=>u.alive&&(u.team===0||u.team===1)&&!(TYPES[u.type]||{}).prop).map(u=>u.g.position),f=fitView(AU.length?AU:E.map(u=>u.g.position),{pT:zOpt.pT+(VW<700?44:12),pB:zOpt.pB+4,pL:zOpt.pL+(VW<700?8:16),pR:zOpt.pR+(VW<700?8:16),pad:.6,maxD:140});controls.target.set(f.tx,f.ty,f.tz);setDist(f.d);camTw=null;S.preview=1;const tok=S.pvTok;flashHint(ATK?'👀 적 거점 방어 배치':'👀 이번 라운드 적 병력과 우리 방어 구역');if(!ATK&&markers)markers.visible=false;
   setTimeout(()=>{if(S.pvTok!==tok)return;S.preview=0;if(markers)markers.visible=true;if(S.phase!=='prep')return;setTimeout(()=>{if(S.phase==='prep'&&$('cards').style.display!=='flex'){tut(ATK?'attack':'prep');if(curEv())tut('event')}},900);camTw={p0:camPos().clone(),t0:controls.target.clone(),p1:t1.clone().add(new V3(0,d1*.8,d1*.6)),t1,k:0};showCards()},MAP.corr?1500:2000)}
  else{S.preview=0;controls.target.copy(t1);setDist(d1);if(S.ch&&S.ch.kind==='endless')endlessStart();else showCards()}
  {const ev=curEv();if(ev)setTimeout(()=>{if(S.phase==='prep'){announce(ev.ic+' '+ev.n,'#ffd77a');flashHint(ev.ic+' 맵 이벤트 · '+ev.n+': '+ev.d)}},2300)}
@@ -3529,7 +3531,7 @@ function ui(){document.body.classList.toggle('res',S.phase==='result');{const sp
  const T=TYPES[S.sel];
  const C0=cardFx(),cb=(C0.ta[S.sel]||0);$('detail').innerHTML=`<b>${T.name}</b> ${T.cost}점 · ${T.desc}<span class="k">${cb||C0.th[S.sel]?`카드 공격 +${cb}% · 체력 +${C0.th[S.sel]||0}% · `:''}체력 ${T.hp} · 공격 ${T.dmg} · 사거리 ${T.range} · 이동 ${T.spd}${T.armor?` · 방어 ${T.armor*100}%`:''}${T.shot?' · 높은 곳에서 쏘면 사거리 +25%':''}${promoOf(S.sel)?' · 전직: '+promoOf(S.sel).n:''}</span><span class="k" style="color:#ffd98a">${ctrText(S.sel)}</span>`;
  [...$('battleBar').children].forEach(b=>b.dataset.sp&&b.classList.toggle('on',+b.dataset.sp===S.speed));document.querySelectorAll('#tacs button').forEach(b=>b.classList.toggle('on',b.dataset.tac===S.tactic));$('mmB')&&$('mmB').classList.toggle('on',!!S.mm);document.querySelectorAll('#camMs button').forEach(b=>b.classList.toggle('on',!!S.autoCam&&!camOff&&b.dataset.cm===(S.camM||'base')));
- $('snd').textContent=S.sound?'소리 설정':'음소거됨';$('snd').classList.toggle('muted',!S.sound);$('mSnd').textContent=S.sound?'소리 설정':'음소거됨';
+ $('snd').textContent=S.sound?'소리 설정':'음소거됨';$('snd').classList.toggle('muted',!S.sound);$('mSnd').textContent=S.sound?'🔊 소리':'🔇 음소거';
  for(const k of['vSfx','vMus','vVoc']){if(document.activeElement!==$(k))$(k).value=S[k];$(k+'V').textContent=S[k]}
  $('muteAll').textContent=S.sound?'전체 음소거':'음소거 해제';$('muteAll').classList.toggle('on',!S.sound);sndApply();
 }
@@ -3674,7 +3676,7 @@ function renderMenu(){
  }
  $('tabBody').innerHTML=h;
 }
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;curseMsg='';synth=false;fuseAsk=false;relUp=false;synSel=[];synMsg='';renderMenu()});
+document.querySelectorAll('#menu .tabs').forEach(T=>T.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;curseMsg='';synth=false;fuseAsk=false;relUp=false;synSel=[];synMsg='';renderMenu()}));
 $('sweepB').onclick=doSweep;$('bulkB').onclick=()=>doBulk();$('sortie').onclick=()=>{audio();sfx('click');setupRound()};
 $('toMenu').onclick=()=>goMenu();
 $('tabBody').addEventListener('click',e=>{
@@ -4670,7 +4672,7 @@ let missFx=[];
 .mtools>.gear{flex:0 0 auto!important;width:auto!important;min-width:48px}.mtools>.gem{flex:0 0 auto}.qbtns{display:flex;gap:8px;margin:6px 0 8px}.qbtns .qrb{flex:1;margin:0}
 #facP{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0008}#facP .fb{max-width:460px;width:92vw;background:#141a22;border:1px solid #ffffff22;border-radius:14px;padding:16px}#facP h3{margin:0 0 8px}#facP .fr{margin:8px 0;padding:10px;border-radius:10px;background:#ffffff0d}#facP .fr b{display:block;margin-bottom:3px}#facP small{color:#c9d3df;line-height:1.5}`;document.head.appendChild(st)}
 {const _rm=renderMenu;renderMenu=function(...a){const r=_rm.apply(this,a);try{const F=FAC[S.fac]||FAC.human,E=FAC[S.efac]||FAC.mage,P=cmdPower();
-  $('mPow').innerHTML=`<span class="fvs" id="facChip">${F.ic} ${F.n} <i>VS</i> ${E.ic} ${E.n}</span><span class="pw">⚔️ 전투력 <b>${P.toFixed(2)}</b> · 예상 <b>${curPred()}</b>라운드</span><button id="mStatB" class="stb">📊 능력치</button>`}catch(e){console.error(e)}return r}}
+  $('mPow').innerHTML=`<button class="fvs" id="facChip">${F.ic} ${F.n} <i>VS</i> ${E.ic} ${E.n} <small>ⓘ</small></button><span class="pw">⚔️ 전투력 <b>${P.toFixed(2)}</b> · 예상 <b>${curPred()}</b>라운드</span><button id="mStatB" class="stb">📊 능력치 보기</button>`}catch(e){console.error(e)}return r}}
 function facPanel(){let P=document.getElementById('facP');if(P){P.remove();return}const F=FAC[S.fac],E=FAC[S.efac],th=thirdFacs().map(k=>FAC[k].ic+' '+FAC[k].n).join(', ');P=document.createElement('div');P.id='facP';
  P.innerHTML=`<div class="fb"><h3>세력</h3><div class="fr"><b style="color:#7fb2ff">우리: ${F.ic} ${F.n}</b><small>${F.t}<br>⭐ ${F.cn}: ${(F.cst&&F.cst.desc)||'소총을 들고 싸워요'}</small></div><div class="fr"><b style="color:#ff8a7a">상대: ${E.ic} ${E.n}</b><small>${E.t}</small></div><div class="fr"><b style="color:#d6a8ff">제3세력 후보: ${th}</b><small>3라운드마다 난입해서 양쪽 모두를 공격해요. 라운드가 오를수록 강해져요.</small></div><p class="rsum">환생할 때마다 우리 세력과 상대 세력이 무작위로 바뀌어요. 영구 강화는 그대로 유지돼요.</p><button id="facX" style="width:100%;margin-top:6px">닫기</button></div>`;
  document.body.appendChild(P);P.onclick=e=>{if(e.target===P||e.target.id==='facX')P.remove()}}
@@ -4822,6 +4824,18 @@ function facSnd(u,d){return u&&u.fsk&&FSND[u.fsk]?FSND[u.fsk]:d}
  }}}
 
 
+// 지휘관 특수 능력: 줄을 누르면 자세한 설명
+{const tb=$('tabBody');tb.addEventListener('click',e=>{if(e.target.closest('button'))return;const r=e.target.closest('.skR');if(!r)return;const k=r.dataset.skd,q=SK[k];if(!q)return;
+ let d=r.nextElementSibling;if(d&&d.classList.contains('skDet')){d.remove();return}tb.querySelectorAll('.skDet').forEach(x=>x.remove());
+ const lv=skLv(k),mx=lv>=SK_MAX,c=lv?skCost(lv):q.cost,eq=(S.skEq||[]).includes(k);
+ d=document.createElement('div');d.className='skDet';
+ d.innerHTML=`<b>${q.ic} ${q.n}</b><p>${q.d}</p>`+
+  `<div class="skL"><span>지금</span><b>${lv?'Lv.'+lv+' · '+skInfo(k,lv):'아직 해금 안 됨'}</b></div>`+
+  (mx?`<div class="skL"><span>상태</span><b>최대 레벨 (Lv.${SK_MAX})</b></div>`:`<div class="skL"><span>${lv?'다음 레벨':'해금하면'}</span><b>Lv.${lv+1} · ${skInfo(k,lv+1)}</b></div><div class="skL"><span>필요 훈장</span><b>🎖️ ${c} <small>(보유 ${S.medal||0})</small></b></div>`)+
+  `<small>훈장은 대장 돌파에서 얻어요. 해금한 능력은 캠페인과 대장 돌파에서 모두 적용되고, 환생해도 남아요.${lv?(eq?' · 지금 사용 중':''):''}</small>`;
+ r.after(d);sfx('click')})}
+
+
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
@@ -4829,10 +4843,45 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 <div id="cmdHud"></div>
 <style>#cmdHud{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:6;display:none;pointer-events:none;background:rgba(14,20,32,.72);border:1px solid rgba(255,215,90,.45);border-radius:10px;padding:6px 8px;font-size:11.5px;line-height:1.55;color:#e8eefc;min-width:104px}
 body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#cmdHud .hb{height:5px;border-radius:3px;background:#3a2626;margin:2px 0 3px;overflow:hidden}#cmdHud .hb i{display:block;height:100%;background:linear-gradient(90deg,#4fd67a,#9bf0a0)}#cmdHud span{color:#9fb3d6}
-@media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
+@media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}
+/* 메인 정리: 버튼과 수치 구분 */
+#menu .mtop{display:flex;align-items:center;gap:6px;margin:-4px 0 6px}
+#menu .mtop .sp{flex:1}
+#menu .mtop .mini{font:600 12px inherit;font-family:inherit;padding:5px 10px;min-height:0;height:auto;width:auto;border-radius:8px;background:#ffffff14;border:1px solid #ffffff2a;color:#dfe6ee;cursor:pointer;flex:none}
+#menu .mtop .gem{background:none;padding:0 4px;gap:5px;font-size:13px}
+#menu .mtop .gem b{font-size:16px}
+#menu .mhead{display:block}
+#menu .mhead h1{font-size:30px}
+#menu #mPow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px}
+#menu #mPow span{background:none!important;border:none!important;padding:0!important;border-radius:0;font-size:13px;color:#c9d3df}
+#menu #mPow span b{color:#ffe08a}
+#menu #mPow button{font:700 12px inherit;font-family:inherit;padding:4px 10px;min-height:0;height:auto;width:auto;border-radius:8px;cursor:pointer;background:#2a3340;border:1px solid #6fb2ff99;color:#d4e8ff;margin:0}
+#menu #mPow button.fvs{border-color:#ffffff33;color:#e8edf3}
+#menu #mPow button.fvs i{color:#ffcf4a;font-style:normal;font-weight:800;margin:0 3px}
+#menu #mPow button.fvs small{opacity:.7}
+#menu #sortie{min-height:64px;font-size:24px;box-shadow:0 4px 0 #1f5fc4,0 0 18px #4a8cff66;margin-top:10px}
+#menu .tabs.bigT{display:flex;gap:8px;margin:10px 0 6px}
+#menu .tabs.bigT button{flex:1;min-height:62px;font:22px "Black Han Sans",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;padding:6px}
+#menu .tabs.bigT button small{font:600 11px sans-serif;font-family:inherit;opacity:.8}
+#menu .tabs.bigT button[data-tab="cmd"]{background:linear-gradient(#ffcf4a,#e59a1f);color:#2a1d00;border:none}
+#menu .tabs.bigT button[data-tab="ch"]{background:linear-gradient(#a96bff,#6a35d6);color:#fff;border:none}
+#menu .tabs.bigT button.on{outline:3px solid #fff;outline-offset:-3px}
+#menu .tabs.subT{margin-top:0}
+#menu .tabs.subT button{min-height:36px;font-size:13px}
+#menu .qp{background:none!important;border:none!important;box-shadow:none!important;color:#c9d3df}
+#menu .qp b{color:#fff}
+#menu .mhead>div{width:auto!important;flex-wrap:wrap!important}#menu .mhead #mPow button{flex:none!important;min-height:0!important}#menu .tabs.subT{display:flex!important;flex-wrap:nowrap;gap:6px}#menu .tabs.subT button{min-width:0;flex:1}
+@media(max-width:640px){#menu .mtop{gap:4px}#menu .mtop .mini{font-size:11px;padding:4px 7px}#menu .mtop .gem span{display:none}#menu .mhead h1{font-size:24px}#menu #sortie{min-height:56px;font-size:21px}#menu .tabs.bigT button{min-height:56px;font-size:20px}#menu .tabs.subT button{font-size:12px;min-height:34px}}
+#menu .skR{cursor:pointer}#menu .skQ{font-style:normal;font-size:.8em;opacity:.55;margin-left:2px}
+#menu .skDet{margin:-4px 0 8px;padding:10px 14px;border-radius:0 0 12px 12px;background:#1b2430;border:1px solid #ffcf4a55;border-top:none;font-size:13px;color:#dfe6ee}
+#menu .skDet>b{font-size:14px;color:#ffe08a}#menu .skDet p{margin:4px 0 8px;color:#c9d3df}
+#menu .skDet .skL{display:flex;gap:10px;padding:3px 0;border-top:1px solid #ffffff12}#menu .skDet .skL span{min-width:74px;color:#9fb0c2}#menu .skDet .skL b{color:#fff}
+#menu .skDet>small{display:block;margin-top:6px;color:#9fb0c2}
+#cmdWB{display:none!important}
+</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="2639e36ad1",L="2026.12.26 10:32",M="전투 시작 알림이 버튼과 안 겹치게 + 지휘관 무기 표시를 고정 표시로";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="5e0d58bed5",L="2026.12.26 10:38",M="메인 화면 정리(출격·강화·도전 크게, 저장·타이틀 위에) + 시작 미리보기 확대 + 특수 능력 설명";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4842,7 +4891,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="2639e36ad1";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="5e0d58bed5";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
