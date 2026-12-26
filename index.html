@@ -1322,11 +1322,11 @@ function genMap(m){if(SOLO())return genCorridor(m);
  // 계단 만들기
  const D4=[[1,0],[-1,0],[0,1],[0,-1]];
  const okc=([i,j],lv,strict)=>inb(i,j)&&L[j*N+i]===lv&&!blk[j*N+i]&&(!strict||!res[j*N+i]);
- const tryRamp=(a,b)=>{
+ const tryRamp=(a,b,W=1)=>{
   const hi=L[a]>L[b]?a:b,lo=hi===a?b:a,diff=L[hi]-L[lo];if(!diff)return false;const Ln=diff*4;
   const hi_i=hi%N,hi_j=hi/N|0,lo_i=lo%N,lo_j=lo/N|0,di=hi_i-lo_i,dj=hi_j-lo_j,pi=dj?1:0,pj=di?1:0;
-  const cells=[];for(let s=0;s<Ln;s++)for(let o=-1;o<=1;o++)cells.push([lo_i-di*s+pi*o,lo_j-dj*s+pj*o]);
-  const entry=[-1,0,1].map(o=>[lo_i-di*Ln+pi*o,lo_j-dj*Ln+pj*o]),land=[-1,0,1].map(o=>[hi_i+pi*o,hi_j+pj*o]);
+  const cells=[];for(let s=0;s<Ln;s++)for(let o=-W;o<=W;o++)cells.push([lo_i-di*s+pi*o,lo_j-dj*s+pj*o]);const OW=[];for(let o=-W;o<=W;o++)OW.push(o);
+  const entry=OW.map(o=>[lo_i-di*Ln+pi*o,lo_j-dj*Ln+pj*o]),land=OW.map(o=>[hi_i+pi*o,hi_j+pj*o]);
   if(!cells.every(c=>okc(c,L[lo],true))||!entry.every(c=>okc(c,L[lo],false))||!land.every(c=>okc(c,L[hi],false)))return false;
   [...cells,...entry,...land].forEach(([i,j])=>res[j*N+i]=1);
   const is=cells.map(c=>c[0]),js=cells.map(c=>c[1]);
@@ -1348,6 +1348,15 @@ function genMap(m){if(SOLO())return genCorridor(m);
  for(let t=0,n=0;t<400&&n<3;t++){const k=R()*N*N|0;if(blk[k]||f[k]>=1e8)continue;const i=k%N,j=k/N|0,[di,dj]=D4[R()*4|0];if(!inb(i+di,j+dj))continue;const b=(j+dj)*N+i+di;
   if(L[b]===L[k]||blk[b])continue;if(ramps.some(r=>Math.hypot((r.x0+r.x1)/2-cx(i),(r.z0+r.z1)/2-cx(j))<10))continue;if(tryRamp(k,b))n++}
  recompute();f=fieldFrom(MAP.baseSeeds);
+ // 기지가 언덕 위나 구덩이 안이면 사방에 계단을 놓아 한 줄로 몰리지 않게
+ if(baseL!==1){for(const[dx,dz]of D4){const near=r=>{const mx=(r.x0+r.x1)/2,mz=(r.z0+r.z1)/2,d=Math.hypot(mx,mz)||1;return d<coreR+9&&(mx*dx+mz*dz)/d>.55};if(ramps.filter(near).length>=1&&R()<.5)continue;if(ramps.filter(near).length>=2)continue;
+  const c=[];for(let k=0;k<N*N;k++){if(L[k]!==baseL||blk[k])continue;const i=k%N,j=k/N|0,x=cx(i),z=cx(j),d=Math.hypot(x,z)||1;if((x*dx+z*dz)/d<.5||d>coreR+6)continue;for(const[di,dj]of D4){const ii=i+di,jj=j+dj;if(!inb(ii,jj))continue;const q=jj*N+ii;if(!blk[q]&&L[q]!==baseL&&!MAP.out[q])c.push([k,q])}}
+  let ok=0;for(let t=0;t<120&&c.length&&!ok;t++){const[a,b]=c[R()*c.length|0];ok=tryRamp(a,b,2)}for(let t=0;t<200&&c.length&&!ok;t++){const[a,b]=c[R()*c.length|0];ok=tryRamp(a,b)}
+  // 구덩이 기지: 바깥 땅을 조금 파내고 그 끝에 계단 (안쪽엔 서버가 있어 계단이 안 들어갈 때)
+  if(!ok&&baseL===0)for(let t=0;t<60&&c.length&&!ok;t++){const[a,b]=c[R()*c.length|0],ai=a%N,aj=a/N|0,bi=b%N,bj=b/N|0,di=bi-ai,dj=bj-aj,pi=dj?1:0,pj=di?1:0,Ln=L[b]*4+1,sv=[];let bad=false;
+   for(let st=0;st<=Ln&&!bad;st++)for(let w=-2;w<=2;w++){const ii=bi+di*st+pi*w,jj=bj+dj*st+pj*w;if(!inb(ii,jj)){bad=true;break}const q=jj*N+ii;if(blk[q]||MAP.out[q]||res[q]){bad=true;break}sv.push([q,L[q],street[q]])}
+   if(bad)continue;for(const[q]of sv){L[q]=0;street[q]=1}const e=(bj+dj*Ln)*N+bi+di*Ln,e2=(bj+dj*(Ln+1))*N+bi+di*(Ln+1);ok=inb(bi+di*(Ln+1),bj+dj*(Ln+1))&&L[e2]>0&&tryRamp(e,e2,2);if(!ok)for(const[q,l,st]of sv){L[q]=l;street[q]=st}}}
+  recompute();f=fieldFrom(MAP.baseSeeds)}
  // 적 출현 지점 (가장자리 어디든)
  const spawns=[];
  const addSpawn=(x,z,al)=>{let best=-1,bd=1e9;for(let k=0;k<N*N;k++){if(blk[k]||f[k]>=1e8)continue;const i=k%N,j=k/N|0;if(al?Math.hypot(cx(i)-x,cx(j)-z)>3.5:cheb(i,j)<HN-5)continue;const d=Math.hypot(cx(i)-x,cx(j)-z);if(d<bd){bd=d;best=k}}
@@ -3671,7 +3680,7 @@ function renderMenu(){
   h=`<p class="rsum">라운드를 이기면 다음 라운드 배치 전에 작전 카드 3장 중 1장을 고르고, 이어서 대가 카드(적 강화·아군 약화) 3장 중 1장도 반드시 골라야 해요. 둘 다 계속 유지돼요. 특수 카드나 해금 카드를 고르면 대가가 한 단계 가벼워요. 5라운드마다 프리즘 카드가 나와요.</p>
   <h3>합계 효과</h3><div class="chips">${sumL.map(t=>`<span class="chip">${t}</span>`).join('')||'<small style="color:var(--mute)">아직 카드가 없어요</small>'}</div>
   <h3>보유 카드 ${own.length}장</h3><div class="ugrid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${Object.values(grp).sort((a,b)=>b.q.t-a.q.t).map(({q,n})=>`<div class="uc" style="border-color:${TIER[q.t].c}"><div class="h">${q.img?`<img src="${q.img}" alt="">`:`<div style="font-size:30px;width:42px;text-align:center">${q.ic}</div>`}<div><b style="color:${TIER[q.t].c}">${q.n}${n>1?' ×'+n:''}</b> <span style="background:${TIER[q.t].c};color:#141820;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700">${TIER[q.t].n}</span><small>${q.d}</small></div></div></div>`).join('')}</div>
-  <h3 style="color:#ff8a7a">대가 카드 ${(S.curses||[]).length}장</h3><div class="chips">${(()=>{const g={};(S.curses||[]).forEach(c=>{const q=cardInfo(c);(g[q.n]=g[q.n]||{q,n:0}).n++});return Object.values(g).map(({q,n})=>`<span class="chip" style="border-color:${TIER[q.t].c};color:#ffb3a8" title="${q.d}"><b style="color:${TIER[q.t].c}">${TIER[q.t].n}</b> ${q.ic} ${q.n}${n>1?' ×'+n:''} · ${q.d} <button class="rmc" data-rmc="${esc(q.n)}" ${!S.freeCl&&S.gems<curseCost(q.t)?'disabled':''}>${S.freeCl?'🕊️ 무료 정화':'해제 💎'+curseCost(q.t)}</button></span>`).join('')||'<small style="color:var(--mute)">아직 없어요</small>'})()}</div>${(S.curses||[]).length?`<p class="rsum">보석을 내고 대가 카드 1장을 없앨 수 있어요.${curseMsg?` <b style="color:#ffe08a">${curseMsg}</b>`:''}</p>`:''}
+  <h3 style="color:#ff8a7a">대가 카드 ${(S.curses||[]).length}장</h3><div class="chips">${(()=>{const g={};(S.curses||[]).forEach(c=>{const q=cardInfo(c);(g[q.n]=g[q.n]||{q,n:0}).n++});return Object.values(g).map(({q,n})=>`<span class="chip" style="border-color:${TIER[q.t].c};color:#ffb3a8" title="${q.d}"><b style="color:${TIER[q.t].c}">${TIER[q.t].n}</b> ${q.ic} ${q.n}${n>1?' ×'+n:''} · ${q.d} ${S.freeCl?`<button class="rmc" data-rmc="${esc(q.n)}">🕊️ 무료 정화</button>`:curseRR(q)?`<button class="rmc" data-rmc="${esc(q.n)}" ${S.gems<CURSE_RR?'disabled':''}>🎲 다른 카드로 💎${CURSE_RR}</button>`:''}</span>`).join('')||'<small style="color:var(--mute)">아직 없어요</small>'})()}</div>${(S.curses||[]).length?`<p class="rsum">프리즘 이상·특수 대가 카드는 💎${CURSE_RR}을 내고 같은 등급의 다른 대가 카드로 무작위로 바꿀 수 있어요.${curseMsg?` <b style="color:#ffe08a">${curseMsg}</b>`:''}</p>`:''}
   <h3>병종 ${KEYS.filter(k=>S.unlocked.includes(k)).length} / ${KEYS.length}</h3><div class="ugrid">${KEYS.map(k=>{const T=TYPES[k],on=S.unlocked.includes(k),p=promoOf(k);return`<div class="uc${on?'':' lock'}"><div class="h"><img src="${THUMB[k]}" alt=""><div><b>${T.name}${on?'':' 🔒'}</b><small>${on?`${T.cost}점 · ${T.desc}`:`<span style="color:${TIER[unlockTier(k)].c}">${TIER[unlockTier(k)].n}</span> 카드로 해금`}${p?`<br><b style="color:#ffcc4d">전직: ${p.n}</b> ${p.d}`:''}</small></div></div></div>`}).join('')}</div>`;
  }else if(tab==='cmd'){h=cmdTab()
  }else if(tab==='ch'){
@@ -3707,8 +3716,7 @@ $('tabBody').addEventListener('click',e=>{
  if(b.dataset.sk){const k=b.dataset.sk,lv=skLv(k),c=lv?skCost(lv):SK[k].cost;if(lv>=SK_MAX||(S.medal||0)<c)return;S.medal-=c;S.skills=S.skills||{};S.skills[k]=lv+1;S.skEq=S.skEq||[];if(!lv&&S.skEq.length<3)S.skEq.push(k);sfx('drop');save();renderMenu();return}
  if(b.dataset.skq){const k=b.dataset.skq;S.skEq=S.skEq||[];if(S.skEq.includes(k))S.skEq=S.skEq.filter(q=>q!==k);else{S.skEq.push(k);if(S.skEq.length>3)S.skEq.shift()}sfx('click');save();renderMenu();return}
  if(b.dataset.cup){const k=b.dataset.cup,lv=cupLv(k),c=cupCost(lv);if(lv>=((CUP.find(q=>q.k===k)||{}).mx||CUP_MAX)||S.gems<c)return;S.gems-=c;S.cmdUp=S.cmdUp||{};S.cmdUp[k]=lv+1;sfx('drop');save();renderMenu();return}
- if(b.dataset.rmc!=null){const nm=b.dataset.rmc,i=(S.curses||[]).findIndex(c=>cardInfo(c).n===nm);if(i<0)return;const q=cardInfo(S.curses[i]),fr=(S.freeCl||0)>0,c=fr?0:curseCost(q.t);if(S.gems<c)return;if(fr)S.freeCl--;
-  S.gems-=c;S.curses.splice(i,1);cardsChanged();curseMsg=`${q.ic} ${q.n} 해제 완료 (💎${c})`;sfx('drop');save();renderMenu();return}
+ if(b.dataset.rmc!=null){const nm=b.dataset.rmc,i=(S.curses||[]).findIndex(c=>cardInfo(c).n===nm);if(i<0)return;const q=cardInfo(S.curses[i]),fr=(S.freeCl||0)>0;if(fr){S.freeCl--;S.curses.splice(i,1);cardsChanged();curseMsg=`${q.ic} ${q.n} 무료 정화 완료`}else{if(!curseRR(q)||S.gems<CURSE_RR)return;const cur=S.curses[i].c,L=Object.keys(BT).filter(id=>BT[id].t===BT[cur].t&&id!==cur);if(!L.length)return;const nid=L[Math.random()*L.length|0];S.gems-=CURSE_RR;S.curses[i]=Object.assign({},S.curses[i],{c:nid});cardsChanged();const nq=cardInfo(S.curses[i]);curseMsg=`${q.ic} ${q.n} → ${nq.ic} ${nq.n} (💎${CURSE_RR})`}sfx('drop');save();renderMenu();return}
  if(b.dataset.act){const k=b.dataset.k;
   if(b.dataset.act==='rb'){rbWin();return}   if(b.dataset.act==='ach'){achWin();return}
   if(b.dataset.act==='ch'){$('menu').style.display='none';startCh(k);return}
@@ -4890,7 +4898,11 @@ function fireFult(t,f){const U=FULT[f],me=units.filter(u=>u.team===t&&u.alive),f
  else if(f==='undead'){const D=units.filter(u=>u.team===t&&!u.alive&&!u.dropped&&!u.summ&&!u.ghost&&!u.risen&&!TYPES[u.type].cmd&&!TYPES[u.type].prop&&!TYPES[u.type].fixed&&!TYPES[u.type].boss&&!isMach(u.type)).sort((a,b)=>(TYPES[b.type].cost||0)-(TYPES[a.type].cost||0)).slice(0,6);
   for(const d of D){d.risen=1;const p=d.g.position;if(!okPt(p.x,p.z,heightAt(p.x,p.z)))continue;const n=spawn(d.type,t,p.x,p.z);n.mul=d.mul;n.max=d.max;n.hp=d.max*.5;n.horde=d.horde;if(d.look&&n.look)n.look.sz=d.look.sz;n.home=d.home||{x:p.x,z:p.z};n.risen=1;spark(p.clone().setY(p.y+1.2),0x8aff9a,.9);d.g.visible=false}}
  else if(f==='future'){const L=foe.slice().sort((a,b)=>b.hp-a.hp).slice(0,3);for(const o of L){const p=o.g.position;try{beam(new V3(p.x,p.y+40,p.z),o,0x7ff6ff)}catch(e){}explodeFx(p.clone(),1.2);damage(o,o.max*.3*bossK(o),src,1)}sfx('boom',L[0]&&L[0].g.position)}}
-{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(S.phase==='battle'){FU={0:{peak:0,done:0,next:60},1:{peak:0,done:0,next:75}};hordeMerge()}}catch(e){console.error(e)}return r}}
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(S.phase==='battle'){FU={0:{peak:0,done:0,next:60},1:{peak:0,done:0,next:75}};hordeMerge();atkSpread()}}catch(e){console.error(e)}return r}}
+// 공격전: 아군도 여러 갈래로 나눠 들어가게 (모두 같은 최단 경로로 한 줄 서지 않게)
+function atkSpread(){if(!ATK||SOLO()||(MAP&&MAP.corr))return;const L=units.filter(u=>u.team===0&&u.alive&&!TYPES[u.type].fixed&&!TYPES[u.type].prop&&!TYPES[u.type].cmd&&!u.via);
+ const sides=[-1,1];let k=Math.random()<.5?0:1;for(const u of L){if(Math.random()<.3)continue;const p=u.g.position,a0=Math.atan2(p.z,p.x),sd=sides[(k++)%2];
+  for(let t=0;t<14;t++){const a=a0+sd*(.45+Math.random()*.8),rd=ZONE+2+Math.random()*7,x=Math.cos(a)*rd,z=Math.sin(a)*rd,c=cIdx(x,z);if(c<0||MAP.blk[c]||MAP.out&&MAP.out[c]||!(MAP.baseField[c]<1e8)||!okPt(x,z,heightAt(x,z)))continue;u.via={x,z};break}}}
 {const _sim=simulate;simulate=function(dt){const r=_sim.apply(this,arguments);try{fultTick();endBossTick()}catch(e){console.error(e)}return r}}
 {const _ci=cdItems;cdItems=function(F){const r=_ci.apply(this,arguments);try{if(fultOn())for(const t of[0,1]){const f=fultFac(t),U=FULT[f],st=FU[t];if(!U||!st||st.done)continue;const end=fultEnd(),tot=end?120:40,left=Math.max(0,(end?st.next:40)-battleT);
  (t?r[1]:r[0]).push({k:'fu'+t,ic:U.ic,nm:(t?'적 ':'')+'세력 궁극기 · '+U.n,ds:U.d+(end?' · 2분마다 자동 발동':' · 전투마다 한 번 · 병력이 40% 줄거나 40초가 지나면 자동 발동'),left,p:Math.max(0,Math.min(1,1-left/tot)),bad:t===1,rdy:left<=0})}}catch(e){}return r}}
@@ -4918,6 +4930,9 @@ function facRecTick(){if(S.ch||!S.fac)return;const R=facRec(),cl=Math.max(0,S.ro
 function facRecHtml(){const rows=Object.keys(FAC).map(f=>{const R=facRec(f),t=facTier(f),B=FBON[f],nx=FTIER[t],mm=x=>x?`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`:'-';return`<div class="frR${f===S.fac?' on':''}"><b>${FAC[f].ic} ${FAC[f].n}${f===S.fac?' <em>지금</em>':''}</b><span>캠페인 <i>${R.c||0}</i>R</span><span>대장 돌파 <i>${R.s||0}</i>R</span><span>무한 <i>${mm(R.e||0)}</i></span><small>${t?`${B.t} +${B.v*t}${B.p?'%p':'%'} (${t}단계)`:'보너스 없음'}${nx?` · 다음: 캠페인 ${nx}라운드 → 🎖️${15*(t+1)}, ${B.t} +${B.v}${B.p?'%p':'%'}`:' · 모든 단계 달성!'}</small></div>`}).join('');
  return`<div class="facRec"><h4>🏳️ 세력별 기록</h4><p>세력마다 캠페인 ${FTIER.join('·')}라운드를 처음 넘으면 훈장과 그 세력 전용 영구 보너스를 받아요. 환생해도 남아요.</p>${rows}</div>`}
 {const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);try{facRecTick();const g=document.querySelector('#tabBody .chG');if(g&&!(g.nextElementSibling&&g.nextElementSibling.classList.contains('facRec')))g.insertAdjacentHTML('afterend',facRecHtml())}catch(e){console.error(e)}return r}}
+
+// 대가 카드 교체: 프리즘 이상 또는 특수 카드만, 보석 1000
+const CURSE_RR=1000;function curseRR(q){return q&&((q.t|0)>=2||!!q.q)}
 
 
 loop();
@@ -4985,7 +5000,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="01327b8a75",L="2026.12.26 12:45",M="세력 궁극기 · 세력별 기록 보상 · 무한 보스 웨이브 · 언데드 무리";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="72b421153b",L="2026.12.27 08:17",M="공격 시 여러 갈래로 진격 + 대가 카드 교체(💎1000, 프리즘·특수만)";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4995,7 +5010,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="01327b8a75";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="72b421153b";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
