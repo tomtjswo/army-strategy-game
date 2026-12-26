@@ -460,7 +460,7 @@ const TYPES={
  exo:{name:'외골격 중보병',cost:140,hp:520,dmg:8,range:8,cd:.2,spd:2.3,unlock:36,shot:'bullet',acc:.75,snd:'mg',run:1,armor:.4,scale:1.3,desc:'강화 외골격을 입은 중보병. 기관총을 들고 달리면서 쏨. 아주 단단함. 최대 2명'},
  missile:{name:'사드 포대',cost:90,hp:200,dmg:110,range:999,scale:1.7,cd:42,spd:0,unlock:12,shot:'bomb',splash:10,minR:7,ff:1,fixed:1,armor:.3,lim:1,desc:'사거리 무한! 맵 어디든 닿는 미사일로 엄청 넓은 범위를 폭격. 미사일이 날아가는 데 5초가 걸리고, 장전이 아주 느리고(42초) 7칸 안은 못 쏨. 폭발에 아군도 다침! 최대 1개'},
  ltur:{name:'레이저 포탑',cost:70,hp:220,dmg:22,range:13,cd:1.5,spd:0,unlock:10,shot:'bullet',acc:1,snd:'snipe',fixed:1,armor:.3,lim:2,desc:'빗나가지 않는 레이저를 먼 거리로 쏘는 포탑. 연사는 느림. 최대 2개'},
- atgm:{name:'대전차 미사일병',cost:65,hp:90,dmg:45,range:16,cd:5,spd:2.4,unlock:18,shot:'bomb',splash:1.6,minR:3,los:1,at:1,desc:'적을 따라가는 유도 미사일. 전차·장갑차를 먼저 노리고 3배 피해를 줌. 일반 병사에게는 약함. 최대 3명'},
+ atgm:{name:'대전차 미사일병',cost:65,hp:90,dmg:45,range:16,cd:5,spd:2.4,unlock:18,shot:'bomb',splash:1.6,minR:3,los:1,at:1,desc:'적을 따라가는 유도 미사일. 전차·장갑차·헬기를 먼저 노리고 3배 피해를 줌. 일반 병사에게는 약함. 최대 3명'},
  titan:{name:'타이탄 강화병',cost:300,hp:900,dmg:14,range:9,cd:.15,spd:2.6,unlock:999,ex:1,shot:'bullet',acc:.8,snd:'mg',run:1,armor:.5,scale:1.7,lim:1,desc:'초월 카드 전용. 거대한 강화 갑옷에 중기관총. 엄청 단단하고 달리면서 난사. 최대 1명'},
  rail:{name:'레일건 저격병',cost:220,hp:150,dmg:130,range:19,cd:4.5,spd:2.5,unlock:999,ex:1,shot:'bullet',acc:1,snd:'snipe',lim:1,desc:'초월 카드 전용. 전자기 레일건으로 맵 끝에서 한 방에 꿰뚫음. 절대 빗나가지 않음. 최대 1명'},
  giant:{name:'화염방사병',cost:170,hp:300,dmg:14,range:2.6,cd:.35,spd:2.9,unlock:8,cleave:1.8,armor:.1,scale:1.25,flame:1,desc:'짧은 거리에 불을 뿜어 앞쪽 적을 한꺼번에 태움. 두꺼운 방호복'}
@@ -475,14 +475,14 @@ const KEYS=Object.keys(TYPES).filter(k=>!TYPES[k].hidden&&!TYPES[k].cmd&&!TYPES[
 const CLS={mortar:'art',radio:'art',medicK:'inf',turret:'rng',bombK:'inf',fist:'inf',cav:'inf',kami:'inf',assn:'inf',stone:'rng',sword:'rng',gun:'rng',flag:'rng',spear:'cqb',axe:'cqb',bow:'snp',shield:'shield',bomb:'art',cannon:'art',atgm:'art',medic:'sup',trap:'sup',giant:'big',titan:'big',rail:'snp',missile:'art',ltur:'rng',android:'cqb',laser:'snp',exo:'big',dmr:'snp',spec:'cqb',apc:'big',tank:'big',heli:'big',ecmd:'cmd',cmd:'cmd',boss:'big',boss2:'big',boss3:'big',boss4:'big'};
 const CTR=[['cqb','inf',1.5],['inf','snp',1.7],['inf','art',1.5],['snp','rng',1.3],['snp','cmd',1.3],['rng','inf',1.2],['cqb','shield',1.3],['rng','shield',.6],['snp','shield',.8],['art','shield',1.3],['art','cqb',1.25],['big','cqb',1.3],['art','big',1.3],['shield','inf',1.3],['snp','big',1.25]];
 const CTRT={axe:{shield:1.4},assn:{cmd:1.8,snp:1.6,art:1.6},cannon:{big:1.3}};
-function cmul(a,b){const A=CLS[a],B=CLS[b];let m=1;for(const[x,y,v]of CTR)if(x===A&&y===B)m*=v;const t=CTRT[a];if(t&&t[B])m*=t[B];if(TYPES[b]&&TYPES[b].nr)m*=(ATV[a]||1)*(b==='tank'&&A==='inf'?.3:1);else if(a==='atgm')m*=.6;return m}
+function cmul(a,b){const A=CLS[a],B=CLS[b];let m=1;for(const[x,y,v]of CTR)if(x===A&&y===B)m*=v;const t=CTRT[a];if(t&&t[B])m*=t[B];if(TYPES[b]&&(TYPES[b].nr||b==='heli'))m*=(ATV[a]||1)*(b==='tank'&&A==='inf'?.3:1);else if(a==='atgm')m*=.6;return m}
 // 중장갑: 영구 강화 '전차 사냥꾼' 대상
 const HVY={tank:1,apc:1,exo:1,titan:1,boss:1,boss3:1};
 // 전차·장갑차에게 주는 추가 피해
 const ATV={atgm:3,cannon:1.6,missile:1.6,rail:1.4,trap:1.5,bomb:1.2,mortar:1.2,boss2:1.2};
 const CNAME={inf:'근접병',rng:'소총·권총',cqb:'근거리 화기',snp:'저격수',shield:'방패병',art:'폭발물',sup:'지원병',big:'중화기·보스',cmd:'지휘관'};
 function ctrText(k){const st=[],wk=[];for(const c in CNAME){const a=cmul(k,Object.keys(CLS).find(q=>CLS[q]===c)),b=cmul(Object.keys(CLS).find(q=>CLS[q]===c),k);if(a>1.05)st.push(CNAME[c]);if(b>1.05)wk.push(CNAME[c])}
- if(ATV[k])st.unshift('전차·장갑차');if(TYPES[k].nr)wk.unshift('대전차 미사일·로켓');
+ if(ATV[k])st.unshift('전차·장갑차·헬기');if(TYPES[k].nr||k==='heli')wk.unshift('대전차 미사일·로켓');
  return(st.length?'강함: '+st.join('·'):'')+(st.length&&wk.length?' / ':'')+(wk.length?'약함: '+wk.join('·'):'')}
 // ---- 2차 전직
 const PROMO={
@@ -2415,10 +2415,10 @@ function pickTarget(u){
  if(T.assn){for(const o of units)if(canHit(u,o)){const pri=TYPES[o.type].cmd?0:TYPES[o.type].shot||TYPES[o.type].heal?6:30,d=sc(o)+pri;if(d<bd){bd=d;best=o}}if(best)return best}
  // 총기병: 사거리 안에 있고 맞출 수 있는(시야가 열린) 적이 있으면 그 적부터
  const fc=o=>{let n=0;for(const q of units)if(q!==u&&q.alive&&q.team===u.team&&q.target===o)n++;return n};
- if(T.shot&&!T.heal&&T.shot!=='mine'&&u.aggro&&u.aggro.alive&&battleT<u.aggroT&&!u.aggro.stealth&&!(T.at&&!TYPES[u.aggro.type].nr)){const d=sc(u.aggro);if(d<=rangeOf(u,u.aggro)+u.aggro.rad&&(T.shot==='bomb'&&!T.los||losShot(p,u.aggro.g.position))&&!(T.minR&&d<T.minR))return u.aggro}
+ if(T.shot&&!T.heal&&T.shot!=='mine'&&u.aggro&&u.aggro.alive&&battleT<u.aggroT&&!u.aggro.stealth&&!(T.at&&!(TYPES[u.aggro.type].nr||u.aggro.type==='heli'))){const d=sc(u.aggro);if(d<=rangeOf(u,u.aggro)+u.aggro.rad&&(T.shot==='bomb'&&!T.los||losShot(p,u.aggro.g.position))&&!(T.minR&&d<T.minR))return u.aggro}
  if(T.shot&&!T.heal&&T.shot!=='mine'){const from=p;for(const o of units)if(canHit(u,o)){const d=sc(o);if(d<=rangeOf(u,o)+o.rad&&(T.shot==='bomb'&&!T.los||u.fly||o.fly||losShot(from,o.g.position))&&!(T.minR&&d<T.minR)){
    if(T.ff&&units.some(q=>q.alive&&q.team===u.team&&Math.hypot(q.g.position.x-o.g.position.x,q.g.position.z-o.g.position.z)<T.splash*.95))continue;
-   const v=d-(1-o.hp/o.max)*1.5+fc(o)*.8-(T.at&&TYPES[o.type].nr?40:0);if(v<bd){bd=v;best=o}}}if(best)return best}
+   const v=d-(1-o.hp/o.max)*1.5+fc(o)*.8-(T.at&&(TYPES[o.type].nr||o.type==='heli')?40:0);if(v<bd){bd=v;best=o}}}if(best)return best}
  // 총공격: 남은 적 중 가장 가까운 적에게
  if(u.team===0&&S.tactic==='all'&&u.type!=='cmd'){for(const o of units)if(canHit(u,o)){const d=sc(o)-(1-o.hp/o.max)*1.5;if(d<bd){bd=d;best=o}}
   return best||(u.team!==base.team?base:null)}
@@ -2477,7 +2477,7 @@ function damage(t,amt,src,noRef){if(src&&!src.isBase&&!t.isBase)S.fightT=battleT
  // 전차 포탄: 체력이 절반 넘게 남은 병사는 한 발에 죽지 않고 15%는 남음
  if(src&&src.type==='tank'&&!TYPES[t.type].veh&&t.hp>t.max*.5)a=Math.min(a,t.hp-t.max*.15);
  // 대전차 미사일: 한 발에 최대 체력의 33.4%까지만 → 전차·장갑차는 최소 3발
- if(src&&src.type==='atgm'&&TYPES[t.type].nr)a=Math.min(a,t.max*.334);
+ if(src&&src.type==='atgm'&&(TYPES[t.type].nr||t.type==='heli'))a=Math.min(a,t.max*.334);
  t.hp-=a;t.flash=1;{const cr=!!(src&&src.critQ);if(cr)src.critQ=0;if(a>=1&&S.phase==='battle')pop(t,a,cr)}
  if(src&&!src.isBase&&src.alive&&src.team!==t.team&&!(src.fly&&!TYPES[t.type].shot)&&!(t.flank&&distTo(t,src)>3.5)&&!(t.lock&&t.lock.alive)&&(t.target===base||!t.target||!TYPES[t.type].shot&&!TYPES[t.type].heal&&t.target!==src&&distTo(t,t.target)>1.8)&&!TYPES[t.type].boss&&!TYPES[t.type].kite){t.aggro=src;t.aggroT=battleT+5;t.target=src;t.retT=.8;t.chaseT=0;if(!TYPES[t.type].shot&&!TYPES[t.type].heal){t.lock=src;t.lockO=t.team===base.team&&t.home?{x:t.home.x,z:t.home.z}:{x:t.g.position.x,z:t.g.position.z}}}
  if(src&&!src.isBase&&src.alive&&src.team!==t.team&&!(src.fly&&!TYPES[t.type].shot)&&t.hp>0){
@@ -3041,7 +3041,7 @@ function stepUnit(u,dt){
  legs(u,+moving,dt);
 }
 // 노리던 적(어그로)보다 확실히 더 가까운 적이 있으면 그쪽으로 바꿈 (모든 병사)
-function closerFoe(u,nt,T){if(T.at&&nt&&!nt.isBase&&nt.alive&&TYPES[nt.type].nr)return nt;if(T.heal||T.shot==='mine'||nt&&nt.hackT>0&&battleT-nt.hackL<.3)return nt;const p=u.g.position,cur=nt&&!nt.isBase&&nt.alive?Math.hypot(nt.g.position.x-p.x,nt.g.position.z-p.z):1e9;
+function closerFoe(u,nt,T){if(T.at&&nt&&!nt.isBase&&nt.alive&&(TYPES[nt.type].nr||nt.type==='heli'))return nt;if(T.heal||T.shot==='mine'||nt&&nt.hackT>0&&battleT-nt.hackL<.3)return nt;const p=u.g.position,cur=nt&&!nt.isBase&&nt.alive?Math.hypot(nt.g.position.x-p.x,nt.g.position.z-p.z):1e9;
  const reach=T.shot?rangeOf(u)+1:4;let best=null,bd=Math.min(reach,cur-1.5);
  for(const o of units){if(o===nt||!canHit(u,o))continue;const d=Math.hypot(o.g.position.x-p.x,o.g.position.z-p.z);if(d>=bd)continue;
   if(T.shot?(T.shot!=='bomb'||T.los)&&!losShot(p,o.g.position):d>2.5&&!losShot(p,o.g.position))continue;if(T.minR&&d<T.minR)continue;
@@ -4917,7 +4917,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="24aa29bc9a",L="2026.12.26 11:02",M="대전차 미사일병 전차·장갑차 보너스 11배 → 3배";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="99fff5ecd7",L="2026.12.26 11:03",M="헬기도 대전차 보너스 받음 (대전차병이 헬기 우선 공격)";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4927,7 +4927,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="24aa29bc9a";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="99fff5ecd7";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
