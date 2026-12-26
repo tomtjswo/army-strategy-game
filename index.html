@@ -2392,7 +2392,7 @@ function tutDone(off){const sn=tutSeen();sn[tutOn]=1;if(off){sn.off=1;tutQ=[]}tr
 // ---------- 맵 이벤트 ----------
 const EVS={night:{ic:'🌙',n:'야간 작전',d:'어두워서 모든 병사의 사거리·인식 거리 -20%'},rain:{ic:'🌧️',n:'폭우',d:'땅이 미끄러워 모든 병사의 이동 속도 -18%'},fog:{ic:'🌫️',n:'짙은 안개',d:'사거리 10 이상인 병사(저격수·박격포 등) 사거리 -30%'},supply:{ic:'📦',n:'보급 낙하',d:'전투 중 20초마다 보급 상자가 떨어져요. 먼저 닿은 쪽 주변 병사 체력 40% 회복'}};
 EVS.night.s='모두 사거리·인식 -20%';EVS.rain.s='모두 이동 속도 -18%';EVS.fog.s='사거리 10↑ 병사 사거리 -30%';EVS.supply.s='20초마다 회복 상자';
-function curEv(r){r=r??S.round;if(S.ch&&(S.ch.kind==='endless'||S.ch.kind==='solo'))return null;if(r<3||isBossR(r))return null;if(!S.evSeed)S.evSeed=1+(Math.random()*1e9|0);let h=(S.evSeed^(r*2654435761))>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;if(h%100>=40)return null;const k=Object.keys(EVS)[(h>>>8)%4];return Object.assign({k},EVS[k])}
+function curEv(r){r=r??S.round;if(S.ch&&(S.ch.kind==='endless'||S.ch.kind==='solo'))return null;if(r<3||isBossR(r))return null;if(!S.evSeed)S.evSeed=1+(Math.random()*1e9|0);let h=(S.evSeed^(r*2654435761))>>>0;h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;if(h%100>=14||lawOf(r))return null;const k=Object.keys(EVS)[(h>>>8)%4];return Object.assign({k},EVS[k])}
 const evRng=T=>{const e=curEv();if(!e)return 1;if(e.k==='night')return .8;if(e.k==='fog'&&T.range>=10)return .7;return 1};
 const evSpd=()=>{const e=curEv();return e&&e.k==='rain'?.82:1};
 let crates=[],crateT=0;
@@ -4363,15 +4363,15 @@ function ultHud(){let h=$('ultG');if(!h){h=document.createElement('div');h.id='u
  h.style.display='flex';h.querySelector('i').textContent=ULT[k].ic;h.querySelector('span').style.width=Math.min(100,G.v/G.max*100)+'%';h.querySelector('b').textContent=G.v+'/'+G.max;h.classList.toggle('full',G.v>=G.max-1)}
 // ---- 전장 법칙 ----
 const LAW={
- boom:{n:'순교의 땅',ic:'💥',d:'쓰러지는 병사는 그 자리에서 터져 주변 상대에게 자기 최대 체력의 20% 피해'},
- vamp:{n:'흡혈의 땅',ic:'🩸',d:'모든 공격이 준 피해의 20%만큼 공격한 병사의 체력을 회복'},
- under:{n:'약자의 분노',ic:'😤',d:'체력이 30% 아래로 떨어진 병사는 주는 피해 2배'},
- haste:{n:'광속전',ic:'⚡',d:'모두 공격 속도 +50%, 최대 체력 -30%'},
- eagle:{n:'매의 눈',ic:'🦅',d:'모두 사거리 +30% · 근접 병사는 이동 속도 +15%'},
- fate:{n:'운명의 주사위',ic:'🎲',d:'모든 공격이 25% 확률로 피해 3배'},
- giant:{n:'거인의 땅',ic:'🗿',d:'모두 최대 체력 2배, 이동 속도 -20%'},
- glass:{n:'유리 전장',ic:'🔪',d:'모두 최대 체력 절반, 공격력 +30%'}};
-function lawOf(r){if(!CAMP()||r<3)return null;let h=((S.evSeed|0)^(r*2654435761))>>>0;h=(h^(h>>>15))*2246822519>>>0;h^=h>>>13;if(h%100>=45)return null;const K=Object.keys(LAW);return K[(h>>>8)%K.length]}
+ boom:{s:'쓰러지면 폭발',n:'순교의 땅',ic:'💥',d:'쓰러지는 병사는 그 자리에서 터져 주변 상대에게 자기 최대 체력의 20% 피해'},
+ vamp:{s:'피해의 20% 흡혈',n:'흡혈의 땅',ic:'🩸',d:'모든 공격이 준 피해의 20%만큼 공격한 병사의 체력을 회복'},
+ under:{s:'체력 30% 아래면 피해 2배',n:'약자의 분노',ic:'😤',d:'체력이 30% 아래로 떨어진 병사는 주는 피해 2배'},
+ haste:{s:'공격 속도 +50%·체력 -30%',n:'광속전',ic:'⚡',d:'모두 공격 속도 +50%, 최대 체력 -30%'},
+ eagle:{s:'사거리 +30%',n:'매의 눈',ic:'🦅',d:'모두 사거리 +30% · 근접 병사는 이동 속도 +15%'},
+ fate:{s:'25% 확률로 피해 3배',n:'운명의 주사위',ic:'🎲',d:'모든 공격이 25% 확률로 피해 3배'},
+ giant:{s:'체력 2배·이동 -20%',n:'거인의 땅',ic:'🗿',d:'모두 최대 체력 2배, 이동 속도 -20%'},
+ glass:{s:'체력 절반·공격력 +30%',n:'유리 전장',ic:'🔪',d:'모두 최대 체력 절반, 공격력 +30%'}};
+function lawOf(r){if(!CAMP()||r<3)return null;let h=((S.evSeed|0)^(r*2654435761))>>>0;h=Math.imul(h^(h>>>15),2246822519)>>>0;h=Math.imul(h^(h>>>13),3266489917)>>>0;h=(h^(h>>>16))>>>0;if(h%100>=14)return null;const K=Object.keys(LAW);return K[(h>>>8)%K.length]}
 function lawStart(){S.lawOn=null;const k=lawOf(S.round);if(!k)return;S.lawOn=k;
  for(const u of units){if(!u.alive||TYPES[u.type].prop)continue;
   if(k==='haste'){u.cm=(u.cm||1)/1.5;u.max*=.7;u.hp=Math.min(u.hp,u.max)}
@@ -4381,7 +4381,7 @@ function lawStart(){S.lawOn=null;const k=lawOf(S.round);if(!k)return;S.lawOn=k;
  setTimeout(()=>{if(S.phase==='battle')bossBanner(`${LAW[k].ic} 전장 법칙: ${LAW[k].n}`)},2200)}
 function lawChip(){const h=$('lawB');if(!h)return;if(!h._on){h._on=1;h.onclick=()=>{const k=h._k;if(k)flashHint(`${LAW[k].ic} 전장 법칙 · ${LAW[k].n}: ${LAW[k].d} (적에게도 똑같이 적용)`)}}
  const k=(S.phase==='prep'||S.phase==='battle')?(S.phase==='battle'?S.lawOn:lawOf(S.round)):null;if(!k){h.style.display='none';h._k=null;return}
- if(h._k!==k){h._k=k;h.textContent=`${LAW[k].ic} 법칙: ${LAW[k].n}`}h.style.display=''}
+ if(h._k!==k){h._k=k;h.textContent=`${LAW[k].ic} ${LAW[k].n} · ${LAW[k].s}`}h.style.display=''}
 {let lawDepth=0;const _dmL=damage;damage=function(t,amt,src,noRef){const k=S.lawOn;
  if(!k||S.phase!=='battle'||!t||t.isBase||!src||src.isBase||src.team===t.team)return _dmL.apply(this,arguments);
  if(k==='under'&&src.alive&&src.hp<src.max*.3)amt*=2;if(k==='fate'&&!noRef&&Math.random()<.25){amt*=3;spark(t.g.position.clone().setY(t.g.position.y+1.2),0xffe14a,.5)}
@@ -4832,7 +4832,7 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 @media (max-width:700px){#cmdHud{top:auto;bottom:150px;transform:none;font-size:10.5px;padding:4px 6px;min-width:92px}}</style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="3ca16cb469",L="2026.12.26 10:27",M="세력별 공격 소리·병종별 무기 강조·미래 호버 장갑차·밸런스 조정";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="ec6a875984",L="2026.12.26 10:30",M="전장 법칙·맵 효과 등장 빈도 줄임(가끔만) + 위쪽에 한 줄 설명";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4842,7 +4842,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="3ca16cb469";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="ec6a875984";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
