@@ -4216,7 +4216,7 @@ let endOpen=false;
 function endHudTick(){const el=$('endHud');const on=S.phase==='battle'&&S.end&&S.ch&&S.ch.kind==='endless';if(!on){if(el)el.style.display='none';return}
  const E=S.end,W=E.wl||[],al=units.filter(u=>u.team===1&&u.alive),T=eClk(),nx=Math.max(0,Math.ceil(E.nextE||0)),cur=W[W.length-1];
  const rows=W.slice(-8).reverse().map(w=>{const left=al.filter(u=>u.wv===w.n).length;return`<div class="ewr${left?'':' done'}"><b>${w.n}웨이브</b><span>위협 Lv.${w.lv}</span><span>${w.b?'👑 ':''}${w.c}명</span><span>${left?`남은 <em>${left}</em>`:'✔ 섬멸'}</span></div>`}).join('');
- el.style.display='block';{const v=$('vs'),R=v&&v.getBoundingClientRect();if(R&&R.height){el.style.top=(R.bottom+6)+'px';el.style.left=(R.left+R.width/2)+'px'}}
+ el.style.display='block';{const v=$('vs'),R=v&&v.getBoundingClientRect();if(R&&R.height){let b=R.bottom;for(const id of['topR','views']){const e=$(id),q=e&&e.getBoundingClientRect();if(q&&q.height&&q.top<innerHeight*.4)b=Math.max(b,q.bottom)}el.style.top=Math.round(b+6)+'px';el.style.left=(R.left+R.width/2)+'px'}}
  el.innerHTML=`<div class="ehm"><span>🌊 <b>${W.length||1}웨이브</b></span><span>⚠️ 위협 <b>Lv.${E.lv||1}</b></span><span>👹 남은 적 <b>${al.length}</b></span><span>⏱ 다음 <b>${nx}초</b></span><span class="ehx">${endOpen?'▲':'▼'}</span></div>`+
   (endOpen?`<div class="ehd"><div class="ehs">적 능력치 <b style="color:#ff8a7a">×${endEMul(T).toFixed(2)}</b> · 아군 능력치 <b style="color:#7fb2ff">×${endAMul(T).toFixed(2)}</b> · 다음 위협 상승 ${Math.ceil(45-T%45)}초</div>${rows||'<small>아직 웨이브가 없어요</small>'}</div>`:'')}
 {const d=document.createElement('div');d.id='endHud';document.body.appendChild(d);d.onclick=()=>{endOpen=!endOpen;endHudTick()};setInterval(endHudTick,400);
@@ -4360,7 +4360,9 @@ function fireUlt(k){const l=ultLv(k),U=ULT[k],E=units.filter(u=>u.team===1&&u.al
   for(const o of L){const p=o.g.position,n=spawn(o.type,0,p.x,p.z);charm(n,8+l);n.mul=o.mul;n.max=o.max;n.hp=o.hp;n.home={x:p.x,z:p.z};n.ghost='mind';n.summ=1;dropUnit(o);spark(p.clone().setY(p.y+1.3),0xd08aff,.8)}}
  else if(k==='aegis'){for(const u of A){u.invT=battleT+2+l*.3;u.hp=Math.min(u.max,u.hp+u.max*(10+l*3)/100)}}}
 function ultHud(){let h=$('ultG');if(!h){h=document.createElement('div');h.id='ultG';h.innerHTML='<i></i><div class="ub"><span></span></div><b></b>';document.body.appendChild(h);
-  h.onclick=()=>{const k=S.ultSel&&ultLv(S.ultSel)?S.ultSel:'bomb';flashHint(`${ULT[k].ic} 필살 작전 · ${ULT[k].n} Lv.${ultLv(k)}: ${ULT[k].d(ultLv(k))} · 아군이 적을 쓰러뜨릴 때마다 게이지가 차요 (보스는 4칸)`)}}
+  h.onclick=e=>{e.stopPropagation();let t=h.querySelector('.utip');if(t){t.remove();return}const k=S.ultSel&&ultLv(S.ultSel)?S.ultSel:'bomb',G=S.ug||{v:0,max:0,n:0};t=document.createElement('div');t.className='utip';
+   t.innerHTML=`<b>${ULT[k].ic} 필살 작전 · ${ULT[k].n} <em>Lv.${ultLv(k)}</em></b><p>${ULT[k].d(ultLv(k))}</p><div class="ul"><span>게이지</span><b>${G.v} / ${G.max}</b></div><div class="ul"><span>채우는 법</span><b>아군이 적을 쓰러뜨릴 때마다 1칸 · 보스는 3칸 더</b></div><div class="ul"><span>발동</span><b>가득 차면 자동으로 터지고, 다음 게이지는 1.4배 길어져요${G.n?` · 이번 전투 ${G.n}회 발동`:''}</b></div><small>메인 화면 ⚔️ 특수 부대 탭에서 종류를 고르고 강화해요 (환생해도 유지)</small>`;
+   h.appendChild(t);clearTimeout(h._tt);h._tt=setTimeout(()=>{const q=h.querySelector('.utip');if(q)q.remove()},6000)}}
  const G=S.ug;if(!G||S.phase!=='battle'||document.body.classList.contains('clean')){h.style.display='none';return}const k=S.ultSel&&ultLv(S.ultSel)?S.ultSel:'bomb';
  h.style.display='flex';h.querySelector('i').textContent=ULT[k].ic;h.querySelector('span').style.width=Math.min(100,G.v/G.max*100)+'%';h.querySelector('b').textContent=G.v+'/'+G.max;h.classList.toggle('full',G.v>=G.max-1)}
 // ---- 전장 법칙 ----
@@ -4836,6 +4838,8 @@ function facSnd(u,d){return u&&u.fsk&&FSND[u.fsk]?FSND[u.fsk]:d}
  r.after(d);sfx('click')})}
 
 
+
+
 loop();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
@@ -4878,10 +4882,14 @@ body.fol #cmdHud{display:none!important}#cmdHud b{color:#ffd77a;font-size:12px}#
 #menu .skDet .skL{display:flex;gap:10px;padding:3px 0;border-top:1px solid #ffffff12}#menu .skDet .skL span{min-width:74px;color:#9fb0c2}#menu .skDet .skL b{color:#fff}
 #menu .skDet>small{display:block;margin-top:6px;color:#9fb0c2}
 #cmdWB{display:none!important}
+#ultG{overflow:visible}#ultG .utip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(300px,86vw);background:#141b24f5;border:1px solid #ffd98a88;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#dfe6ee;text-align:left;cursor:default;box-shadow:0 6px 20px #0008}
+#ultG .utip>b{display:block;font:700 14px inherit;font-family:inherit;color:#ffe08a;min-width:0}#ultG .utip>b em{font-style:normal;font-size:12px;color:#c9b27a}#ultG .utip p{margin:4px 0 6px}
+#ultG .utip .ul{display:flex;gap:8px;padding:3px 0;border-top:1px solid #ffffff14}#ultG .utip .ul span{min-width:62px;color:#9fb0c2}#ultG .utip .ul b{font:600 12px inherit;font-family:inherit;color:#fff;min-width:0}
+#ultG .utip small{display:block;margin-top:5px;color:#9fb0c2}
 </style>
 
 <style>#verP{margin-top:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8eef7;max-width:360px;text-align:left}#verP b{color:#fff}#verP .vm{color:#9fb3c8}#verP .vb{display:flex;gap:6px;margin-top:8px}#verP button{flex:1;padding:8px 6px;border-radius:9px;border:0;font-weight:700;font-size:13px;background:#2c3a50;color:#fff}#verP button.go{background:#4c8dff}#verP button:disabled{opacity:.45}#verS{margin-top:6px;color:#ffd77a;min-height:1em}#verH{display:none;margin-top:8px;max-height:220px;overflow:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:6px}#verH .hi{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}#verH .hl{color:#9fb3c8;font-size:12px}#verH .hn{display:inline-block;margin-left:6px;font-size:11px;background:#4c8dff;color:#fff;border-radius:6px;padding:0 5px}</style>
-<script>(()=>{const V="b1b2f6ad4c",L="2026.12.26 10:39",M="연승 보상 삭제";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
+<script>(()=>{const V="f7c29b565a",L="2026.12.26 10:45",M="필살 작전 누르면 설명 + 무한 모드 웨이브 바 겹침 해결";let st={};try{st=JSON.parse(localStorage.getItem('armyVer')||'{}')}catch(e){}if(st.v!==V){st={v:V,at:Date.now()};try{localStorage.setItem('armyVer',JSON.stringify(st))}catch(e){}}
 const f=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let nv=null;
 function mk(){const t=document.getElementById('title');if(!t||document.getElementById('verP'))return;const p=document.createElement('div');p.id='verP';
 p.innerHTML='<div>📱 현재 버전 <b>'+L+'</b></div>'+(M?'<div class="vm">'+M.replace(/[<>&]/g,'')+'</div>':'')+'<div class="vm">받은 시각: '+f(st.at)+'</div><div class="vb"><button id="verC">🔍 최신 버전 확인</button><button id="verD" class="go" disabled>⬇️ 업데이트 받기</button></div><button id="verHB" style="width:100%;margin-top:6px">📜 업데이트 내역</button><div id="verS"></div><div id="verH"></div>';
@@ -4891,7 +4899,7 @@ document.getElementById('verC').onclick=async()=>{const s=document.getElementByI
 document.getElementById('verHB').onclick=async()=>{const h=document.getElementById('verH');if(h.style.display==='block'){h.style.display='none';return}h.style.display='block';h.textContent='불러오는 중…';let a=null;try{a=await (await fetch('changelog.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){try{a=await (await fetch('changelog.json')).json()}catch(e2){}}if(!a){h.textContent='⚠ 내역을 불러오지 못했어요';return}h.innerHTML=a.slice().reverse().map(x=>'<div class="hi"><div class="hl">'+String(x.label).replace(/[<>&]/g,'')+(x.label===L?'<span class="hn">현재</span>':'')+'</div>'+String(x.msg).replace(/[<>&]/g,'')+'</div>').join('')};
 document.getElementById('verD').onclick=async()=>{const s=document.getElementById('verS');s.textContent='받는 중…';try{if(typeof save==="function"&&window.S&&S.phase!=='title')save()}catch(e){}try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}
 addEventListener('load',()=>setTimeout(mk,300))})();</script>
-<script>(()=>{const V="b1b2f6ad4c";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>(()=>{const V="f7c29b565a";if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let shown=0;async function chk(boot){if(shown)return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){
 const ph=(typeof S!=="undefined"&&S)?S.phase:"title";let tried="";try{tried=sessionStorage.getItem("autoUpd")||""}catch(e){}
 if(ph!=="battle"&&tried!==j.v){try{sessionStorage.setItem("autoUpd",j.v)}catch(e){}const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(10,14,22,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px sans-serif;text-align:center;gap:8px";o.innerHTML="⬇️ 새 버전 받는 중…<small style='font-weight:400;font-size:14px;opacity:.85'>"+(j.label||"")+(j.msg?" · "+String(j.msg).replace(/[<>&]/g,""):"")+"</small>";document.body.appendChild(o);
