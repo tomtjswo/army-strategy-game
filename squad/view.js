@@ -42,7 +42,7 @@ class View {
   }
   face(r, job = g.Core.lookOf(this.S, r)) { const q = r + job, k = job + this.sig(r); this.fc = this.fc || {}; if (this.fc[q] && this.fc[q].k === k) return this.fc[q].u; const e = this.S.eq[r], h = new Hero(r, { helm: e.helm, armor: e.armor, ring: null, weapon: null }, this.mat, job); h.update(0, 0, 0); h.aR.visible = h.aL.visible = false; const w = new T3.Group(); h.root.rotation.y = -.75; w.add(h.root); w.rotation.x = .24; const u = this.snap(w, .02, r === 'mage' ? 1.62 : 1.5, .88); h.dispose(); this.fc[q] = { k, u }; return u }
   /* 온몸 그림. job 차수의 모습 */
-  body(r, job) { const q = r + job, k = this.sig(r); this.bc = this.bc || {}; if (this.bc[q] && this.bc[q].k === k) return this.bc[q].u; const h = new Hero(r, this.S.eq[r], this.mat, job); h.update(0, 0, 0); const w = new T3.Group(); h.root.rotation.y = -.75; w.add(h.root); w.rotation.x = .16; const u = this.snap(w, 0, 1.36, 1.55); h.dispose(); this.bc[q] = { k, u }; return u }
+  body(r, job = g.Core.lookOf(this.S, r)) { const q = r + job, k = this.sig(r); this.bc = this.bc || {}; if (this.bc[q] && this.bc[q].k === k) return this.bc[q].u; const h = new Hero(r, this.S.eq[r], this.mat, job); h.update(0, 0, 0); const w = new T3.Group(); h.root.rotation.y = -.75; w.add(h.root); w.rotation.x = .16; const u = this.snap(w, 0, 1.36, 1.55); h.dispose(); this.bc[q] = { k, u }; return u }
   /* 지도에 쓰는 괴물 얼굴 */
   mob(d, rank) {
     const k = d[0] + rank; this.mc = this.mc || {}; if (this.mc[k]) return this.mc[k]; const m = new Monster({ name: d[0], kind: d[1], col: d[2], rank }, this.mat), w = new T3.Group(); m.update(0, 0); m.root.rotation.y = MYAW; w.add(m.root); w.rotation.x = .24; w.updateMatrixWorld(true);
