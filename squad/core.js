@@ -61,7 +61,9 @@ const THEMES = [
   { n: '노을 사막', mon: [['모래 도마뱀', 'beast', '#e0a94a'], ['가시 선인장', 'plant', '#5fae62', 1], ['모래 젤리', 'slime', '#f0c46a']], boss: ['황금 골렘', 'golem', '#f2b632'] },
   { n: '하얀 설원', mon: [['눈뭉치', 'slime', '#e8f4ff'], ['서리 늑대', 'beast', '#8fb4dc'], ['얼음 박쥐', 'bat', '#7fd0f0', 1]], boss: ['빙하 거인', 'golem', '#9adcf5'] },
   { n: '불타는 협곡', mon: [['불꽃 젤리', 'slime', '#ff7a3a'], ['재투성이 개', 'beast', '#5a4648'], ['불씨 유령', 'ghost', '#ffb04a', 1]], boss: ['용암 거인', 'golem', '#d8442e'] },
-  { n: '수정 심연', mon: [['떠도는 유령', 'ghost', '#b9c4ff', 1], ['수정 병정', 'golem', '#7f6be8'], ['그림자 박쥐', 'bat', '#4d3a86', 1]], boss: ['심연의 왕', 'golem', '#5a35b8'] }
+  { n: '수정 심연', mon: [['떠도는 유령', 'ghost', '#b9c4ff', 1], ['수정 병정', 'golem', '#7f6be8'], ['그림자 박쥐', 'bat', '#4d3a86', 1]], boss: ['심연의 왕', 'golem', '#5a35b8'] },
+  { n: '천공 왕국', mon: [['구름 젤리', 'slime', '#d8e8ff'], ['바람 늑대', 'beast', '#9ab4e8'], ['번개 박쥐', 'bat', '#f0c83a', 1]], boss: ['폭풍의 천왕', 'golem', '#6f93dc'] },
+  { n: '태엽 도시', mon: [['태엽 병정', 'golem', '#c08a4a'], ['고철 사냥개', 'beast', '#8a8490'], ['증기 유령', 'ghost', '#d8d0c8', 1]], boss: ['태엽 군주', 'golem', '#b0703a'] }
 ];
 
 const rnd = Math.random, pickW = (a, w) => { let s = 0; for (const x of a) s += w(x); let r = rnd() * s; for (let i = 0; i < a.length; i++) { r -= w(a[i]); if (r < 0) return i } return a.length - 1 };
@@ -76,7 +78,7 @@ function fresh() {
   const eq = {}; ROLES.forEach(r => { eq[r] = {}; SLOTS.forEach(s => eq[r][s] = null) });
   const sk = {}; ROLES.forEach(r => sk[r] = [SLIST[r][0].id]);
   const hs = {}; ROLES.forEach(r => hs[r] = { lv: 1, exp: 0 });
-  return { v: 1, sk, hs, sq: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
+  return { v: 1, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
 }
 /* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다 */
 const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
@@ -229,7 +231,7 @@ function offline(S, sec) {
 /* 전투 */
 /* 자리: 앞줄부터 순서대로 선다. MPOS 는 근접 캐릭터가 서는 곳(앞에서부터), LINE 은 화면에서 보이는 가로 자리 */
 const POS = { heal: [-3.3, .1], bow: [-1.7, -1.8], mage: [-1.6, 1.8] }, MPOS = [[.9, 0], [.2, 1.3], [-1.2, -1.3]], LINE = [1, -.65, -1.8, -3.05], ORDER = ['tank', 'rogue', 'drag', 'heal', 'bow', 'mage'];
-const formation = sq => { let m = 0; return ORDER.filter(r => sq.includes(r)).map((r, i) => { const [x, z] = MELEE[r] ? MPOS[m++] : i ? POS[r] : MPOS[0]; return { r, px: x, pz: z, sf: LINE[i] - x } }) };
+const formation = sq => { let m = 0; return ORDER.filter(r => sq.includes(r)).map((r, i) => { const [x, z] = MELEE[r] ? MPOS[m++] : i ? POS[r] : MPOS[0]; return { r, px: x, pz: z, sf: LINE[i] - x - (MELEE[r] && i ? .45 : 0) } }) };
 /* 동작 시간표: [전체 길이(초), 타격·발사 순간(0~1)]. 화면 동작과 피해가 같은 표를 쓴다. */
 const ACT = {
   tank: [.66, .5], heal: [.8, .5], bow: [.72, .62], mage: [.85, .56],
@@ -398,6 +400,7 @@ function load(raw) {
   if (d.hs) { S.all4 = d.all4 ? 1 : 0; ROLES.forEach(r => { const h = d.hs[r] || {}; S.hs[r] = { lv: I(num(h.lv, 1, 9999, 1)), exp: num(h.exp, 0, 1e15, 0) } }) }
   else { S.all4 = 1; ROLE4.forEach(r => S.hs[r] = { lv: I(num(d.lv, 1, 9999, 1)), exp: num(d.exp, 0, 1e15, 0) }); S.sq = ROLE4.slice() } // 2.2까지의 저장: 네 명이 같은 레벨에서 이어 간다
   if (d.hs && Array.isArray(d.sq)) { const q = [...new Set(d.sq)].filter(r => ROLES.includes(r) && isOpen(S, r)).slice(0, SQUAD); if (q.length) S.sq = q }
+  S.met = d.hs ? (Array.isArray(d.met) ? d.met.filter(r => ROLES.includes(r)) : S.met) : ROLE4.slice(); // 합류를 이미 알린 동료
   S.lv = Math.max(...ROLES.map(r => S.hs[r].lv));
   ['stones', 'dust', 'kills', 'broken', 'dry'].forEach(k => S[k] = I(num(d[k], 0, 1e15, 0))); S.kps = num(d.kps, 0, 5, 0); S.t = num(d.t, 0, 1e14, Date.now());
   const seen = new Set(), ok = (i, h) => { const c = cleanItem(i, h); if (!c || seen.has(c.id)) return null; seen.add(c.id); return c };
@@ -414,6 +417,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);

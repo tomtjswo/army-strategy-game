@@ -28,7 +28,15 @@ const B = {
   '심연의 왕': { c: '#e07aff', rage: '심연의 왕이 분노했다!', sk: [
     { id: 'orbs', n: '어둠의 구슬', m: 'bCast', t: 'rand', x: .46, ht: 6, gap: .13, fl: .42, c: '#c07aff', d: '쫓아가는 어둠의 구슬 6개를 날려요' },
     { id: 'blink', n: '그림자 베기', m: 'bBlink', t: 'blink', x: 1.25, fl: .2, c: '#ff7ad0', d: '맨 뒤 병사 앞에 나타나 크게 베고 돌아와요' },
-    { id: 'sun', n: '검은 태양', m: 'bSun', t: 'all', x: .85, fl: .5, stun: .5, c: '#a45aff', d: '검은 태양을 떨어뜨려 모두를 치고 0.5초 기절시켜요' }] }
+    { id: 'sun', n: '검은 태양', m: 'bSun', t: 'all', x: .85, fl: .5, stun: .5, c: '#a45aff', d: '검은 태양을 떨어뜨려 모두를 치고 0.5초 기절시켜요' }] },
+  '폭풍의 천왕': { c: '#ffe86a', rage: '폭풍의 천왕이 분노했다!', sk: [
+    { id: 'judge', n: '번개 심판', m: 'bRaise', t: 'multi', ct: 3, x: .63, fl: .12, stun: .8, c: '#ffe86a', d: '세 명의 머리 위로 벼락을 내리꽂아 0.8초 기절시켜요' },
+    { id: 'gale', n: '칼바람', m: 'bSpin', t: 'all', x: .23, ht: 4, gap: .25, fl: .08, slow: 2.5, c: '#bfe4ff', d: '날카로운 바람으로 모두를 네 번 베고 2.5초 동안 느리게 해요' },
+    { id: 'storm', n: '하늘의 분노', m: 'bRoar', t: 'rand', x: .42, ht: 9, gap: .13, fl: .1, c: '#fff3a0', d: '벼락 아홉 줄기를 아무 데나 퍼부어요' }] },
+  '태엽 군주': { c: '#ffb85a', rage: '태엽 군주가 폭주한다!', sk: [
+    { id: 'saw', n: '톱니 투척', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#ffc878', d: '커다란 톱니바퀴를 던져 네 명까지 갈라요' },
+    { id: 'steam', n: '증기 분사', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .07, c: '#fff0e0', d: '뜨거운 증기로 모두를 세 번 치고 화상을 입혀요' },
+    { id: 'core', n: '과열 폭발', m: 'bSun', t: 'all', x: .88, fl: .1, stun: .5, c: '#ff8a3a', d: '몸속 화로를 터뜨려 모두를 치고 0.5초 기절시켜요' }] }
 };
 if (typeof module !== 'undefined') module.exports = B; else g.Bosses = B;
 })(typeof window === 'undefined' ? globalThis : window);
