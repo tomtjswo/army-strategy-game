@@ -381,7 +381,7 @@ function on(e) {
   if (e.e === 'drop') { const r = C.RAR[e.it.q]; if (e.w === 'wear') B.refresh(); log(e.w === 'scrap' ? `재료로 분해: ${C.itemName(e.it)}` : `${e.w === 'wear' ? '바로 장착' : '획득'}: <span style="color:color-mix(in srgb,${r.c} 60%,#fff)">${C.ROLE[e.it.r].name} ${C.itemName(e.it)}</span>`, e.it.q > 1 ? 4000 : 0); dirty = true; }
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">${C.ROLE[e.r].name} Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">${C.ROLE[e.r].name} 레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
-  if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a'); log('깎은 체력만큼 보상을 받았어요', 4000) }
+  if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a') }
   if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
   if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
@@ -391,8 +391,14 @@ function on(e) {
   if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.cur > 11) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
-let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=hero]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower() } };
+let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=hero]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower() } };
 /* 위쪽 줄: 싸우는 동료마다 얼굴, 레벨, 경험치 */
+/* 전투 화면 아래: 동료마다 낀 스킬 아이콘. 쓰면 어두워졌다가 대기 시간이 지난 만큼 아래부터 다시 차오른다 */
+let coolK = ''; function cool() {
+  const l = C.formation(S.sq).map(f => f.r), k = l.map(r => r + S.sk[r].join('.')).join(), box = $('cool');
+  if (k !== coolK) { coolK = k; box.innerHTML = l.map(r => `<span>${S.sk[r].map(id => `<i><img src="${sic(C.SKILL[id])}" alt=""><u></u></i>`).join('')}</span>`).join('') }
+  l.forEach((r, n) => { const h = B.heroes.find(a => a.r === r), sp = box.children[n]; sp.classList.toggle('off', !h || !!h.dead); S.sk[r].forEach((id, i) => { const left = h && h.cds[id] > 0 ? Math.min(1, h.cds[id] / (C.SKILL[id].cd * h.st.cdr)) : 0, e = sp.children[i], v = Math.round(left * 100) + '%'; if (e.lastChild.style.height !== v) e.lastChild.style.height = v; e.classList.toggle('rdy', !left) }) });
+}
 let teamK = ''; function team() {
   const l = C.formation(S.sq).map(f => f.r), k = l.map(r => r + C.lvOf(S, r) + '.' + C.lookOf(S, r)).join(); if (k !== teamK || !$('team').firstChild) { teamK = k; $('team').innerHTML = l.map(r => `<span><img src="${V ? V.face(r) : ''}" alt="${C.ROLE[r].name}"><b><em>Lv </em>${C.lvOf(S, r)}</b><u><i></i></u></span>`).join('') }
   if (tab === 'hero') document.querySelectorAll('#page [data-xp],#page [data-lv],#page [data-xt]').forEach(e => { const d = e.dataset; if (d.xp) e.style.width = xpc(d.xp) + '%'; else { const t = d.lv ? '' + C.lvOf(S, d.lv) : xpt(d.xt); if (e.textContent !== t) e.textContent = t } });
