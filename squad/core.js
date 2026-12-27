@@ -215,7 +215,7 @@ class Battle {
     const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012);
     const mk = (d, rank, i, n) => {
       const hp = 36 * G * [1, 4.2, 15][rank] * (d[3] ? .8 : 1), at = 12.5 * G * [1, 1.7, 2.7][rank] * (d[3] ? .85 : 1);
-      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 7.5 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk: at, def: 3 * G, cd: .5 + rnd(), sk: 5, stun: 0 });
+      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 8.8 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk: at, def: 3 * G, cd: .5 + rnd(), sk: 5, stun: 0 });
     };
     for (let i = 0; i < n; i++) mk(th.mon[Math.floor(rnd() * 3)], 0, i, n);
     if (last) mk(big ? th.boss : th.mon[s % 3], big ? 2 : 1, 1, 3);
@@ -302,7 +302,7 @@ class Battle {
       else {
         if (m.rank === 2) m.sk -= dt;
         if (m.rank === 2 && m.sk <= 0 && d < 4) { m.sk = 7; m.cd = 1.6; this.act(m, 'slam', () => { this.ev.push({ e: 'quake', u: m }); this.heroes.forEach(h => { if (!h.dead) this.hurt(h, m.atk * .8, m) }) }) }
-        else if (d > reach) { this.go(m, t.x, t.z, (m.x > 6 ? 3.6 : 1.9) * sl * dt); m.moving = 1 }
+        else if (d > reach) { this.go(m, t.x, t.z, (m.x > 6 ? 4.6 : 1.9) * sl * dt); m.moving = 1 }
         else if (m.x > 4.9) { this.go(m, 4.8, m.z, 1.9 * sl * dt); m.moving = 1 } // 사거리가 닿아도 싸움터 안까지 걸어 들어온다. 안 그러면 서로 닿지 않는 곳에서 멈춘다
         else if (m.cd <= 0) { m.cd = m.ranged ? 1.9 : 1.6; if (m.ranged) this.act(m, 'shoot', () => this.shot(m, t, 'dark', .32, () => this.hurt(t, m.atk, m))); else this.act(m, 'melee', () => this.hurt(t, m.atk, m)) }
       }

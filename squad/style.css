@@ -1,6 +1,6 @@
 @font-face{font-family:G11;font-weight:400 700;src:url(font/Galmuri11-Bold.woff2) format('woff2');font-display:swap}
 @font-face{font-family:G11B;src:url(font/Galmuri11-Bold.woff2) format('woff2');font-display:swap}
-:root{color-scheme:dark;--sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;--bg:#231b36;--deep:#181226;--tile:#31274a;--tile2:#4a3d6e;--ink:#fff8ec;--mute:#b9accf;--pick:#ffd86b;--go:#e8683c;--dark:#20182c;--good:#7dea98;--bad:#ff9a8a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{color-scheme:dark;--sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;--bg:#231b36;--deep:#181226;--tile:#352a50;--tile2:#4a3d6e;--ink:#fff8ec;--mute:#d3c9e4;--pick:#ffd86b;--go:#e8683c;--dark:#20182c;--good:#7dea98;--bad:#ff9a8a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
@@ -122,3 +122,12 @@ h2{font-size:18px}h3{font-size:14px}.pill{background:#181226e0;height:32px;paddi
 .sklist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}.sklist article{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;gap:10px;align-items:center;background:var(--tile);padding:8px 9px}.sklist .on{box-shadow:inset 3px 0 0 var(--pick)}.sklist h3{display:flex;flex-wrap:wrap;gap:0 7px;align-items:baseline}.sklist small{font:500 12px var(--sans);color:var(--mute)}.sklist p{font-size:12.5px;line-height:1.4;color:var(--mute);margin-top:2px}.sklist button{padding:0;min-height:40px}.lock .sk img{filter:grayscale(1) brightness(.6)}.lock h3,.lock p{opacity:.6}.lv{text-align:center;font:700 13px G11,sans-serif;color:var(--mute)}
 #tabs .new::after{content:"";display:inline-block;width:7px;height:7px;background:var(--go);margin-left:4px;vertical-align:8px}
 @media(max-width:374px),(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.stats{font-size:11px;letter-spacing:-.6px;column-gap:6px}.stats b{font-size:12px}.opt small{display:none}.two .opt div{font-size:12px!important;letter-spacing:-.6px}#app[data-tab=forge] .opt.now div{font-size:12px;padding-block:2px;letter-spacing:-.6px}#app[data-tab=forge] #page>.anvil{min-height:60px}}
+
+/* 읽기 쉽게: 글자를 키우고 줄 사이를 넓힌다 */
+@media(min-width:375px) and (min-height:481px){
+body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21px;height:21px}h2{font-size:20px}h3{font-size:16px}.who button{font-size:14.500px}.chips button{font-size:14.500px;padding:0 4px}.worn button{font-size:14px}#tabs button{font-size:16px;min-height:48px}
+.pill{height:36px}.pill b,#lv{font-size:18px}#land{font-size:14px}#xp{height:17px}#xp span{font-size:12px;line-height:17px}
+.wallet{font-size:15.500px}.wallet b{font-size:18px}.gains div>span{font-size:14px}.gains b{font-size:16px}.leg{font-size:15px}.opt div{font-size:15px}.opt.now div{font-size:14px!important}
+.stats{font-size:14px}.stats b{font-size:14px}.card p,.head small{font-size:14px}.sklist p{font-size:14px}.sklist small{font-size:13px}.sklist h3{font-size:16px}.lv{font-size:15px}.slots em{font-size:13px}.sk{width:50px;height:50px}.loadout p{font-size:14.500px}.anvil #res{font-size:17px}}
+@media(min-width:375px) and (max-width:460px){.who button{font-size:14px;gap:0;padding:0 2px}.who img{width:37px;height:37px}}
+@media(min-width:1500px) and (min-height:800px){#app{grid-template-columns:minmax(0,1fr) 560px}body{font-size:17px}button{font-size:17px}.sklist p,.card p,.stats,.stats b,.sklist small{font-size:15.500px}#log{font-size:16px}.who button,.chips button,.worn button{font-size:16px}.pill{height:44px}.pill b{font-size:24px}#land{font-size:18px}.slots em{font-size:14.500px}}
