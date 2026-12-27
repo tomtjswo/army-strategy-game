@@ -120,10 +120,10 @@ class Land {
   }
 }
 /* 지도용 작은 그림: 그 장소의 큰 그림을 (cx, by) 위 w x h 칸에 맞춰 그린다 */
-function mark(c, L, cx, by, w, h) {
-  const [k, at] = L.main.split(':'), R = []; D[k === 'stal' ? 'stag' : k]((x, y, a, b, f) => R.push([x, y, a, b, f]), L, +at); let x0 = 1e9, x1 = -1e9, y1 = 0; R.forEach(([x, y, a, b]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + a); y1 = Math.max(y1, y + b) });
+function mark(c, L, cx, by, w, h, k) {
+  const at = L.main.split(':')[1], R = []; D[k]((x, y, a, b, f) => R.push([x, y, a, b, f]), L, +at); let x0 = 1e9, x1 = -1e9, y1 = 0; R.forEach(([x, y, a, b]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + a); y1 = Math.max(y1, y + b) });
   if (x1 - x0 > 130) { const m = (x0 + x1) / 2; x0 = m - 55; x1 = m + 55 } const u = Math.min(w / (x1 - x0), h / y1, .8), X = v => Math.round(cx + (Math.max(x0, Math.min(x1, v)) - (x0 + x1) / 2) * u), Y = v => Math.round(by - v * u);
   R.forEach(([x, y, a, b, f]) => { const l = X(x), r = X(x + a), t = Y(y + b), d = Y(Math.max(0, y)); if (r > l && d > t) { c.fillStyle = f; c.fillRect(l, t, r - l, d - t) } });
 }
-g.LandArt = { Land, scene, S, mark, hash };
+g.LandArt = { Land, scene, S, mark, hash, AGAIN };
 })(window);
