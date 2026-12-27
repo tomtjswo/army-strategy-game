@@ -159,6 +159,8 @@ function tryJob(r) {
 }
 /* 무한의 탑: 지거나 그만할 때까지 오른다 */
 function goClimb() { if (B.trial || !C.towerOpen(S)) return; ACTS.close(); B0 = B; B = new C.Climb(S); acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log('무한의 탑! 질 때까지 올라가요', 5000); draw(); hud() }
+/* 같은 스테이지에서 질 때마다 쌓이는 투지 */
+const pc = v => +(v * 100).toFixed(1) + '%', gritTxt = () => `투지 +${pc(C.grit(S))}, 보상 +${pc(C.bonus(S))}`;
 let climbEnd = '';
 function endClimb(stop) {
   const b = B, up = S.tower - b.from, pw = C.towerUp(S) - Math.floor(b.from / 10); B = B0; B0 = null; $('quit').hidden = true; save(); if (up) CL && CL.soon(1); B.start(); SD.music(S.stage, false); draw(); hud();
@@ -366,8 +368,8 @@ function on(e) {
   if (e.e === 'drop') { const r = C.RAR[e.it.q]; log(e.w === 'scrap' ? `재료로 분해: ${C.itemName(e.it)}` : `획득: <span style="color:color-mix(in srgb,${r.c} 60%,#fff)">${C.ROLE[e.it.r].name} ${C.itemName(e.it)}</span>`, e.it.q > 1 ? 4000 : 0); dirty = true; }
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">${C.ROLE[e.r].name} Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">${C.ROLE[e.r].name} 레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
-  if (e.e === 'fail') banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a');
-  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${B.tries ? `다시 도전 ${B.tries + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
+  if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a'); log(`깎은 만큼 보상! ${gritTxt()}`, 4000) }
+  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${C.lost(S) ? gritTxt() : nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
   if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');

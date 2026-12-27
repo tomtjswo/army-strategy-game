@@ -19,13 +19,13 @@ const T = {
      ['불멸의 방벽', 42, '모두 5초 동안 피해 절반, 체력 20% 회복', { m: 'tankCry', t: 'ally', who: 'all', guard: 5, hp: .2, need: 'hurt' }, '#ffe28a', 'dome col wings', 'castle'],
      ['신벌의 대검', 32, '하늘만 한 대검이 전장을 내리쳐 모두 1초 기절', { m: 'ultM', t: 'all', x: 11, stun: 1, fl: .45 }, '#fff0c0', '!dark !drop:gsword ring:4 col spikes', 'gsword']]],
   bow: [
-    [['속사', 4, '화살 네 대를 눈 깜짝할 새 쏜다', { m: 'bowM', t: 'near', x: .72, ct: 4, gap: .09, fl: .14 }, '#8ff0b0', 'arrow:1', 'arrows'],
+    [['속사', 4, '화살 네 대를 눈 깜짝할 새 쏜다', { m: 'bowM', t: 'near', x: .85, ct: 4, gap: .09, fl: .14 }, '#8ff0b0', 'arrow:1', 'arrows'],
      ['약점 간파', 28, '모든 적이 6초 동안 받는 피해 20% 증가', { m: 'bowB', t: 'all', x: .6, vul: 6 }, '#ff9a5a', 'eye ring:1', 'target'],
-     ['꿰뚫는 저격', 22, '한 줄로 선 적을 모두 꿰뚫는 강한 한 발', { m: 'bowP', t: 'line', w: 3, x: 5, fl: .06 }, '#fff0a0', 'ray flashup spark', 'snipe']],
-    [['바람 화살', 4, '바람을 두른 화살이 적 넷을 한꺼번에 꿰뚫는다', { m: 'bowM', t: 'multi', ct: 4, x: 1.7, fl: .18 }, '#7ff0e8', 'arrow:1.6 swirl:s', 'windarrow'],
+     ['꿰뚫는 저격', 22, '한 줄로 선 적을 모두 꿰뚫는 강한 한 발', { m: 'bowP', t: 'line', w: 3, x: 6, fl: .06 }, '#fff0a0', 'ray flashup spark', 'snipe']],
+    [['바람 화살', 4, '바람을 두른 화살이 적 넷을 한꺼번에 꿰뚫는다', { m: 'bowM', t: 'multi', ct: 4, x: 2.2, fl: .18 }, '#7ff0e8', 'arrow:1.6 swirl:s', 'windarrow'],
      ['질풍의 축복', 34, '8초 동안 모두의 공격 속도 25%, 치명타 10% 증가', { m: 'bowB', t: 'ally', who: 'all', bf: { spd: 25, cri: 10 }, bt: 8 }, '#b8fff0', 'swirl:s halo', 'feather'],
-     ['폭풍의 눈', 26, '회오리가 적을 끌어모아 다섯 번 찢는다', { m: 'bowR', t: 'zone', r: 3, x: 1.6, ct: 5, gap: .18, pull: 1, fl: .1 }, '#5fe0d0', '!swirl:l ring:2 leaf', 'spiral']],
-    [['빛살 연사', 4.5, '빛의 화살 여섯 대가 적 사이를 튕겨 다닌다', { m: 'bowM', t: 'chain', x: 1.05, ct: 6, gap: .07, fl: .12 }, '#ffe88a', 'arrow:1.4 spark', 'zigzag'],
+     ['폭풍의 눈', 26, '회오리가 적을 끌어모아 다섯 번 찢는다', { m: 'bowR', t: 'zone', r: 3, x: 2, ct: 5, gap: .18, pull: 1, fl: .1 }, '#5fe0d0', '!swirl:l ring:2 leaf', 'spiral']],
+    [['빛살 연사', 4.5, '빛의 화살 여섯 대가 적 사이를 튕겨 다닌다', { m: 'bowM', t: 'chain', x: 1.28, ct: 6, gap: .07, fl: .12 }, '#ffe88a', 'arrow:1.4 spark', 'zigzag'],
      ['시간을 묶는 화살', 40, '모든 적을 2.5초 동안 멈춘다', { m: 'bowP', t: 'all', x: 1.6, stun: 2.5, fl: .3 }, '#c8b0ff', '!clock ring:2', 'clock'],
      ['하늘을 가르는 화살', 32, '태양을 실은 화살이 전장을 휩쓴다', { m: 'ultC', t: 'all', x: 10.5, fl: .35 }, '#ffd23a', '!dark !bird:sun col ring:4 spark', 'sunarrow']]],
   heal: [
