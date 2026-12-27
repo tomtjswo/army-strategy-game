@@ -6,7 +6,7 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('squad-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 const kept = r => caches.open(V).then(c => c.match(r));
 self.addEventListener('fetch', e => {
-  const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin || r.url.includes('?t=')) return; // ?t= 는 버전 확인이라 늘 서버에서
   if (r.mode === 'navigate') { // 켤 때는 새 버전 먼저, 4초 안에 안 오면 저장분
     const net = fetch(r.url, { cache: 'no-store' }).then(x => { if (!x.ok) throw 0; return x });
     e.respondWith(Promise.race([net, new Promise((_, no) => setTimeout(no, 4000))]).catch(() => kept('index.html').then(m => m || net))); return;

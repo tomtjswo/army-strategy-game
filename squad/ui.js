@@ -69,7 +69,7 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
     return `<div class="set"><div class="line"><span>${saveOK ? '5초마다 자동으로 저장됩니다' : '<span class="dn1">이 브라우저는 저장을 막고 있어요. 저장 코드를 보관하세요</span>'}</span><button data-a="save">지금 저장</button></div>
 <label>소리<input type="checkbox" id="snd" ${S.set.snd ? 'checked' : ''}></label>
 <label>주울 때 자동 분해<select id="auto">${[[-1, '안 함'], [0, '일반'], [1, '고급 이하'], [2, '희귀 이하']].map(([v, n]) => `<option value="${v}" ${S.set.auto === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p style="color:var(--mute);font-size:13.5px">지금 낀 것보다 좋은 장비는 자동 분해하지 않아요.</p>
-<div class="line"><span>패치 정보 <small style="color:var(--mute)">버전 ${PV}</small></span><button data-a="news" class="${seen !== PV ? 'pick' : ''}">${seen !== PV ? '새 소식 보기' : '보기'}</button></div>${appBox()}<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
+<h2>버전</h2><div class="ver"><div><b>${PV}</b><span id="vmsg" role="status">${verMsg()}</span></div><div class="row">${APP ? `<button data-a="${verNew ? 'getnew' : 'vcheck'}" class="${verNew ? 'go' : ''}" ${verBusy ? 'disabled' : ''}>${verNew ? '새 버전 받기' : '최신인지 확인'}</button>` : ''}<button data-a="news" class="${seen !== PV ? 'pick' : ''}">${seen !== PV ? '새 패치 정보' : '패치 정보'}</button></div></div>${appBox()}<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
 <button data-a="reset" style="color:var(--bad)">처음부터 다시 하기</button></div>`;
   }
 };
@@ -123,9 +123,15 @@ function drawSpot() { const t = $('mapt'); if (!t || !window.LandArt) return; ma
 setInterval(() => { if (mapS && !document.hidden && !calm) drawMap() }, 110);
 /* 패치 정보: 안 본 새 버전이 있으면 설정 탭에 점이 뜬다 */
 const PV = window.PATCH ? PATCH[0].v : '', PKEY = KEY + '-patch'; let seen = PV; try { seen = localStorage.getItem(PKEY) || '' } catch (e) { }
+/* 버전 확인: 서버의 patch.js 맨 위 버전과 견준다 */
+let verNew = '', verBusy = false, verSay = ''; const verMsg = () => verSay || `지금 버전, ${PATCH[0].d}`;
+async function verCheck() {
+  verBusy = true; verSay = '확인하는 중'; draw(); try { const r = await fetch('patch.js?t=' + Date.now(), { cache: 'no-store' }), m = r.ok && (await r.text()).match(/v: '([\d.]+)'/); if (!m) throw 0; verNew = m[1] !== PV ? m[1] : ''; verSay = verNew ? `새 버전이 나왔어요: ${verNew}` : '최신 버전이에요' } catch (e) { verSay = '인터넷에 연결되면 다시 확인해 주세요' }
+  verBusy = false; if (tab === 'set') draw();
+}
 const newsDot = () => document.querySelector('#tabs [data-t=set]').classList.toggle('new', seen !== PV);
 function newsSheet(h) {
-  h.hidden = false; h.scrollTop = 0; h.innerHTML = `<div class="head"><div><h2>패치 정보</h2><small>지금 버전 ${PV}</small></div><button class="x" data-a="close" aria-label="닫기">×</button></div>${PATCH.map((p, i) => `<article class="news${i ? '' : ' top'}"><h3>${p.v} ${p.t}<small>${p.d}</small></h3><ul>${p.l.map(l => `<li>${l}</li>`).join('')}</ul></article>`).join('')}`;
+  h.hidden = false; h.scrollTop = 0; h.innerHTML = `<div class="head"><div><h2>패치 정보</h2><small>지금 버전 ${PV}, ${PATCH[0].d}</small></div><button class="x" data-a="close" aria-label="닫기">×</button></div>${PATCH.map((p, i) => `<article class="news${i ? '' : ' top'}"><h3>${p.v} ${p.t}<small>${p.d}</small></h3><ul>${p.l.map(l => `<li>${l}</li>`).join('')}</ul></article>`).join('')}`;
 }
 function mapSheet(h) {
   const s0 = mapA * C.AREA + 1, th = C.theme(s0), open = mapA < C.tierOf(S.stage), P = window.World ? World.MAPS[mapA % 6].P : [], s = mapS, L = window.LandArt ? LandArt.scene(s) : th, boss = s % C.AREA === 0, now = s === S.stage, st = C.Battle.stat, a = st(s, 0), lead = boss ? th.boss : th.mon[s % 3], b = st(s, boss ? 2 : 1, lead[3]), t = C.tierOf(s), n = v => C.fmt(Math.round(v)), keep = h.hidden ? 0 : h.scrollTop, mob = (d, k) => `<figure>${V ? `<img src="${V.mob(d, k)}" alt="">` : ''}<figcaption>${d[0]}<small>${k === 2 ? '보스' : k ? '대장' : d[3] ? '멀리서 공격' : '가까이서 공격'}</small></figcaption></figure>`;
@@ -178,6 +184,7 @@ if (APP) {
 }
 const ACTS = {
   install: () => { if (inst) { inst.prompt(); inst = null; draw() } }, update: () => { save(); location.reload() },
+  vcheck: verCheck, getnew: async () => { save(); try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update() } catch (e) { } location.reload() },
   news: () => { cur = 0; info = ''; mapS = 0; news = true; seen = PV; try { localStorage.setItem(PKEY, PV) } catch (e) { } newsDot(); sheet(); draw() },
   map: () => { if (mapS) return ACTS.close(); cur = 0; info = ''; news = false; mapS = S.stage; mapA = C.tierOf(mapS); $('sheet').hidden = true; sheet(); $('sheet').querySelector('.x').focus({ preventScroll: true }) },
   node: d => { mapS = +d.s; sheet(); $('sheet').querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, area: d => { mapA += +d.n; const s = mapA * C.AREA + 1; mapS = S.stage >= s && S.stage < s + C.AREA ? S.stage : s; sheet() },
