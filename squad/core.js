@@ -286,7 +286,9 @@ const WAVES = 4, LIMIT = 100, GAP = 1.5, BGAP = [4.2, 3.4]; // 보스 스킬 사
 class Battle {
   constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.tries = 0; this.scroll = 0; this.waves = WAVES; this.limit = LIMIT; this.squad() }
   /* 스쿼드가 바뀌면 다시 줄을 세우고 그 스테이지를 처음부터 */
-  squad() { this.heroes = formation(this.S.sq).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
+  /* 피해 기록: t 싸운 시간(초), h[직업][무엇] 실제로 깎은 체력. atk 기본 공격, burn 패시브 지속 피해, 그 밖은 스킬. heal[직업] 회복량. 저장하지 않는다 */
+  zero() { this.dm = { t: 0, h: {}, heal: {} } }
+  squad() { this.zero(); this.heroes = formation(this.S.sq).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
     this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0; h.stun = 0; h.slow = 0; h.burn = null; h.lst = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
   }
@@ -303,7 +305,7 @@ class Battle {
     if (last) mk(big ? th.boss : th.mon[s % 3], big ? 2 : 1, 1, 3);
   }
   /* 강화 효과를 모아 h.b 에 둔다 */
-  buffs(h, dt) { const b = h.b = { atk: 1, spd: 1, def: 1, cri: 0 }; this.heroes.forEach(a => { const u = ROLE[a.r].aura; if (u && !a.dead) b.atk += u / 100; const w = a.st && !a.dead && a.st.ps.au; if (w) for (const k in w) b[k] = (b[k] || 0) + (k === 'reg' || k === 'cut' ? w[k] : w[k] / 100) }); if (b.reg && dt && !h.dead) h.hp = Math.min(h.max, h.hp + h.max * b.reg / 100 * dt); h.bf = h.bf.filter(f => { f.t -= dt; if (f.t <= 0) return false; if (f.atk) b.atk += f.atk / 100; if (f.spd) b.spd += f.spd / 100; if (f.def) b.def += f.def / 100; if (f.cri) b.cri += f.cri; if (f.hot && (f.k = (f.k || 0) + dt) >= 1) { f.k -= 1; this.heal(h, f.hot) } return true }); if (h.sh > 0 && (h.sht -= dt) <= 0) h.sh = 0 }
+  buffs(h, dt) { const b = h.b = { atk: 1, spd: 1, def: 1, cri: 0 }; this.heroes.forEach(a => { const u = ROLE[a.r].aura; if (u && !a.dead) b.atk += u / 100; const w = a.st && !a.dead && a.st.ps.au; if (w) for (const k in w) b[k] = (b[k] || 0) + (k === 'reg' || k === 'cut' ? w[k] : w[k] / 100) }); if (b.reg && dt && !h.dead) h.hp = Math.min(h.max, h.hp + h.max * b.reg / 100 * dt); h.bf = h.bf.filter(f => { f.t -= dt; if (f.t <= 0) return false; if (f.atk) b.atk += f.atk / 100; if (f.spd) b.spd += f.spd / 100; if (f.def) b.def += f.def / 100; if (f.cri) b.cri += f.cri; if (f.hot && (f.k = (f.k || 0) + dt) >= 1) { f.k -= 1; this.heal(h, f.hot, f.by) } return true }); if (h.sh > 0 && (h.sht -= dt) <= 0) h.sh = 0 }
   /* 지금 쓸 수 있는 스킬: 늦게 배우는 고급 스킬부터 */
   ready(h) {
     const al = this.heroes.filter(a => !a.dead); return this.S.sk[h.r].map(id => SKILL[id]).sort((a, b) => (a.main || 0) - (b.main || 0) || b.lv - a.lv).find(k => {
@@ -318,7 +320,7 @@ class Battle {
   aid(h, k) {
     const al = this.heroes.filter(a => !a.dead); let to = k.who === 'me' ? [h] : k.who === 'low' ? [al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b)] : k.who === 'dead' ? this.heroes.filter(a => a.dead).slice(0, 1) : al;
     this.ev.push({ e: 'fx', k, u: h, to: to.slice(), x: h.x, z: h.z });
-    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; a.x = Math.min(a.x, 0) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100)); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } });
+    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; a.x = Math.min(a.x, 0) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100), h.r); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; f.by = h.r; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } });
   }
   blow(h, k, at, live) {
     if (k.guard) h.guard = k.guard; if (k.tr) live().forEach(m => { m.tg = h; m.lock = k.tr }); const seen = [];
@@ -333,16 +335,17 @@ class Battle {
       if (h.dead) return; const from = k.t === 'chain' && seen.length ? seen[seen.length - 1] : null, to = pick(i); if (!to.length && !(k.t === 'self' || k.t === 'zone')) return;
       this.ev.push({ e: 'fx', k, u: h, to, from, i, x: k.t === 'zone' ? at.x : to[0] ? to[0].x : h.x, z: k.t === 'zone' ? at.z : to[0] ? to[0].z : h.z });
       to.forEach((m, j) => this.later((k.fl || 0) + (k.t === 'multi' ? (k.gap || 0) * j : 0), () => {
-        if (m.dead) return; const was = m.hp; if (k.vul) m.vul = k.vul; this.strike(h, m, k.x * (1 + (h.st.ps.skd || 0) / 100)); if (k.dr && !h.dead) this.heal(h, (was - Math.max(0, m.hp)) * k.dr); if (m.dead) return;
-        const w = m.rank === 2 ? .4 : 1; if (k.stun) { m.stun = Math.max(m.stun, k.stun * w); m.busy = 0; m.sq = (m.sq || 0) + 1 } if (k.slow) m.slow = Math.max(m.slow || 0, k.slow); if (k.burn) m.burn = { t: k.bs, d: h.st.atk * h.b.atk * k.burn, k: .5, src: h };
+        if (m.dead) return; const was = m.hp; if (k.vul) m.vul = k.vul; this.strike(h, m, k.x * (1 + (h.st.ps.skd || 0) / 100), k.id); if (k.dr && !h.dead) this.heal(h, (was - Math.max(0, m.hp)) * k.dr, h.r); if (m.dead) return;
+        const w = m.rank === 2 ? .4 : 1; if (k.stun) { m.stun = Math.max(m.stun, k.stun * w); m.busy = 0; m.sq = (m.sq || 0) + 1 } if (k.slow) m.slow = Math.max(m.slow || 0, k.slow); if (k.burn) m.burn = { t: k.bs, d: h.st.atk * h.b.atk * k.burn, k: .5, src: h, by: k.id };
         if (k.push) m.x += k.push * w; if (k.pull) { m.x += (at.x - m.x) * .3 * w; m.z += (at.z - m.z) * .3 * w }
       }));
     };
     const n = k.t === 'multi' ? 1 : k.ct || 1; for (let i = 0; i < n; i++) i ? this.later(i * k.gap, () => go(i)) : go(0);
   }
-  hurt(t, raw, src, crit) {
+  hurt(t, raw, src, crit, by = 'atk') {
     if (t.dead) return; const def = t.side ? t.def : t.st.def * t.b.def; if (t.vul > 0) raw *= 1.2; let d = raw * (.9 + rnd() * .2); d = d * d / (d + def); if (t.guard > 0) d *= .5; d = Math.max(1, d); if (t.sh > 0) { const q = Math.min(t.sh, d); t.sh -= q; d -= q; if (d < 1) { this.ev.push({ e: 'block', u: t }); return } }
     if (!t.side) d *= 1 - ((t.st.ps.cut || 0) + (t.b.cut || 0)) / 100; if (t.rank === 2 && src && !src.side) d *= 1 + (src.st.ps.bos || 0) / 100;
+    if (t.side && src && !src.side) { const o = this.dm.h[src.r] = this.dm.h[src.r] || {}; o[by] = (o[by] || 0) + Math.min(d, t.hp) }
     t.hp -= d; this.ev.push({ e: 'hit', u: t, d, crit, src });
     if (src && !src.side && src.st.ls && !src.dead) src.hp = Math.min(src.max, src.hp + d * src.st.ls);
     if (t.hp <= 0 && !t.side && t.st.ps.last && !t.lst) { t.lst = 1; t.hp = t.max * t.st.ps.last / 100; t.guard = Math.max(t.guard, 1); this.ev.push({ e: 'heal', u: t, d: t.hp }) }
@@ -360,9 +363,9 @@ class Battle {
   basic(h, t) {
     const p = h.st.ps; this.strike(h, t, 1); if (p.sp) this.mon.forEach(m => { if (m !== t && !m.dead && Math.hypot(m.x - t.x, m.z - t.z) < 2) this.strike(h, m, p.sp) });
     if (p.dbl && rnd() * 100 < p.dbl) this.later(.12, () => { if (!t.dead && !h.dead) this.strike(h, t, 1) }); if (t.dead) return;
-    if (p.slo && rnd() * 100 < p.slo) t.slow = Math.max(t.slow || 0, 2); if (p.brn && !(t.burn && t.burn.d > h.st.atk * p.brn)) t.burn = { t: 3, d: h.st.atk * h.b.atk * p.brn, k: .5, src: h };
+    if (p.slo && rnd() * 100 < p.slo) t.slow = Math.max(t.slow || 0, 2); if (p.brn && !(t.burn && t.burn.d > h.st.atk * p.brn)) t.burn = { t: 3, d: h.st.atk * h.b.atk * p.brn, k: .5, src: h, by: 'burn' };
   }
-  strike(h, t, m) { const x = ROLE[h.r].exe; if (x && t.hp < t.max * x) m *= 1.6; const c = rnd() * 100 < h.st.cri + h.b.cri; this.hurt(t, h.st.atk * h.b.atk * m * (c ? h.st.crd / 100 : 1), h, c) }
+  strike(h, t, m, by) { const x = ROLE[h.r].exe; if (x && t.hp < t.max * x) m *= 1.6; const c = rnd() * 100 < h.st.cri + h.b.cri; this.hurt(t, h.st.atk * h.b.atk * m * (c ? h.st.crd / 100 : 1), h, c, by) }
   /* 보스 스킬: 겨눌 병사를 먼저 정해 알려 주고, 동작의 타격 순간부터 피해가 들어간다. 기절시키면 끊긴다 */
   bcast(m, k) {
     const al = () => this.heroes.filter(h => !h.dead), mixd = al().sort(() => rnd() - .5); if (!mixd.length) return;
@@ -381,7 +384,7 @@ class Battle {
       for (let i = 0; i < (k.ht || 1); i++) i ? this.later(i * k.gap, () => go(i)) : go(0);
     }, 1, { k, to: aim });
   }
-  heal(t, v) { if (t.dead || t.hp >= t.max) return; const d = Math.min(v, t.max - t.hp); t.hp += d; if (d > t.max * .02) this.ev.push({ e: 'heal', u: t, d }) }
+  heal(t, v, by) { if (t.dead || t.hp >= t.max) return; const d = Math.min(v, t.max - t.hp); if (by) this.dm.heal[by] = (this.dm.heal[by] || 0) + d; t.hp += d; if (d > t.max * .02) this.ev.push({ e: 'heal', u: t, d }) }
   /* 동작 시작을 알리고, 타격 순간에 f 실행 (그 전에 쓰러지면 취소) */
   act(u, k, f, sp = 1, x) { const [d, c] = ACT[k], dur = d / sp; u.busy = dur; u.combo = (u.combo || 0) + 1; this.ev.push({ e: 'act', u, k, dur, c, n: u.combo, x }); const q = u.sq; this.later(dur * c, () => { if (!u.dead && u.sq === q) f() }) }
   shot(a, b, k, fl, f) { this.ev.push({ e: 'shot', a, b, k, fl }); this.later(fl, f) }
@@ -395,7 +398,7 @@ class Battle {
       if (this.pt <= 0) { this.wave++; this.spawn(); this.phase = 'fight'; { const q = Math.max(0, ...this.heroes.map(h => h.dead ? 0 : h.st.ps.rsh || 0)) / 100; if (q) this.heroes.forEach(h => { if (!h.dead) { h.sh = Math.max(h.sh, h.max * q); h.sht = 8 } }) } this.ev.push({ e: 'wave', n: this.wave }) } return;
     }
     if (this.phase === 'end') { this.pt -= dt; if (this.won && this.pt < 1.25) this.heroes.forEach(h => { h.x += 7.5 * dt; h.moving = 1 }); if (this.pt <= 0) this.after(); return }
-    this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
+    this.dm.t += dt; this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
     const tank = this.heroes[0], near = u => en.reduce((b, m) => !b || Math.hypot(m.x - u.x, m.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? m : b, null);
     for (const h of al) {
       const R = ROLE[h.r]; this.buffs(h, dt); if (h.burn) { const b = h.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += 1; this.hurt(h, b.d, b.src) } if (b.t <= 0) h.burn = null; if (h.dead) continue } if (h.slow > 0) h.slow -= dt; const spd = h.st.spd * h.b.spd * (h.slow > 0 ? .65 : 1); h.cd -= dt * spd; h.gap -= dt; for (const id in h.cds) h.cds[id] -= dt; if (h.guard > 0) h.guard -= dt; if (h.stun > 0) { h.stun -= dt; continue } const t = near(h); if (!t) break;
@@ -403,7 +406,7 @@ class Battle {
       if (h.busy > 0) { h.busy -= dt; continue }
       if (h.gap <= 0 && t.x < 5.8) { const k = this.ready(h); if (k && !(MELEE[h.r] && (k.t === 'self' || k.t === 'near' || k.t === 'line') && d > reach + .4)) { this.cast(h, k); continue } }
       if (h.r === 'heal') { const w = al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b); if (h.cd <= 0 && w.hp / w.max < .88 && (al.length > 1 || !(h.alt = ((h.alt || 0) + 1) % 3))) { // 혼자 남으면 두 번 공격하고 한 번 치료한다
-         h.cd = R.cd; this.act(h, 'heal', () => this.shot(h, w, 'heal', .3, () => this.heal(w, (h.st.atk * h.b.atk * 2.4 + w.max * .03) * (1 + (h.st.ps.hl || 0) / 100))), spd); continue } }
+         h.cd = R.cd; this.act(h, 'heal', () => this.shot(h, w, 'heal', .3, () => this.heal(w, (h.st.atk * h.b.atk * 2.4 + w.max * .03) * (1 + (h.st.ps.hl || 0) / 100), h.r)), spd); continue } }
       if (d > reach) { if (t.x < 6.4 && (MELEE[h.r] || h.x < h.px + 1.5)) { this.go(h, t.x, t.z, 2.4 * dt); h.moving = 1 } }
       else if (h.cd <= 0) {
         h.cd = R.cd;
@@ -415,7 +418,7 @@ class Battle {
     }
     this.mgap = (this.mgap || 0) - dt;
     for (const m of en) {
-      if (!al.length) break; if (m.dead) continue; if (m.guard > 0) m.guard -= dt; if (m.vul > 0) m.vul -= dt; if (m.burn) { const b = m.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += .5; this.hurt(m, b.d, b.src) } if (b.t <= 0) m.burn = null; if (m.dead) continue } if (m.stun > 0) { m.stun -= dt; m.moving = 0; continue } const sl = m.slow > 0 ? (m.slow -= dt, .5) : 1; m.cd -= dt * sl; if (m.lock > 0) m.lock -= dt; else m.lock = 0;
+      if (!al.length) break; if (m.dead) continue; if (m.guard > 0) m.guard -= dt; if (m.vul > 0) m.vul -= dt; if (m.burn) { const b = m.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += .5; this.hurt(m, b.d, b.src, 0, b.by) } if (b.t <= 0) m.burn = null; if (m.dead) continue } if (m.stun > 0) { m.stun -= dt; m.moving = 0; continue } const sl = m.slow > 0 ? (m.slow -= dt, .5) : 1; m.cd -= dt * sl; if (m.lock > 0) m.lock -= dt; else m.lock = 0;
       if (!m.tg || m.tg.dead) m.tg = m.ranged && rnd() < .5 || tank.dead ? al[Math.floor(rnd() * al.length)] : tank;
       const t = m.tg, d = Math.hypot(t.x - m.x, t.z - m.z), reach = m.ranged ? 4.2 : 1.35 + (m.rank === 2 ? 1 : m.rank * .3); m.moving = 0;
       if (m.busy > 0) m.busy -= dt;
