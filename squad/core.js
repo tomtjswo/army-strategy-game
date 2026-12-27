@@ -13,8 +13,8 @@ const ROLE = {
 const SLOTS = ['weapon', 'helm', 'armor', 'ring'];
 const SLOT = { weapon: '무기', helm: '투구', armor: '갑옷', ring: '장신구' };
 const RAR = [
-  { n: '일반', c: '#8b95a5', m: 1, lines: 1, w: 58 }, { n: '고급', c: '#3fae5a', m: 1.25, lines: 2, w: 27 },
-  { n: '희귀', c: '#3b86f0', m: 1.6, lines: 3, w: 11.5 }, { n: '영웅', c: '#a254ec', m: 2.1, lines: 3, w: 3 }, { n: '전설', c: '#f39a1f', m: 2.8, lines: 4, w: .5 }];
+  { n: '일반', c: '#8b95a5', m: 1, lines: 0, w: 58 }, { n: '고급', c: '#3fae5a', m: 1.25, lines: 1, w: 27 },
+  { n: '희귀', c: '#3b86f0', m: 1.6, lines: 2, w: 11.5 }, { n: '영웅', c: '#a254ec', m: 2.1, lines: 3, w: 3 }, { n: '전설', c: '#f39a1f', m: 2.8, lines: 4, w: .5 }];
 const TIER = ['나무', '구리', '강철', '은빛', '수정', '용암', '서리', '용비늘', '태양', '달빛', '별빛', '심연'];
 const TCOL = ['#b98a55', '#d9824a', '#a9b8cc', '#dfe8f5', '#5fd6e8', '#f0603a', '#9cd4ff', '#4fb57a', '#ffc93d', '#b9a4f5', '#ff8fd0', '#6d4bd8'];
 /* 직업 x 부위 x 형태(레벨마다 돌아감) 이름 */
@@ -39,6 +39,8 @@ const OPT = {
   atk: ['공격력', 15], hp: ['체력', 15], def: ['방어력', 20], cri: ['치명타 확률', 8], crd: ['치명타 피해', 30],
   spd: ['공격 속도', 10], ls: ['흡혈', 3], cdr: ['스킬 대기 감소', 8], exp: ['경험치', 10], mat: ['재료 획득', 12]
 };
+/* 능력 부여 수치 배율: 장비 레벨과 등급이 높을수록 같은 '최상'이어도 더 크다 */
+const OPQ = [.6, .7, .85, 1, 1.25], optMul = it => OPQ[it.q] * Math.min(2, .7 + .06 * it.t), optMax = (k, it) => Math.max(.1, Math.round(OPT[k][1] * optMul(it) * 10) / 10);
 const OPTK = Object.keys(OPT), OPTCAP = { cri: 80, spd: 100, ls: 15, cdr: 50 };
 const GRADE = [['하', 50, .2], ['중', 31, .4], ['상', 14, .6], ['최상', 5, .8]];
 const OK = [100, 95, 90, 82, 74, 62, 54, 46, 38, 32, 27, 22, 17, 13, 9];
@@ -79,8 +81,8 @@ function score(it) {
   const b = itemStats(it); let o = 0; it.o.forEach(l => o += l.v / OPT[l.k][1] * (l.k === 'exp' || l.k === 'mat' ? .04 : .09)); const n = innate(it); if (n) o += n.v / OPT[n.k][1] * .09;
   return ((b.atk || 0) * 10 + (b.hp || 0) + (b.def || 0) * 10) * (1 + o);
 }
-const reinCost = it => Math.ceil((1 + it.t * .8) * (2 + it.p * 1.5));
-const enchCost = it => Math.ceil((3 + it.t * 1.6) * (1 + it.q * .4));
+const reinCost = it => Math.ceil((3 + it.t * 2) * (1.4 + it.p * 1.1 + it.p * it.p * .15));
+const enchCost = it => Math.ceil((8 + it.t * 5) * (.5 + it.q * .6));
 const scrap = it => ({ stones: Math.ceil((1 + it.t * .7) * (it.q + 1) + it.p * (1 + it.t * .5)), dust: Math.ceil((1 + it.t * .6) * (it.q * .8 + .5)) });
 
 function makeItem(S, t, luck = 0) {
@@ -145,11 +147,11 @@ function reinforce(S, id, roll = rnd() * 100) {
 }
 /* 능력 부여: 새 능력을 뽑아 후보(c)로 둔다. 처음이면 바로 적용. */
 function enchant(S, id) {
-  const it = find(S, id); if (!it) return 'none'; const c = enchCost(it); if (S.dust < c) return 'poor';
+  const it = find(S, id); if (!it || !RAR[it.q].lines) return 'none'; const c = enchCost(it); if (S.dust < c) return 'poor';
   S.dust -= c; const ks = OPTK.slice(), o = [];
   for (let i = 0; i < RAR[it.q].lines; i++) {
     const k = ks.splice(Math.floor(rnd() * ks.length), 1)[0], g = pickW(GRADE, x => x[1]);
-    o.push({ k, g, v: Math.max(.1, Math.round(OPT[k][1] * (GRADE[g][2] + rnd() * .2) * 10) / 10) });
+    o.push({ k, g, v: Math.max(.1, Math.round(OPT[k][1] * optMul(it) * (GRADE[g][2] + rnd() * .2) * 10) / 10) });
   }
   if (it.o.length) { it.c = o; return 'choose' } it.o = o; return 'ok';
 }
@@ -163,7 +165,7 @@ function heroStats(S, r) {
   st.power = Math.round((st.atk * 10 * st.spd * (1 + st.cri / 100 * (st.crd / 100 - 1)) + st.hp * .5 + st.def * 5));
   return st;
 }
-const needExp = l => Math.round((l + 2) * (10 + 1.5 * Math.pow(l, 1.75)));
+const needExp = l => Math.round((l + 2) * (10 + 1.5 * Math.pow(l, 1.75)) * (1.35 + 1.25 * Math.exp(-l / 14)));
 /* 배운 스킬은 빈 칸이 있으면 저절로 들어간다 */
 const learned = (S, r) => SLIST[r].filter(k => k.lv <= S.lv);
 function learn(S, from) { ROLES.forEach(r => SLIST[r].forEach(k => { if (k.lv > from && k.lv <= S.lv && S.sk[r].length < SMAX && !S.sk[r].includes(k.id)) S.sk[r].push(k.id) })) }
@@ -214,7 +216,7 @@ class Battle {
   }
   start() { this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = POS[h.r][0] - 8; h.z = POS[h.r][1] }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
-  static stat(s, rank, ranged) { const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012); return { hp: 36 * G * [1, 4.2, 15][rank] * (ranged ? .8 : 1), atk: 12.5 * G * [1, 1.7, 2.7][rank] * (ranged ? .85 : 1), def: 3 * G } }
+  static stat(s, rank, ranged) { const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012 + 1.15 * Math.min(1, (s - 1) / 8) * Math.max(0, Math.min(1, (60 - s) / 48))); return { hp: 36 * G * [1, 4.2, 15][rank] * (ranged ? .8 : 1), atk: 12.5 * G * [1, 1.7, 2.7][rank] * (ranged ? .85 : 1), def: 3 * G } }
   spawn() {
     const s = this.S.stage, th = theme(s), last = this.wave === WAVES, big = s % AREA === 0, n = last ? (big ? 2 : 2) : 3 + Math.floor(rnd() * 2);
     const mk = (d, rank, i, n) => {
@@ -308,7 +310,8 @@ class Battle {
       const d = Math.hypot(t.x - h.x, t.z - h.z), reach = R.range + (t.rank === 2 ? .9 : 0);
       if (h.busy > 0) { h.busy -= dt; continue }
       if (h.gap <= 0 && t.x < 5.8) { const k = this.ready(h); if (k && !(h.r === 'tank' && (k.t === 'self' || k.t === 'near' || k.t === 'line') && d > reach + .4)) { this.cast(h, k); continue } }
-      if (h.r === 'heal') { const w = al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b); if (h.cd <= 0 && w.hp / w.max < .88) { h.cd = R.cd; this.act(h, 'heal', () => this.shot(h, w, 'heal', .3, () => this.heal(w, h.st.atk * h.b.atk * 2.4 + w.max * .03)), spd); continue } }
+      if (h.r === 'heal') { const w = al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b); if (h.cd <= 0 && w.hp / w.max < .88 && (al.length > 1 || !(h.alt = !h.alt))) { // 혼자 남으면 공격과 치료를 번갈아 한다
+         h.cd = R.cd; this.act(h, 'heal', () => this.shot(h, w, 'heal', .3, () => this.heal(w, h.st.atk * h.b.atk * 2.4 + w.max * .03)), spd); continue } }
       if (d > reach) { if (t.x < 6.4 && (h.r === 'tank' || h.x < POS[h.r][0] + 1.5)) { this.go(h, t.x, t.z, 2.4 * dt); h.moving = 1 } }
       else if (h.cd <= 0) {
         h.cd = R.cd;
@@ -346,7 +349,7 @@ const num = (x, lo, hi, d) => typeof x === 'number' && isFinite(x) ? Math.min(hi
 /* 예전 저장의 공용 장비(r 없음)는 끼고 있던 직업, 가방에 있으면 번호로 나눠 직업을 정한다 */
 function cleanItem(i, hint) {
   if (!i || !SLOTS.includes(i.s)) return null; const role = ROLES.includes(i.r) ? i.r : i.s === 'weapon' ? null : hint || ROLES[Math.floor(Math.abs(+i.id || 0)) % 4]; if (!role) return null;
-  const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, OPT[l.k][1], 0) }));
+  const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, Math.max(OPT[l.k][1], optMax(l.k, { t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)) })), 0) }));
   const o = { id: Math.floor(num(i.id, 1, 1e12, 0)), s: i.s, r: role, t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)), p: Math.floor(num(i.p, 0, MAXP, 0)), o: ops(i.o), n: i.n ? 1 : 0, k: i.k ? 1 : 0 };
   if (i.c) o.c = ops(i.c); return o.id ? o : null;
 }
@@ -369,6 +372,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
