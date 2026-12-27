@@ -300,7 +300,7 @@ const ACTS = {
   icopy: async () => { let ok = true; try { await navigator.clipboard.writeText(location.href.split('#')[0]) } catch (e) { ok = false } const m = $('imsg'); if (m) m.textContent = ok ? '주소를 복사했어요' : '아래 주소를 길게 눌러 복사하세요: ' + location.href.split('#')[0] }, update: () => { save(); location.reload() },
   vcheck: verCheck, getnew: async () => { save(); try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update() } catch (e) { } location.reload() },
   stest: d => { SD.change('w', +d.w); SD.play('ok'); document.querySelectorAll('.stest button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === d.w)); [150, 600, 1050].forEach((t, i) => setTimeout(() => { snd(['ok', 'levelup', 'clear'].find((n, k) => k === i && SD.names().FX.includes(n)) || 'ok'); const m = $('smsg'); if (m) m.textContent = SD.state === 'running' ? `방식 ${SD.set.w + 1}로 시험 소리를 내고 있어요` : `소리가 막혀 있어요 (${SD.state})` }, t)) },
-  mini: () => Mini.open(),
+  mini: () => Mini.open(), spd: () => setSpd(spd > 1 ? 1 : 2),
   news: () => { cur = 0; info = ''; tow = ''; mapS = 0; news = true; seen = PV; try { localStorage.setItem(PKEY, PV) } catch (e) { } newsDot(); sheet(); draw() },
   map: () => { if (mapS) return ACTS.close(); cur = 0; info = ''; news = false; tow = ''; mapS = S.stage; mapA = C.tierOf(mapS); $('sheet').hidden = true; try { localStorage.setItem(MKEY, '1') } catch (e) { } document.querySelector('.stg').classList.remove('hint'); sheet(); $('win').querySelector('.x').focus({ preventScroll: true }) },
   node: d => { mapS = +d.s; sheet(); $('win').querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, area: d => { mapA += +d.n; const s = mapA * C.AREA + 1; mapS = S.stage >= s && S.stage < s + C.AREA ? S.stage : s; sheet() },
@@ -380,8 +380,11 @@ function begin(s) { S = s; B0 = null; $('quit').hidden = true; B = new C.Battle(
 const fit = () => { if (Mini.win) return; const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
 let last = 0, acc = 0, err = 0;
 let turn = 0; const next = () => { const n = ++turn; (Mini.win || window).requestAnimationFrame(() => { if (n === turn) frame() }) }; // 작은 창이 떠 있으면 그 창의 박자로 돈다(원래 창은 가려지면 멈추므로)
+let spd = 1, tapN = 0, tapT = 0; const setSpd = d => { spd = d === 2 ? 4 : 1; $('spd').hidden = !d; $('spd').setAttribute('aria-pressed', d === 2); try { d ? localStorage.setItem(KEY + '-spd', d) : localStorage.removeItem(KEY + '-spd') } catch (e) { } };
+try { setSpd(+localStorage.getItem(KEY + '-spd') || 0) } catch (e) { }
+document.querySelector('#hud .res').addEventListener('click', () => { const t = performance.now(); tapN = t - tapT < 600 ? tapN + 1 : 1; tapT = t; if (tapN > 3) { tapN = 0; setSpd($('spd').hidden ? 2 : 0) } });
 function frame() {
-  next(); const t = performance.now(); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
+  next(); const t = performance.now(); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 } dt *= spd;
   if (halt) dt = 0; acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60; if (B.done) { endTrial(); break } } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
   try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if (!Mini.win && $('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k; Mini.draw($('gl'), $('ov'), V.cw, V.ch) } } catch (x) { if (err++ < 3) console.error(x) }
   if (t - hudT > 200) { hudT = t; hud(); if (Mini.win) { SD.feed(); Mini.hud($('stage').textContent, nowTxt(), $('team').innerHTML, halt ? $('lock').querySelector('h2')?.textContent || '잠시 멈췄어요' : !$('modal').hidden ? '원래 창에서 확인할 것이 있어요' : '') } if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
