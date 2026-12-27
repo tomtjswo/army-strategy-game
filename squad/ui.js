@@ -18,11 +18,11 @@ const pic = it => V ? V.icon(it) : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BA
 const shd = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * k + (k > 1 ? 40 : 0))).toString(16).padStart(2, '0')).join('');
 const art = it => `<img src="${pic(it)}" alt="" draggable="false">`;
 const isUp = it => C.canWear(S, it, it.r) && C.score(it) > C.score(S.eq[it.r][it.s]) * 1.001;
-/* 낀 장비는 그림 옆 칸에 누가 꼈는지 한 글자와 색으로 적는다 */
-const CODE = { tank: ['T', '#6aaeff'], bow: ['A', '#7ddc5a'], heal: ['H', '#ffe45a'], mage: ['M', '#c79bff'], rogue: ['S', '#ff7070'], drag: ['D', '#4fdccb'] }, eb = r => `<span class="eb" style="background:${CODE[r][1]}" aria-hidden="true">${CODE[r][0]}</span>`;
-const cell = (it, act, o = '') => { const w = C.owner(S, it.id); return w ? `<button class="eq" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}, ${C.ROLE[w].name} 착용 중"><span class="it" style="--c:${C.RAR[it.q].c}">${art(it)}${it.k ? '<u>잠금</u>' : ''}${it.p ? `<em>+${it.p}</em>` : ''}${it.o.length ? '<q></q>' : ''}</span>${eb(w)}</button>` : cell0(it, act, o) };
-const cell0 = (it, act, o = '') => `<button class="it" style="--c:${C.RAR[it.q].c}" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}">${art(it)}${it.k ? '<u>잠금</u>' : ''}${it.p ? `<em>+${it.p}</em>` : ''}${it.o.length ? '<q></q>' : ''}${act === 'item' ? isUp(it) ? '<s class="up"></s>' : it.n ? '<s></s>' : '' : ''}</button>`;
-const deco = it => `<span class="it" style="--c:${C.RAR[it.q].c}">${art(it)}${it.p ? `<em>+${it.p}</em>` : ''}</span>`;
+/* 장비 칸 네 귀퉁이에 작게: 왼쪽 위 누가 꼈는지(안 꼈으면 더 좋음·새것 표시), 오른쪽 위 장비 레벨, 왼쪽 아래 잠금·능력, 오른쪽 아래 강화 */
+const CODE = { tank: ['T', '#6aaeff'], bow: ['A', '#7ddc5a'], heal: ['H', '#ffe45a'], mage: ['M', '#c79bff'], rogue: ['S', '#ff7070'], drag: ['D', '#4fdccb'] };
+const inside = (it, w, mark = '') => `${art(it)}${w ? `<i class="eb" style="background:${CODE[w][1]}">${CODE[w][0]}</i>` : mark}<i class="il${C.tierLv(it.t) > C.lvOf(S, it.r) ? ' hi' : ''}">${C.tierLv(it.t)}</i>${it.k || it.o.length ? `<i class="bl">${it.k ? '<svg viewBox="0 0 10 12"><path d="M2 5V2h1V1h4v1h1v3h2v7H0V5zm2 0h2V3H4z" fill="#fff6dc"/></svg>' : ''}${it.o.length ? '<q></q>' : ''}</i>` : ''}${it.p ? `<em>+${it.p}</em>` : ''}`;
+const cell = (it, act, o = '') => { const w = C.owner(S, it.id); return `<button class="it" style="--c:${C.RAR[it.q].c}" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}, 레벨 ${C.tierLv(it.t)}${w ? `, ${C.ROLE[w].name} 착용 중` : ''}${it.k ? ', 잠금' : ''}">${inside(it, w, act === 'item' ? isUp(it) ? '<s class="up"></s>' : it.n ? '<s></s>' : '' : '')}</button>` };
+const deco = it => `<span class="it" style="--c:${C.RAR[it.q].c}">${inside(it, C.owner(S, it.id))}</span>`;
 const optRow = l => `<div class="g${l.g}"><span>${C.OPT[l.k][0]} <small>${C.GRADE[l.g][0]}</small></span><b>+${l.v}%</b></div>`;
 const wallet = (k, n) => `<div class="wallet"><span><svg class="ic"><use href="#i-${k === 'stones' ? 'stone' : 'dust'}"/></svg> 보유 ${k === 'stones' ? '강화석' : '마력 가루'} <b data-have="${k}"></b></span><span data-lack="${k}:${n}"></span></div>`;
 const inn = it => { const n = C.innate(it); return n ? `<div class="opt"><div style="color:color-mix(in srgb,${C.RAR[it.q].c} 55%,#fff)"><span>고유 ${C.OPT[n.k][0]}</span><b>+${n.v}%</b></div></div>` : '' };
@@ -42,7 +42,7 @@ const PAGE = {
   gear() {
     const bag = S.bag.filter(i => (filt === 'all' || i.s === filt) && (!mine || i.r === who));
     return `${whoBar()}
-<div class="worn">${C.SLOTS.map(s => { const it = S.eq[who][s]; return `<button data-a="${it ? 'item' : 'filt'}" data-id="${it ? it.id : ''}" data-f="${s}">${it ? `<span class="eq">${deco(it)}${eb(who)}</span>` : '<span class="it empty"></span>'}${C.SLOT[s]}</button>` }).join('')}</div>
+<div class="worn">${C.SLOTS.map(s => { const it = S.eq[who][s]; return `<button data-a="${it ? 'item' : 'filt'}" data-id="${it ? it.id : ''}" data-f="${s}">${it ? deco(it) : '<span class="it empty"></span>'}${C.SLOT[s]}</button>` }).join('')}</div>
 <div class="row"><button class="go" data-a="auto">좋은 장비 자동 장착</button><button class="fix" data-a="junk">일괄 분해</button></div>
 <div class="chips">${[['all', '전체'], ...C.SLOTS.map(s => [s, C.SLOT[s]])].map(([k, n]) => `<button data-a="filt" data-f="${k}" aria-pressed="${filt === k}">${n}</button>`).join('')}</div>
 <div class="row bagbar"><span>가방 ${S.bag.length} / ${C.BAG}</span><button class="fix" data-a="mine" aria-pressed="${mine}">${C.ROLE[who].name} 것만</button><button class="fix" data-a="sort">좋은 순 정렬</button></div>
