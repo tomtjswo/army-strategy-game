@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const C = Core, $ = i => document.getElementById(i), KEY = 'block-squad-1';
-let S, B, V, tab = 'gear', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false;
+let S, B, V, tab = 'gear', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, swap = '', fresh = false;
 
 /* 저장 */
 const save = () => { if (frozen) return; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true } catch (e) { saveOK = false } };
@@ -25,13 +25,18 @@ const optRow = l => `<div class="g${l.g}"><span>${C.OPT[l.k][0]} <small>${C.GRAD
 const wallet = (k, n) => `<div class="wallet"><span><svg class="ic"><use href="#i-${k === 'stones' ? 'stone' : 'dust'}"/></svg> 보유 ${k === 'stones' ? '강화석' : '마력 가루'} <b data-have="${k}"></b></span><span data-lack="${k}:${n}"></span></div>`;
 const inn = it => { const n = C.innate(it); return n ? `<div class="opt"><div style="color:color-mix(in srgb,${C.RAR[it.q].c} 55%,#fff)"><span>고유 ${C.OPT[n.k][0]}</span><b>+${n.v}%</b></div></div>` : '' };
 const cost = (k, n) => `<svg class="ic"><use href="#i-${k}"/></svg> ${C.fmt(n)}`;
+const josa = t => (t.charCodeAt(t.length - 1) - 0xac00) % 28 ? '과' : '와';
 const SN = { atk: '공격력', hp: '체력', def: '방어력' };
+
+/* 스킬 그림: 16칸 도트 */
+const SIC = {}; const sic = k => { if (SIC[k.id]) return SIC[k.id]; const c = document.createElement('canvas'); c.width = c.height = 18; const x = c.getContext('2d'), col = [k.c, shd(k.c, 1.25), shd(k.c, .5), '#ffffff'], bg = shd(k.c, .26); x.fillStyle = bg; x.fillRect(0, 0, 18, 18); const R = C.SICON[k.id].split(',').map(t => t.split(' ').map(Number)); x.fillStyle = '#120c1e'; R.forEach(([a, b, w, h]) => x.fillRect(a, b, w + 2, h + 2)); R.forEach(([a, b, w, h, q]) => { x.fillStyle = col[q]; x.fillRect(a + 1, b + 1, w, h) }); return SIC[k.id] = c.toDataURL() };
+const whoBar = () => `<div class="who">${C.ROLES.map(r => `<button data-a="who" data-r="${r}" aria-pressed="${who === r}"><img src="${V ? V.face(r) : ''}" alt="">${C.ROLE[r].name}</button>`).join('')}</div>`;
 
 /* 탭 화면 */
 const PAGE = {
   gear() {
     const bag = S.bag.filter(i => (filt === 'all' || i.s === filt) && (!mine || i.r === who));
-    return `<div class="who">${C.ROLES.map(r => `<button data-a="who" data-r="${r}" aria-pressed="${who === r}"><img src="${V ? V.face(r) : ''}" alt="">${C.ROLE[r].name}</button>`).join('')}</div>
+    return `${whoBar()}
 <div class="worn">${C.SLOTS.map(s => { const it = S.eq[who][s]; return `<button data-a="${it ? 'item' : 'filt'}" data-id="${it ? it.id : ''}" data-f="${s}">${it ? deco(it) : '<span class="it empty"></span>'}${C.SLOT[s]}</button>` }).join('')}</div>
 <div class="row"><button class="go" data-a="auto">좋은 장비 자동 장착</button><button class="fix" data-a="junk">일괄 분해</button></div>
 <div class="chips">${[['all', '전체'], ...C.SLOTS.map(s => [s, C.SLOT[s]])].map(([k, n]) => `<button data-a="filt" data-f="${k}" aria-pressed="${filt === k}">${n}</button>`).join('')}</div>
@@ -51,8 +56,14 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
     return top + (it.c ? `<div class="two"><div><h3>지금 능력</h3><div class="opt">${it.o.map(optRow).join('')}</div></div><div><h3>새 능력</h3><div class="opt">${it.c.map(optRow).join('')}</div></div></div>`
       : `<div class="opt now">${it.o.length ? it.o.map(optRow).join('') : `<p class="note" style="padding:8px">아직 능력이 없어요. 이 장비에는 ${C.RAR[it.q].lines}개가 붙습니다.</p>`}</div>`) + `<div class="dock">${it.c ? '<div class="row"><button data-a="keep">지금 것 유지</button><button class="pick" data-a="take">새 능력으로</button></div>' : ''}${wallet('dust', c)}<div class="row"><button class="${it.c ? '' : 'pick'}" id="do" data-a="ench" data-need="dust:${c}">${it.o.length ? '다시 뽑기' : '능력 부여'} ${cost('dust', c)}</button></div></div>`;
   },
+  skill() {
+    const a = S.sk[who], hs = C.heroStats(S, who), ls = C.SLIST[who];
+    return `${whoBar()}<div class="loadout"><h3>쓰는 스킬 <b>${a.length} / ${C.SMAX}</b></h3><div class="slots">${Array.from({ length: C.SMAX }, (_, i) => { const k = C.SKILL[a[i]]; return k ? `<button data-a="slot" data-i="${i}" class="${swap ? 'swap' : ''}" aria-label="${k.n} ${swap ? '바꾸기' : '빼기'}"><span class="sk"><img src="${sic(k)}" alt=""><i data-cd="${k.id}"></i></span><em>${k.n}</em></button>` : '<div class="none"><span class="sk"></span><em>빈 칸</em></div>' }).join('')}</div>
+<p class="${swap ? 'up1' : 'hint'}">${swap ? `${C.SKILL[swap].n}${josa(C.SKILL[swap].n)} 바꿀 칸을 눌러 주세요 <button class="mini" data-a="noswap">취소</button>` : '앞 칸부터 먼저 써요. 칸을 누르면 빠집니다.'}</p></div>
+<div class="sklist">${ls.map(k => { const on = a.includes(k.id), lock = k.lv > S.lv; return `<article class="${lock ? 'lock' : on ? 'on' : ''}"><span class="sk"><img src="${sic(k)}" alt=""></span><div><h3>${k.n}<small>${(k.cd * hs.cdr).toFixed(1).replace('.0', '')}초마다</small></h3><p>${k.d}</p></div>${lock ? `<span class="lv">Lv ${k.lv}</span>` : `<button data-a="sk" data-id="${k.id}" class="${on ? '' : 'pick'}">${on ? '빼기' : '쓰기'}</button>`}</article>` }).join('')}</div>`;
+  },
   hero() {
-    return '<div class="cards">' + C.ROLES.map(r => { const s = C.heroStats(S, r), R = C.ROLE[r]; return `<article class="card"><img src="${V ? V.face(r) : ''}" alt=""><h2>${R.name} <small style="font-size:15px;color:var(--pick)">전투력 ${C.fmt(s.power)}</small></h2><p>${R.skill}: ${R.sd}. ${(R.scd * s.cdr).toFixed(1)}초마다</p><div class="stats">${[['공격력', C.fmt(s.atk)], ['체력', C.fmt(s.hp)], ['방어력', C.fmt(s.def)], ['치명타', Math.round(s.cri) + '%'], ['치명 피해', Math.round(s.crd) + '%'], ['공격 속도', Math.round(s.spd * 100) + '%']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div></article>` }).join('') + `</div><p class="note">레벨은 네 명이 함께 오릅니다. 지금까지 ${C.fmt(S.kills)}마리를 잡고 장비 ${C.fmt(S.broken)}개를 터뜨렸어요.</p>`;
+    return '<div class="cards">' + C.ROLES.map(r => { const s = C.heroStats(S, r), R = C.ROLE[r], nx = C.SLIST[r].find(k => k.lv > S.lv); return `<article class="card"><img src="${V ? V.face(r) : ''}" alt=""><h2>${R.name} <small style="font-size:15px;color:var(--pick)">전투력 ${C.fmt(s.power)}</small></h2><p>${R.wpn}. ${nx ? `다음 스킬 ${nx.n}, 레벨 ${nx.lv}` : '모든 스킬을 배웠어요'}</p><div class="mysk">${S.sk[r].map(id => `<img src="${sic(C.SKILL[id])}" alt="${C.SKILL[id].n}">`).join('')}</div><div class="stats">${[['공격력', C.fmt(s.atk)], ['체력', C.fmt(s.hp)], ['방어력', C.fmt(s.def)], ['치명타', Math.round(s.cri) + '%'], ['치명 피해', Math.round(s.crd) + '%'], ['공격 속도', Math.round(s.spd * 100) + '%']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div></article>` }).join('') + `</div><p class="note">레벨은 네 명이 함께 오릅니다. 지금까지 ${C.fmt(S.kills)}마리를 잡고 장비 ${C.fmt(S.broken)}개를 터뜨렸어요.</p>`;
   },
   set() {
     return `<div class="set"><div class="line"><span>${saveOK ? '5초마다 자동으로 저장됩니다' : '<span class="dn1">이 브라우저는 저장을 막고 있어요. 저장 코드를 보관하세요</span>'}</span><button data-a="save">지금 저장</button></div>
@@ -67,9 +78,11 @@ const box = (...a) => a.map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width=
 const K = '#20182c', ANVIL = box([84, 106, 132, 32, K], [72, 110, 12, 16, K], [216, 106, 8, 12, K], [120, 138, 60, 14, K], [100, 152, 100, 22, K], [88, 110, 124, 8, '#b9c2d8'], [88, 118, 124, 16, '#7d86a6'], [76, 114, 12, 8, '#7d86a6'], [212, 110, 8, 4, '#b9c2d8'], [124, 134, 52, 18, '#59607f'], [104, 156, 92, 6, '#7d86a6'], [104, 162, 92, 8, '#454a68']);
 const anvil = (it, note) => `<div class="anvil" id="anvil"><svg viewBox="0 0 300 178" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" aria-hidden="true">${box([40, 158, 220, 12, mode === 'rein' ? '#e8815c55' : '#a06be055'], [64, 170, 172, 6, mode === 'rein' ? '#e8815c55' : '#a06be055'], [64, 152, 172, 6, mode === 'rein' ? '#e8815c55' : '#a06be055'])}${ANVIL}<g id="onit"><image href="${pic(it)}" x="112" y="38" width="76" height="76" style="image-rendering:pixelated"/></g><g id="ham" style="transform-origin:262px 104px;transform:rotate(34deg)">${box([180, 98, 82, 14, K], [184, 102, 74, 6, '#a9743f'], [184, 102, 74, 2, '#cf9a5c'], [152, 74, 40, 62, K], [156, 78, 32, 54, '#7d86a6'], [156, 78, 32, 10, '#dfe6f5'], [156, 122, 32, 10, '#454a68'])}</g><g id="spk"></g></svg><h2 style="color:color-mix(in srgb,${C.RAR[it.q].c} 50%,#fff)">${C.itemName(it)}</h2><p id="res" role="status">${note}</p></div>`;
 
+const tabs = () => { const b = document.querySelector('#tabs [data-t=skill]'); b.classList.toggle('new', fresh) };
+const cds = () => { const h = B.heroes.find(h => h.r === who); document.querySelectorAll('[data-cd]').forEach(e => { const k = C.SKILL[e.dataset.cd]; e.style.height = Math.max(0, Math.min(1, (h.cds[k.id] || 0) / (k.cd * h.st.cdr))) * 100 + '%' }) };
 function draw() {
   dirty = false; $('app').dataset.tab = tab; const p = $('page'), st = p.scrollTop, a = $('strip'), sl = a ? a.scrollLeft : 0; p.innerHTML = PAGE[tab](); p.scrollTop = st; if ($('strip')) $('strip').scrollLeft = sl;
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === tab)); needs();
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === tab)); needs(); if (tab === 'skill') cds();
 }
 const needs = () => (document.querySelectorAll('[data-need]').forEach(b => { const [k, n] = b.dataset.need.split(':'); b.disabled = S[k] < +n }), document.querySelectorAll('[data-have]').forEach(b => b.textContent = S[b.dataset.have] < 1e7 ? S[b.dataset.have].toLocaleString('en-US') : C.fmt(S[b.dataset.have])), document.querySelectorAll('[data-lack]').forEach(b => { const [k, n] = b.dataset.lack.split(':'), d = n - S[k]; b.textContent = d > 0 ? C.fmt(d) + '개 부족' : '필요 ' + C.fmt(+n); b.className = d > 0 ? 'dn1' : '' }));
 function sheet() {
@@ -98,7 +111,9 @@ async function forge(all) {
 async function ench() { if (busy) return; const it = C.find(S, fsel); if (!it || S.dust < C.enchCost(it)) return; busy = true; document.querySelectorAll('#page .dock button').forEach(b => b.disabled = true); beep(500, .4, 'sine', .07, 1400); sparks(26, ['#c98cff', '#fff', '#8fe3ff'], 100); const o = $('onit'); o && o.animate([{ transform: 'none' }, { transform: 'translateY(-16px)' }, { transform: 'none' }], 480); await wait(420); const r = C.enchant(S, it.id); save(); B.refresh(); busy = false; if (tab === 'forge') { draw(); const m = $('res'); if (m) { m.textContent = r === 'choose' ? '어느 쪽을 쓸지 골라 주세요' : '능력이 붙었어요!'; m.className = 'up1' } } }
 
 const ACTS = {
-  who: d => { who = d.r; draw() }, filt: d => { filt = d.f; draw() }, item: d => { cur = +d.id; const it = C.find(S, cur); if (it) it.n = 0; sheet(); draw() }, close: () => { cur = 0; sheet() },
+  sk: d => { const k = C.SKILL[d.id]; if (C.setSkill(S, d.id)) { swap = ''; B.refresh(); save() } else { swap = k.id; $('page').scrollTop = 0 } draw() }, noswap: () => { swap = ''; draw() },
+  slot: d => { const i = +d.i; if (swap) C.setSkill(S, swap, i); else C.setSkill(S, S.sk[who][i]); swap = ''; B.refresh(); save(); draw() },
+  who: d => { who = d.r; swap = ''; draw() }, filt: d => { filt = d.f; draw() }, item: d => { cur = +d.id; const it = C.find(S, cur); if (it) it.n = 0; sheet(); draw() }, close: () => { cur = 0; sheet() },
   auto: () => { const n = C.autoEquip(S); B.refresh(); save(); draw(); log(n ? `<span class="up1">더 좋은 장비 ${n}개를 장착했어요</span>` : '이미 가장 좋은 장비예요', 2500); if (n) beep(700, .12, 'square', .04, 1100) },
   mine: () => { mine = !mine; draw() }, sort: () => { S.bag.sort((a, b) => C.score(b) - C.score(a)); draw() },
   junk: () => { const ids = S.bag.filter(i => !i.k && !i.p && !i.o.length && i.q < 3 && !(C.tierLv(i.t) > S.lv) && !(C.score(i) > C.score(S.eq[i.r][i.s]))).map(i => i.id); if (!ids.length) { ask('일괄 분해', '분해할 장비가 없어요.', '확인', () => { }, ''); return } ask('일괄 분해', `지금 낀 것보다 약한 장비 ${ids.length}개를 재료로 바꿉니다. 영웅 등급 이상, 잠근 장비, 강화하거나 능력을 붙인 장비는 남겨요.`, '분해하기', () => { const m = C.dismantle(S, ids); save(); draw(); log(`획득: 강화석 ${C.fmt(m.stones)}, 마력 가루 ${C.fmt(m.dust)}`, 3000) }) },
@@ -112,7 +127,7 @@ const ACTS = {
   reset: () => ask('처음부터 다시 할까요?', '레벨, 장비, 재료가 모두 사라지고 되돌릴 수 없어요.', '모두 지우기', () => { begin(C.fresh()); save() }),
   mno: () => { $('modal').hidden = true }, myes: () => { $('modal').hidden = true; const f = mcb; mcb = null; f && f() }
 };
-document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'); if (t) { tab = t.dataset.t; cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
+document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'); if (t) { tab = t.dataset.t; swap = ''; if (tab === 'skill') { fresh = false; tabs() } cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
 document.addEventListener('change', e => { const i = e.target.id; if (i === 'snd' || i === 'shadow') S.set[i] = e.target.checked ? 1 : 0; else if (i === 'auto') S.set.auto = +e.target.value; else return; save() });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) ACTS.mno(); else if (cur) ACTS.close() } });
 
@@ -120,18 +135,18 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hid
 let banT; const banner = (t, c) => { const b = $('banner'); b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), 1400) };
 function on(e) {
   if (e.e === 'drop') { const r = C.RAR[e.it.q]; log(e.w === 'scrap' ? `재료로 분해: ${C.itemName(e.it)}` : `획득: <span style="color:color-mix(in srgb,${r.c} 60%,#fff)">${C.ROLE[e.it.r].name} ${C.itemName(e.it)}</span>`, e.it.q > 1 ? 4000 : 0); dirty = true; if (e.it.q > 1)[523, 784, 1046].forEach((f, i) => beep(f, .16, 'triangle', .06, f, i * .09)) }
-  if (e.e === 'level') { log(`<span class="up1">레벨 업! 이제 Lv ${e.lv}</span>`, 4000); B.refresh(); dirty = true;[440, 660, 880].forEach((f, i) => beep(f, .15, 'square', .035, f, i * .1)) }
+  if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true;[440, 660, 880].forEach((f, i) => beep(f, .15, 'square', .035, f, i * .1)) }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e'); save() }
   if (e.e === 'fail') banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a');
-  if (e.e === 'start') { const s = e.stage; $('stage').textContent = C.stageName(s); $('land').textContent = C.theme(s).n; if (s % C.AREA === 0) banner('보스 스테이지', '#ffb1a0') }
+  if (e.e === 'start') { const s = e.stage; $('stage').textContent = C.stageName(s); $('land').textContent = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; if (s % C.AREA === 0) banner('보스 스테이지', '#ffb1a0') }
   if (e.e === 'wave' || e.e === 'start') $('waves').innerHTML = Array.from({ length: C.WAVES }, (_, i) => `<i class="${i < B.wave ? 'on' : ''}"></i>`).join('');
   if (e.e === 'hit' && e.src && e.src.r === 'tank') { noise(.07, .05, 3500); beep(420, .07, 'triangle', .03, 160) } else if (e.e === 'hit' && e.crit) noise(.08, .05, 2500);
-  if (e.e === 'boom') noise(.7, .22, 700); if (e.e === 'quake') { noise(.35, .16, 500); beep(110, .3, 'sine', .12, 45) } if (e.e === 'bless') beep(660, .6, 'sine', .05, 1320); if (e.e === 'shot' && e.k === 'arrow') noise(.05, .025, 6000); if (e.e === 'die' && e.u.side) beep(240, .12, 'square', .022, 70);
+  if (e.e === 'fx') { const f = e.k.fx; if ('meteor glacier sword blast stars'.includes(f)) setTimeout(() => noise(.6, .2, 700), e.k.fl * 1000); else if ('bolt thunder'.includes(f)) { noise(.16, .1, 6000); beep(900, .12, 'sawtooth', .03, 120) } else if (e.k.t === 'ally') beep(560, .5, 'sine', .05, 1120); else if ('fire lava rift bash'.includes(f)) noise(.3, .1, 900); else if (e.k.job === 'bow') noise(.05, .03, 6000); else noise(.12, .05, 3000) } if (e.e === 'quake') { noise(.35, .16, 500); beep(110, .3, 'sine', .12, 45) } if (e.e === 'bless') ; if (e.e === 'shot' && e.k === 'arrow') noise(.05, .025, 6000); if (e.e === 'die' && e.u.side) beep(240, .12, 'square', .022, 70);
 }
-let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); $('lv').textContent = 'Lv ' + S.lv; const p = S.exp / C.needExp(S.lv) * 100; $('xp').firstElementChild.style.width = p + '%'; $('xpt').textContent = p.toFixed(1) + '%'; needs() };
+let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); $('lv').textContent = 'Lv ' + S.lv; const p = S.exp / C.needExp(S.lv) * 100; $('xp').firstElementChild.style.width = p + '%'; $('xpt').textContent = p.toFixed(1) + '%'; needs(); if (tab === 'skill') cds() };
 
 function away() { const r = C.offline(S, (Date.now() - S.t) / 1000); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save(); const h = Math.floor(r.sec / 3600), m = Math.floor(r.sec / 60) % 60; ask('자리를 비운 동안', `<p>${h ? h + '시간 ' : ''}${m}분 동안 ${C.fmt(r.n)}마리를 잡았어요.</p><p>강화석 ${C.fmt(r.stones)}, 마력 가루 ${C.fmt(r.dust)}</p><p>장비 ${r.items}개${r.lv ? `, 레벨 ${r.lv} 상승` : ''}</p>`, '받기', () => { }, '') }
-function begin(s) { S = s; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; log('사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
+function begin(s) { S = s; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; fresh = false; tabs(); log('사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
 
 const fit = () => { const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
 let last = 0, acc = 0, err = 0;
@@ -139,7 +154,7 @@ function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
   acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60 } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
   try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if ($('banner').classList.contains('on')) V.top = k + 38; V.render(B, dt); V.top = k } } catch (x) { if (err++ < 3) console.error(x) }
-  if (t - hudT > 200) { hudT = t; hud(); if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge') && $('modal').hidden) draw() }
+  if (t - hudT > 200) { hudT = t; hud(); if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
 }
 S = read(); B = new C.Battle(S);
 try { V = new View($('gl'), $('ov'), S); new ResizeObserver(fit).observe($('battle')); fit() } catch (e) { V = null; console.error(e); $('banner').textContent = '3D 화면을 켤 수 없어요. 사냥은 계속됩니다'; $('banner').classList.add('on') }

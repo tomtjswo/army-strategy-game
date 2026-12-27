@@ -80,6 +80,37 @@ const CLIP = {
     [.5, { py: .28, tz: .25, hz: .3, aRz: 2.95, aRx: -.15, fR: .1, wR: -1.2, aLz: 2.2, aLx: .85, fL: .15, lR: -.15, kR: -.1, lL: .1, kL: -.35 }, 'o'],
     [.76, { py: .2, tz: .22, hz: .3, aRz: 2.95, aRx: -.15, fR: .1, wR: -1.2, aLz: 2.1, aLx: .95, fL: .15, lR: -.15, kR: -.1, lL: .1, kL: -.3 }, 's'], [1, 0, 's']]]
 };
+/* 스킬 동작 */
+const SP = { py: -.12, tz: -.12, aRz: 1.5, aRy: .1, fR: .05, wR: -1.3, aLz: 1.2, aLx: -.3, fL: .4, lR: -.6, kR: -.4, lL: .7, kL: -.6 };
+Object.assign(CLIP, {
+  tankB: [CLIP.tank[2]], tankX: [CLIP.tank[0]], bowP: CLIP.bow, mageP: CLIP.mage, healP: CLIP.heal,
+  tankT: [[ // 방패를 몸 뒤로 감았다가 원반처럼 던진다
+    [.34, { px: -.1, py: -.1, ty: 1, hy: -.8, aRz: .2, fR: 1, wR: -.3, aLz: 1.3, aLy: 1, fL: 1.2, lR: -.5, kR: -.4, lL: .7, kL: -.8 }, 's'],
+    [.5, { px: .3, py: -.12, tz: -.25, ty: -.8, hy: .6, aRz: -.6, fR: .8, wR: -.3, aLz: 1.5, aLy: -.5, fL: 0, lR: -.8, kR: -.1, lL: .9, kL: -.7 }, 'i'],
+    [.7, { px: .28, py: -.1, tz: -.2, ty: -.9, hy: .7, aRz: -.6, fR: .8, wR: -.3, aLz: 1.4, aLy: -.8, fL: .1, lR: -.75, lL: .85, kL: -.65 }, 'o'], [1, 0, 's']]],
+  tankSpin: [[ // 팔을 뻗고 세 바퀴
+    [.16, Object.assign({}, SP, { ry: -.9, py: -.18 }), 's'], [.72, Object.assign({}, SP, { ry: 6.283 * 3 }), 'l'], [.7201, SP, 'l'], [.84, Object.assign({}, SP, { ty: .5 }), 'o'], [1, 0, 's']]],
+  tankCry: [[ // 가슴을 움츠렸다가 칼을 하늘로 치켜든다
+    [.24, { py: -.18, tz: -.38, hz: -.1, aRz: .5, fR: 1.6, wR: -.3, aLz: .5, fL: 1.6, lR: -.6, kR: -.8, lL: .8, kL: -1 }, 's'],
+    [.45, { py: .12, tz: .26, hz: .35, aRz: 2.95, aRx: -.25, fR: .1, wR: -.3, aLz: 1.1, aLx: .9, fL: .6, lR: -.35, lL: .4, kL: -.2 }, 'o'],
+    [.78, { py: .04, tz: .24, hz: .32, aRz: 2.9, aRx: -.3, fR: .12, wR: -.3, aLz: 1, aLx: .9, fL: .6, lR: -.35, lL: .4, kL: -.2 }, 's'], [1, 0, 's']]],
+  tankDash: [[ // 낮게 웅크렸다가 멀리 뛰어 찌른다
+    [.32, { px: -.35, py: -.26, tz: -.3, ty: -.8, hy: .65, aRz: .7, aRy: -.7, fR: 1.7, wR: -2.2, aLz: 1.2, fL: .5, lR: -1, kR: -.9, lL: .9, kL: -1.3 }, 's'],
+    [.5, { px: 1.5, py: -.12, tz: -.5, ty: .55, hy: -.4, hz: .3, aRz: 1.75, fR: 0, wR: -1.55, aLz: -.8, fL: .4, lR: -1.1, kR: -.1, lL: 1.1, kL: -.7 }, 'i'],
+    [.7, { px: 1.5, py: -.12, tz: -.45, ty: .5, hy: -.4, hz: .3, aRz: 1.7, fR: 0, wR: -1.55, aLz: -.8, fL: .4, lR: -1.1, kR: -.1, lL: 1.1, kL: -.7 }, 'o'], [1, 0, 's']]],
+  bowB: [[ // 활을 치켜들고 바람을 탄다
+    [.22, { py: -.16, tz: -.25, aRz: .4, fR: 1.4, aLz: .5, fL: 1.2, lR: -.5, kR: -.7, lL: .7, kL: -.9 }, 's'],
+    [.45, { py: .32, tz: .2, hz: .25, aRz: .6, aRx: -.9, fR: .6, aLz: 2.8, fL: .05, lR: -.3, kR: -.5, lL: .4, kL: -.7 }, 'o'],
+    [.76, { py: .04, tz: .16, hz: .22, aRz: .5, aRx: -.8, fR: .6, aLz: 2.8, fL: .05, lR: -.3, lL: .35, kL: -.25 }, 's'], [1, 0, 's']]],
+  mageC: [[ // 두 손을 모아 쥐었다가 양옆으로 활짝 편다
+    [.28, { py: -.12, tz: -.3, ty: -.2, hz: .05, aRz: 1.3, aRy: .5, fR: 1.1, wR: -1, aLz: 1.3, aLy: -.5, fL: 1.2, lR: -.4, kR: -.5, lL: .5, kL: -.6 }, 's'],
+    [.48, { py: .3, tz: .22, hz: .25, aRz: 1.9, aRx: -1, fR: .1, wR: -.5, aLz: 1.9, aLx: 1.1, fL: .1, lR: -.2, kR: -.3, lL: .15, kL: -.45 }, 'o'],
+    [.8, { py: .34, tz: .2, hz: .22, aRz: 2, aRx: -1.05, fR: .15, wR: -.5, aLz: 2, aLx: 1.15, fL: .15, lR: -.2, kR: -.3, lL: .15, kL: -.4 }, 's'], [1, 0, 's']]]
+});
+{ // 연발: 활을 겨눈 채 시위만 여덟 번
+  const base = { ry: -1, hy: .95, tz: .06, aLz: 1.52, aLy: 1, fL: 0, lR: -.6, kR: -.15, lL: .6, kL: -.35, py: -.1 }, on = Object.assign({}, base, { aRz: 1.5, aRy: -.35, fR: 2.1, pull: .8 }), off = Object.assign({}, base, { aRz: 1.4, aRy: -.7, fR: 1.5, pull: 0, tz: .12 }), k = [[.16, on, 's']];
+  for (let i = 0; i < 8; i++) k.push([.2 + i * .075, off, 'o'], [.245 + i * .075, on, 's']); k.push([1, 0, 's']); CLIP.bowR = [k];
+}
 const RUN = (t, o) => { // 팔다리가 반대로 교차하고 무릎이 접히는 달리기
   const s = Math.sin(t), c = Math.cos(t); o.lR = s * .95; o.lL = -s * .95; o.kR = -.25 - Math.max(0, c) * 1.15; o.kL = -.25 - Math.max(0, -c) * 1.15;
   o.py = .03 + Math.abs(c) * .1 - .04; o.tz = -.24; o.ty = s * .18; o.hy = -s * .12; o.hz = .1;
@@ -145,7 +176,7 @@ class Hero extends Unit {
     if (this.float) { this.float.position.y = Math.sin(t * 2.2) * .07; this.float.position.z = Math.sin(t * 1.3) * .04 }
     if (this.role === 'bow') {
       const ny = .15 + q.pull * .42, l = Math.hypot(.58, ny - .15), an = Math.atan2(ny - .15, .58);
-      this.s1.position.set(.58, .15, 0); this.s1.rotation.z = Math.PI - an; this.s2.position.set(-.58, .15, 0); this.s2.rotation.z = an; this.s1.scale.x = this.s2.scale.x = l; this.arrow.position.y = ny; const a = this.act; this.arrow.visible = !!a && a.t / a.dur > .13 && a.t / a.dur < a.c;
+      this.s1.position.set(.58, .15, 0); this.s1.rotation.z = Math.PI - an; this.s2.position.set(-.58, .15, 0); this.s2.rotation.z = an; this.s1.scale.x = this.s2.scale.x = l; this.arrow.position.y = ny; const a = this.act; this.arrow.visible = !!a && a.t / a.dur > .13 && (a.k === 'bowR' ? this.pose.pull > .3 : a.k !== 'bowB' && a.t / a.dur < a.c);
     }
   }
 }
