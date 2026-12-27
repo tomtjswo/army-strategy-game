@@ -4,7 +4,7 @@
 const T3 = g.THREE, C = g.Core, { Hero, Monster, geo, lin, shade, clamp, mix, EASE } = g.Rig;
 const HYAW = -.62, MYAW = -2.5, INK = '#20182c', TILT = .2;
 /* 옆에서 보면 겹치는 자리를 화면에서만 벌린다: 마법사, 궁수, 힐러, 탱커 순서 */
-const SHIFT = { tank: .15, heal: 2.55, bow: -.45, mage: -1.95 };
+const SHIFT = { tank: .1, heal: 2.65, bow: -.1, mage: -1.45 };
 const { scene, Land } = g.LandArt;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -201,7 +201,7 @@ class View {
     for (const u of B.mon) { const v = this.units.get(u.id); if (v && !v.gone) { v.root.position.set(snap(u.x), 0, u.z); v.update(u.stun > 0 ? 0 : u.slow > 0 ? dt * .5 : dt, u.moving); if (u.stun > 0) { v.act = null; v.mat.emissive.setRGB(.05, .1, .22); if (Math.random() < dt * 9) { const a = this.time * 7; this.puff(u.x + Math.cos(a) * .4, 1.5 * v.size, u.z + Math.sin(a) * .3, 1, '#ffe95a', { v: .2, up: .3, g: 0, l: .35, s: .13 }) } } else if (u.burn && Math.random() < dt * 10) this.puff(...this.pos(u, .5), 1, u.burn.src.r === 'bow' ? '#a06bff' : '#ff7a2e', { v: .5, up: 1.6, g: -1, s: .14 }) } }
     const F = this.fx; this.fx = []; for (const f of F) { f.t += dt; const p = Math.min(1, f.t / f.d); f.f(p, dt); if (p >= 1) { if (f.m) { this.scene.remove(f.m); f.m.material.dispose() } if (f.done) f.done() } else this.fx.push(f) }
     const O = this.O; this.ps = this.ps.filter(p => (p.l -= dt) > 0); this.ps.forEach((p, i) => { p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05 && p.g > 0) { p.y = .05; p.vy *= -.4; p.vx *= .7; p.vz *= .7 } O.position.set(p.x, p.y, p.z); O.rotation.set(p.r, p.r + p.l * 5, 0); O.scale.setScalar(p.s * Math.min(1, p.l / p.m * 1.6)); O.updateMatrix(); this.pm.setMatrixAt(i, O.matrix); this.pm.setColorAt(i, p.c) }); this.pm.count = this.ps.length; this.pm.instanceMatrix.needsUpdate = true; this.pm.instanceColor.needsUpdate = true;
-    this.shake *= Math.exp(-dt * 9); const k = this.shake, a = this.time * 70; const cx = .95 + Math.sin(a) * k * .5, cy = this.cy + Math.cos(a * 1.3) * k; this.cam.position.set(cx, cy + 30 * Math.sin(TILT), 30 * Math.cos(TILT)); this.cam.lookAt(cx, cy, 0); this.art.draw(B.scroll * this.ppu, this.time); this.bgT.needsUpdate = true;
+    this.shake *= Math.exp(-dt * 9); const k = this.shake, a = this.time * 70; const cx = 2.45 + Math.sin(a) * k * .5, cy = this.cy + Math.cos(a * 1.3) * k; this.cam.position.set(cx, cy + 30 * Math.sin(TILT), 30 * Math.cos(TILT)); this.cam.lookAt(cx, cy, 0); this.art.draw(B.scroll * this.ppu, this.time); this.bgT.needsUpdate = true;
     const R = this.R, c = this.cam, lay = n => { c.layers.set(n); R.render(this.scene, c) }; R.setClearColor(0, 0); R.setRenderTarget(this.rtA); R.clear(); lay(0); R.setRenderTarget(null); R.clear(); R.render(this.qBg, this.pc0); lay(1); R.render(this.qPx, this.pc0); R.clearDepth(); lay(2);
     this.labels(B, dt);
   }
@@ -216,6 +216,12 @@ class View {
     for (const m of B.mon) { if (m.dead) continue; const v = this.units.get(m.id); if (!v) continue; const [x0, y] = scr(m.x, { slime: 1.25, beast: 1.4, bat: 1.95, ghost: 1.75, plant: 1.85, golem: 1.75 }[m.kind] * v.size, m.z), f = '700 12px G11,sans-serif'; c.font = f; const t = (m.rank === 2 ? '보스 ' : m.rank ? '정예 ' : '') + m.name, w = Math.max(c.measureText(t).width + 8, m.rank ? 76 : 48); if (x0 > W - 14) continue; const x = Math.min(x0, W - w / 2 - 4), l = place(m, [x - w / 2, y - 21, x + w / 2, y + 8]); if (l !== null) { text(t, x, y - 12 - l, f, m.rank === 2 ? '#ffb1a0' : m.rank ? '#ffe08a' : '#fff'); bar(x, y - l, w - 10, m.hp / m.max, '#ff5a4e') } }
     this.dmg = this.dmg.filter(d => (d.t += dt) < .85 && !(d.k === 'skill' && d.u.dead));
     for (const d of this.dmg) { const v = this.units.get(d.u.id), sz = d.k === 'skill' ? 14 : d.crit ? 24 : d.side ? 16 : 13; if (!d.at) d.at = scr(d.u.x, 1.9 * (v && v.size || 1) + .5, d.u.z); const pop = d.k === 'skill' ? 1 : d.t < .1 ? 1.35 - d.t * 3.5 : 1, f = '700 ' + sz * pop + 'px G11,sans-serif'; c.font = f; const w = c.measureText(d.txt).width / 2 + 4; const x = Math.min(Math.max(d.at[0], w + 4), W - w - 4); let y = Math.min(d.at[1] - 26 - EASE.o(Math.max(0, d.t) / .85) * 26, d.y === undefined ? 1e9 : d.y), r; for (let i = 0; i < 10; i++) { r = [x - w, y - sz * .62, x + w, y + sz * .62]; const h = over(r); if (!h) break; y = h[1] - sz * .62 - 1 } if (over(r) || r[1] < top) continue; d.y = y; R.push(r); c.globalAlpha = d.t > .6 ? (.85 - d.t) / .25 : 1; text(d.txt, x, y, f, d.k === 'skill' ? d.c : d.k === 'heal' ? '#8dffb0' : d.crit ? '#ffd23a' : d.side ? '#fff' : '#ff9a8a'); c.globalAlpha = 1 }
+    this.wipe(B, c, W, this.h / z);
+  }
+  /* 장면 전환: 네모 조각이 왼쪽부터 화면을 덮었다가 같은 방향으로 걷힌다 */
+  wipe(B, c, W, H) {
+    let p = 0, open = false; if (B.phase === 'end') p = clamp((.75 - B.pt) / .7); else if (B.phase === 'march' && !B.wave) { open = true; p = 1 - clamp((B.intro - .45) / .75) } if (p <= 0) return;
+    const n = 20, m = Math.ceil(H / n), q = (open ? 1 - p : p) * (W + 160); c.fillStyle = '#181226'; for (let y = 0; y < m; y++) { const j = Math.abs(Math.sin(y * 12.9) * 43758.5) % 1 * 90 + (y % 2) * 25, e = Math.round((q - j) / n) * n; if (open) c.fillRect(Math.max(0, e), y * n, W + n, n + .5); else if (e > 0) c.fillRect(0, y * n, e, n + .5) }
   }
 }
 g.View = View;

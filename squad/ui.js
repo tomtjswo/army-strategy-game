@@ -132,14 +132,16 @@ document.addEventListener('change', e => { const i = e.target.id; if (i === 'snd
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) ACTS.mno(); else if (cur) ACTS.close() } });
 
 /* 전투 소식 */
-let banT; const banner = (t, c) => { const b = $('banner'); b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), 1400) };
+let cardT; const rounds = done => { const n = done ? C.WAVES + 1 : B.wave, boss = S.stage % C.AREA === 0; $('round').textContent = done ? '클리어!' : n ? `라운드 ${n}/${C.WAVES}` : '이동 중'; $('waves').innerHTML = Array.from({ length: C.WAVES }, (_, i) => `<i class="${i + 1 < n ? 'ok' : i + 1 === n ? 'now' : ''}${i === C.WAVES - 1 ? boss ? ' end boss' : ' end' : ''}"></i>`).join('') };
+let banT; const banner = (t, c, ms = 1400) => { const b = $('banner'); b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), ms) };
 function on(e) {
   if (e.e === 'drop') { const r = C.RAR[e.it.q]; log(e.w === 'scrap' ? `재료로 분해: ${C.itemName(e.it)}` : `획득: <span style="color:color-mix(in srgb,${r.c} 60%,#fff)">${C.ROLE[e.it.r].name} ${C.itemName(e.it)}</span>`, e.it.q > 1 ? 4000 : 0); dirty = true; if (e.it.q > 1)[523, 784, 1046].forEach((f, i) => beep(f, .16, 'triangle', .06, f, i * .09)) }
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true;[440, 660, 880].forEach((f, i) => beep(f, .15, 'square', .035, f, i * .1)) }
-  if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e'); save() }
+  if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); [523, 659, 784, 1046].forEach((f, i) => beep(f, .16, 'square', .035, f, i * .1)); save() }
   if (e.e === 'fail') banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a');
-  if (e.e === 'start') { const s = e.stage; $('stage').textContent = C.stageName(s); $('land').textContent = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; if (s % C.AREA === 0) banner('보스 스테이지', '#ffb1a0') }
-  if (e.e === 'wave' || e.e === 'start') $('waves').innerHTML = Array.from({ length: C.WAVES }, (_, i) => `<i class="${i < B.wave ? 'on' : ''}"></i>`).join('');
+  if (e.e === 'start') { const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${B.tries ? `다시 도전 ${B.tries + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1450) }
+  if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
+  if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
   if (e.e === 'hit' && e.src && e.src.r === 'tank') { noise(.07, .05, 3500); beep(420, .07, 'triangle', .03, 160) } else if (e.e === 'hit' && e.crit) noise(.08, .05, 2500);
   if (e.e === 'fx') { const f = e.k.fx; if ('meteor glacier sword blast stars'.includes(f)) setTimeout(() => noise(.6, .2, 700), e.k.fl * 1000); else if ('bolt thunder'.includes(f)) { noise(.16, .1, 6000); beep(900, .12, 'sawtooth', .03, 120) } else if (e.k.t === 'ally') beep(560, .5, 'sine', .05, 1120); else if ('fire lava rift bash'.includes(f)) noise(.3, .1, 900); else if (e.k.job === 'bow') noise(.05, .03, 6000); else noise(.12, .05, 3000) } if (e.e === 'quake') { noise(.35, .16, 500); beep(110, .3, 'sine', .12, 45) } if (e.e === 'bless') ; if (e.e === 'shot' && e.k === 'arrow') noise(.05, .025, 6000); if (e.e === 'die' && e.u.side) beep(240, .12, 'square', .022, 70);
 }
@@ -153,7 +155,7 @@ let last = 0, acc = 0, err = 0;
 function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
   acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60 } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
-  try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if ($('banner').classList.contains('on')) V.top = k + 38; V.render(B, dt); V.top = k } } catch (x) { if (err++ < 3) console.error(x) }
+  try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if ($('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k } } catch (x) { if (err++ < 3) console.error(x) }
   if (t - hudT > 200) { hudT = t; hud(); if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
 }
 S = read(); B = new C.Battle(S);

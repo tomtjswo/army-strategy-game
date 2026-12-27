@@ -205,17 +205,17 @@ const ACT = {
 };
 const WAVES = 4, LIMIT = 100;
 class Battle {
-  constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.scroll = 0; this.heroes = ROLES.map(r => ({ id: this.uid++, side: 0, r, x: POS[r][0], z: POS[r][1], hp: 1, max: 1, st: null })); this.start() }
+  constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.tries = 0; this.scroll = 0; this.heroes = ROLES.map(r => ({ id: this.uid++, side: 0, r, x: POS[r][0], z: POS[r][1], hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
     this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
   }
-  start() { this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = POS[h.r][0]; h.z = POS[h.r][1] }); this.phase = 'march'; this.pt = 1.1; this.ev.push({ e: 'start', stage: this.S.stage }) }
+  start() { this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = POS[h.r][0] - 8; h.z = POS[h.r][1] }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   spawn() {
     const s = this.S.stage, th = theme(s), last = this.wave === WAVES, big = s % AREA === 0, n = last ? (big ? 2 : 2) : 3 + Math.floor(rnd() * 2);
     const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012);
     const mk = (d, rank, i, n) => {
       const hp = 36 * G * [1, 4.2, 15][rank] * (d[3] ? .8 : 1), at = 12.5 * G * [1, 1.7, 2.7][rank] * (d[3] ? .85 : 1);
-      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 8.8 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk: at, def: 3 * G, cd: .5 + rnd(), sk: 5, stun: 0 });
+      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 10.2 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk: at, def: 3 * G, cd: .5 + rnd(), sk: 5, stun: 0 });
     };
     for (let i = 0; i < n; i++) mk(th.mon[Math.floor(rnd() * 3)], 0, i, n);
     if (last) mk(big ? th.boss : th.mon[s % 3], big ? 2 : 1, 1, 3);
@@ -275,10 +275,10 @@ class Battle {
     S.kps += ((0) - S.kps) * dt / 90; if (S.kills2) { S.kps += S.kills2 / 90; S.kills2 = 0 }
     { const due = []; this.fx = this.fx.filter(f => (f.t -= dt) > 0 || (due.push(f), false)); due.forEach(f => f.f()) }
     if (this.phase === 'march') {
-      this.pt -= dt; this.scroll += dt * 4.2; this.heroes.forEach(h => { if (!h.dead) { h.moving = 1; this.go(h, POS[h.r][0], POS[h.r][1], 3 * dt) } });
+      this.pt -= dt; const enter = !this.wave; if (enter) { this.intro += dt; if (this.intro < .45) return } this.scroll += dt * 4.2; this.heroes.forEach(h => { if (!h.dead) { h.moving = 1; this.go(h, POS[h.r][0], POS[h.r][1], (enter ? 5.4 : 3) * dt) } });
       if (this.pt <= 0) { this.wave++; this.spawn(); this.phase = 'fight'; this.ev.push({ e: 'wave', n: this.wave }) } return;
     }
-    if (this.phase === 'end') { this.pt -= dt; if (this.pt <= 0) { if (this.won) S.stage++; this.start() } return }
+    if (this.phase === 'end') { this.pt -= dt; if (this.won && this.pt < 1.25) this.heroes.forEach(h => { h.x += 7.5 * dt; h.moving = 1 }); if (this.pt <= 0) { if (this.won) S.stage++; this.start() } return }
     this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
     const tank = this.heroes[0], near = u => en.reduce((b, m) => !b || Math.hypot(m.x - u.x, m.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? m : b, null);
     for (const h of al) {
@@ -302,16 +302,16 @@ class Battle {
       else {
         if (m.rank === 2) m.sk -= dt;
         if (m.rank === 2 && m.sk <= 0 && d < 4) { m.sk = 7; m.cd = 1.6; this.act(m, 'slam', () => { this.ev.push({ e: 'quake', u: m }); this.heroes.forEach(h => { if (!h.dead) this.hurt(h, m.atk * .8, m) }) }) }
-        else if (d > reach) { this.go(m, t.x, t.z, (m.x > 6 ? 4.6 : 1.9) * sl * dt); m.moving = 1 }
+        else if (d > reach) { this.go(m, t.x, t.z, (m.x > 6 ? 5.6 : 1.9) * sl * dt); m.moving = 1 }
         else if (m.x > 4.9) { this.go(m, 4.8, m.z, 1.9 * sl * dt); m.moving = 1 } // 사거리가 닿아도 싸움터 안까지 걸어 들어온다. 안 그러면 서로 닿지 않는 곳에서 멈춘다
         else if (m.cd <= 0) { m.cd = m.ranged ? 1.9 : 1.6; if (m.ranged) this.act(m, 'shoot', () => this.shot(m, t, 'dark', .32, () => this.hurt(t, m.atk, m))); else this.act(m, 'melee', () => this.hurt(t, m.atk, m)) }
       }
       for (const o of en) if (o !== m) { const dx = m.x - o.x, dz = m.z - o.z, l = Math.hypot(dx, dz) || .01, w = 1.25 + (m.rank === 2 || o.rank === 2 ? .7 : 0); if (l < w) { const k = (w - l) * Math.min(1, dt * 5) * (m.rank === 2 ? .2 : .5); m.x += dx / l * k; m.z += (dz / l || .1) * k } }
       m.z = Math.max(-3, Math.min(3, m.z));
     }
-    if (this.heroes.every(h => h.dead) || this.time > LIMIT) { this.won = false; this.phase = 'end'; this.pt = 1.8; this.ev.push({ e: 'fail', late: this.time > LIMIT }) }
+    if (this.heroes.every(h => h.dead) || this.time > LIMIT) { this.won = false; this.tries++; this.phase = 'end'; this.pt = 2.4; this.ev.push({ e: 'fail', late: this.time > LIMIT }) }
     else if (this.mon.every(m => m.dead)) {
-      this.fx = []; if (this.wave < WAVES) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.phase = 'end'; this.pt = 1.3; this.ev.push({ e: 'clear', stage: S.stage }) }
+      this.fx = []; if (this.wave < WAVES) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.tries = 0; this.phase = 'end'; this.pt = 2.7; this.ev.push({ e: 'clear', stage: S.stage }); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.hp = h.max * .5 } h.bf = []; h.busy = 0; this.ev.push({ e: 'act', u: h, k: { tank: 'tankCry', heal: 'healS', bow: 'bowB', mage: 'mageC' }[h.r], dur: 1.35, c: .45, n: 0 }) }) }
     }
   }
   go(u, x, z, s) { const dx = x - u.x, dz = z - u.z, l = Math.hypot(dx, dz); if (l <= s) { u.x = x; u.z = z } else { u.x += dx / l * s; u.z += dz / l * s } }
