@@ -88,7 +88,7 @@ function fresh() {
   const eq = {}; ROLES.forEach(r => { eq[r] = {}; SLOTS.forEach(s => eq[r][s] = null) });
   const sk = {}; ROLES.forEach(r => sk[r] = [SLIST[r][0].id]);
   const hs = {}; ROLES.forEach(r => hs[r] = { lv: 1, exp: 0, job: 0, free: 0 });
-  return { v: 1, bal: 4, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
+  return { v: 1, bal: 4, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, gear: 1, safe: 0, snd: 1, shadow: 1 } };
 }
 /* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다. kept: 합류가 늦춰지기 전에 이미 함께하던 동료 */
 const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r) || !!S.kept && S.kept.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
@@ -130,16 +130,24 @@ const equipped = S => ROLES.flatMap(r => SLOTS.map(s => S.eq[r][s]).filter(Boole
 const find = (S, id) => S.bag.find(i => i.id === id) || equipped(S).find(i => i.id === id);
 const owner = (S, id) => ROLES.find(r => SLOTS.some(s => S.eq[r][s] && S.eq[r][s].id === id));
 function gain(S, m) { S.stones += m.stones; S.dust += m.dust }
+/* 알아서 챙기기(set.gear): 더 좋은 장비는 바로 끼우고, 남는 장비는 분해한다.
+   잠근 것, 영웅·전설, 레벨이 모자라 아직 못 끼는 더 좋은 장비는 남긴다 */
+const spare = (S, i) => !i.k && i.q < 3 && score(i) <= score(S.eq[i.r][i.s]);
+function tidy(S) { const n = autoEquip(S), m = dismantle(S, S.bag.filter(i => spare(S, i)).map(i => i.id)); return { n, k: m.n } }
 /* 가방에 넣기. 자동 분해 등급이거나 가방이 꽉 차면 재료로 바뀐다. */
 function addItem(S, it) {
   const better = tierLv(it.t) <= lvOf(S, it.r) && score(it) > score(S.eq[it.r][it.s]);
+  if (S.set.gear) {
+    if (better) { const old = S.eq[it.r][it.s]; it.n = 0; S.eq[it.r][it.s] = it; if (!old) return 'wear'; if (spare(S, old)) { gain(S, salvage(old)); return 'wear' } it = old; it.n = 0 }
+    else if (spare(S, it)) { gain(S, scrap(it)); return 'scrap' }
+  }
   if (it.q <= S.set.auto && !better) { gain(S, scrap(it)); return 'scrap' }
   S.bag.push(it);
   if (S.bag.length > BAG) {
-    const c = S.bag.filter(i => !i.k && !i.p && !i.o.length && i.q < 3).sort((a, b) => score(a) - score(b))[0] || it;
-    S.bag.splice(S.bag.indexOf(c), 1); gain(S, scrap(c)); if (c === it) return 'scrap';
+    const c = S.bag.filter(i => !i.k && !i.p && !i.o.length && i.q < 3).sort((a, b) => score(a) - score(b))[0] || S.set.gear && S.bag.filter(i => !i.k && score(i) <= score(S.eq[i.r][i.s])).sort((a, b) => score(a) - score(b))[0] || it;
+    S.bag.splice(S.bag.indexOf(c), 1); gain(S, salvage(c)); if (c === it && !(S.set.gear && better)) return 'scrap';
   }
-  return 'bag';
+  return S.set.gear && better ? 'wear' : 'bag';
 }
 function dismantle(S, ids) {
   const m = { stones: 0, dust: 0, n: 0 };
@@ -173,12 +181,15 @@ function removeItem(S, id) {
   ROLES.forEach(r => SLOTS.forEach(s => { if (S.eq[r][s] && S.eq[r][s].id === id) S.eq[r][s] = null }));
 }
 /* 자체 강화: ok 성공 / keep 유지 / boom 파괴 / poor 재료 부족 / max */
+const SAFE = 5; // 안전 강화: 비용이 다섯 배인 대신 터지지 않는다
+const safeOn = (S, it) => !!S.set.safe && BOOM[it.p] > 0;
+const upCost = (S, it) => reinCost(it) * (safeOn(S, it) ? SAFE : 1);
 function reinforce(S, id, roll = rnd() * 100) {
   const it = find(S, id); if (!it) return 'none'; if (it.p >= MAXP) return 'max';
-  const c = reinCost(it); if (S.stones < c) return 'poor';
+  const c = upCost(S, it), safe = safeOn(S, it); if (S.stones < c) return 'poor';
   S.stones -= c; it.u = (it.u || 0) + c;
   if (roll < OK[it.p]) { it.p++; return 'ok' }
-  if (roll >= 100 - BOOM[it.p]) { gain(S, scrap(it)); removeItem(S, id); S.broken++; return 'boom' }
+  if (!safe && roll >= 100 - BOOM[it.p]) { gain(S, scrap(it)); removeItem(S, id); S.broken++; return 'boom' }
   return 'keep';
 }
 /* 능력 부여: 새 능력을 뽑아 후보(c)로 둔다. 처음이면 바로 적용. */
@@ -260,6 +271,7 @@ function reward(S, stage, rank, ev, part = 1) {
   if (rnd() < .35 || rank) S.dust += am(1.1);
   const ups = addExp(S, (mlv(stage) + 2) * k * (1 + partyOpt(S, 'exp')), stage);
   if (ev) ups.forEach(u => ev.push({ e: 'level', ...u }));
+  if (ups.length && S.set.gear) tidy(S);
   if (part === 1) S.dry++; let n = part < 1 ? (rnd() < part * [.07, .35, 1][rank] ? 1 : 0) : rank === 2 ? 2 : (rnd() < [.07, .35][rank] || S.dry > 24) ? 1 : 0;
   while (n--) { S.dry = 0; const it = makeItem(S, t, rank * .8), w = addItem(S, it); if (ev) ev.push({ e: 'drop', it, w }) }
 }
@@ -303,7 +315,7 @@ const ACT = {
 /* 난이도 곡선. k: [스테이지, 세기] 사이를 부드럽게 잇는다(여기에 스테이지마다 5%가 더 붙는다). boss: 보스의 체력·공격력 배수.
    a: 공격력에만 더 곱하는 값. th: 지역마다 괴물 조합이 달라 생기는 차이를 메운다. wave: 라운드마다의 세기.
    재도전 보상: 같은 스테이지에서 질 때마다 bonus[0] 씩, 최대 bonus[1] 까지 더 받는다. 깨면 사라진다. 진 횟수는 S.grit 에 센다 */
-const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.95], [30, 2.95], [45, 2.65], [60, 2.2], [80, 2.15], [100, 2], [130, 1.55], [200, .55]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [5.6, 1.7], bonus: [.06, .6] };
+const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.95], [30, 2.95], [45, 2.65], [60, 2.2], [80, 2.15], [100, 2], [130, 1.55], [200, .55]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [5.6, 1.7], late: .3, bonus: [.06, .6] };
 const shape = (s, K = CURVE.k) => { let i = 0; while (i < K.length - 2 && s >= K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return x * Math.pow(y / x, (s - a) / (b - a)) };
 const lost = S => S.grit && S.grit.s === S.stage ? S.grit.n : 0, bonus = S => Math.min(CURVE.bonus[1], CURVE.bonus[0] * lost(S));
 const WAVES = 4, LIMIT = 100, GAP = 1.5, BGAP = [4.2, 3.4]; // 보스 스킬 사이 쉬는 시간: 평소, 분노
@@ -318,7 +330,7 @@ class Battle {
   }
   start() { this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
-  static stat(s, rank, ranged, S) { const e = ease(S, s), G = 1.05 * Math.pow(1.05, s - 1) * shape(s) * CURVE.th[tierOf(s) % CURVE.th.length], B = CURVE.boss, far = !ranged ? [1, 1] : rank === 1 ? [.92, .95] : [.8, .85]; return { hp: 36 * G * e[0] * [1, 4.2, B[0]][rank] * far[0], atk: 12.5 * G * e[1] * shape(s, CURVE.a) * [1, 1.7, B[1]][rank] * far[1], def: 3 * G * e[0] } }
+  static stat(s, rank, ranged, S) { const e = ease(S, s), G = 1.05 * Math.pow(1.05, s - 1) * shape(s) * CURVE.th[tierOf(s) % CURVE.th.length], q = 1 - CURVE.late * Math.min(1, Math.max(0, s - 100) / 70), B = [CURVE.boss[0] * q, CURVE.boss[1] * q], far = !ranged ? [1, 1] : rank === 1 ? [.92, .95] : [.8, .85]; return { hp: 36 * G * e[0] * [1, 4.2, B[0]][rank] * far[0], atk: 12.5 * G * e[1] * shape(s, CURVE.a) * [1, 1.7, B[1]][rank] * far[1], def: 3 * G * e[0] } }
   spawn() {
     const s = this.S.stage, th = theme(s), last = this.wave === this.waves, big = s % AREA === 0, n = last ? (big ? 2 : 2) : 3 + Math.floor(rnd() * 2);
     const mk = (d, rank, i, n) => {
@@ -551,7 +563,7 @@ function load(raw) {
   ROLES.forEach(r => SLOTS.forEach(s => { const it = ok(d.eq[r] && d.eq[r][s], r); S.eq[r][s] = it && it.s === s && it.r === r ? it : null }));
   S.bag = (Array.isArray(d.bag) ? d.bag : []).map(i => ok(i)).filter(Boolean).slice(0, BAG); S.nid = Math.max(I(num(d.nid, 1, 1e12, 1)), ...[0, ...seen].map(x => x + 1));
   ROLES.forEach(r => { const a = d.sk && d.sk[r]; S.sk[r] = Array.isArray(a) ? [...new Set(a)].filter(k => SKILL[k] && !SKILL[k].ps && SKILL[k].job === r && canUse(S, SKILL[k])).slice(0, SMAX) : []; if (!Array.isArray(a) || a.some(k => SKILL[k] && SKILL[k].ps)) learned(S, r).filter(k => !k.ps && !S.sk[r].includes(k.id)).sort((x, y) => y.lv - x.lv).forEach(k => { if (S.sk[r].length < SMAX) S.sk[r].push(k.id) }) }); // 패시브로 바뀐 스킬이 끼워져 있던 저장은 빈 칸을 배운 스킬로 채운다
-  const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
+  const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), gear: t.gear ? 1 : 0, safe: t.safe ? 1 : 0, snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
   if (d.grit && typeof d.grit === 'object') S.grit = { s: I(num(d.grit.s, 1, 9999, 1)), n: I(num(d.grit.n, 0, 9999, 0)) };
   if (d.bal >= 2 && d.bal <= 4) { const z = d.ez; if (z && typeof z === 'object') S.ez = { s: I(num(z.s, 1, 9999, 1)), h: num(z.h, .02, 1, 1), a: num(z.a, .02, 1, 1) }; if (d.bal === 2 && S.stage > 30) { const e = ease(S, S.stage); S.ez = { s: S.stage, h: e[0] * SOFT, a: e[1] * SOFT } } } else S.ez = easeFor(S); // 2.20까지의 저장: 보통 스테이지가 세진 만큼 덜어 주고 100 스테이지에 걸쳐 돌아온다
   return S;
@@ -563,6 +575,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { CURVE, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { CURVE, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
