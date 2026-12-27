@@ -50,7 +50,7 @@ async function sync(playT) {
       if (await put(ut)) return ok(); // 그 사이 다른 기기가 썼으면 처음부터
     }
     throw new Error('busy');
-  } catch (e) { console.warn('이어하기', e); if (!paused) tell(navigator.onLine === false ? '인터넷이 없어 이 기기에만 저장 중이에요' : '서버에 닿지 않아 이 기기에만 저장 중이에요'); else H.lockRetry() }
+  } catch (e) { console.warn('이어하기', e); if (!paused) tell(/ 403$/.test(e.message) ? '서버가 저장을 거절했어요. Firebase의 Firestore 규칙을 확인해 주세요' : navigator.onLine === false ? '인터넷이 없어 이 기기에만 저장 중이에요' : '서버에 닿지 않아 이 기기에만 저장 중이에요'); else H.lockRetry() }
   finally { lock = false; if (again !== null) { const p = again; again = null; sync(p) } }
 }
 async function tick() {
