@@ -85,6 +85,12 @@ const reinCost = it => Math.ceil((3 + it.t * 2) * (1.4 + it.p * 1.1 + it.p * it.
 const enchCost = it => Math.ceil((8 + it.t * 5) * (.5 + it.q * .6));
 const scrap = it => ({ stones: Math.ceil((1 + it.t * .7) * (it.q + 1) + it.p * (1 + it.t * .5)), dust: Math.ceil((1 + it.t * .6) * (it.q * .8 + .5)) });
 
+/* 분해: 강화에 실제로 쓴 강화석(u)의 절반을 돌려받는다. 터졌을 때는 scrap만 남는다. */
+const refund = it => it.p ? Math.floor((it.u || 0) / 2) : 0;
+const salvage = it => { const m = scrap(it.p ? { ...it, p: 0 } : it); return { stones: m.stones + refund(it), dust: m.dust } };
+/* 기록이 없는 옛 장비: 1.8까지의 비용에 평균 시도 횟수를 곱해 어림한다 */
+const guessSpent = it => { let n = 0; for (let p = 0; p < it.p; p++) n += Math.ceil((1 + it.t * .8) * (2 + p * 1.5)) * 100 / OK[p]; return Math.round(n) };
+
 function makeItem(S, t, luck = 0) {
   const s = SLOTS[Math.floor(rnd() * 4)];
   const q = pickW(RAR, x => x.w * (RAR.indexOf(x) >= 2 ? 1 + luck : 1));
@@ -107,7 +113,7 @@ function addItem(S, it) {
 }
 function dismantle(S, ids) {
   const m = { stones: 0, dust: 0, n: 0 };
-  S.bag = S.bag.filter(i => { if (!ids.includes(i.id) || i.k) return true; const x = scrap(i); m.stones += x.stones; m.dust += x.dust; m.n++; return false });
+  S.bag = S.bag.filter(i => { if (!ids.includes(i.id) || i.k) return true; const x = salvage(i); m.stones += x.stones; m.dust += x.dust; m.n++; return false });
   gain(S, m); return m;
 }
 function canWear(S, it, r) { return tierLv(it.t) <= S.lv && it.r === r }
@@ -140,7 +146,7 @@ function removeItem(S, id) {
 function reinforce(S, id, roll = rnd() * 100) {
   const it = find(S, id); if (!it) return 'none'; if (it.p >= MAXP) return 'max';
   const c = reinCost(it); if (S.stones < c) return 'poor';
-  S.stones -= c;
+  S.stones -= c; it.u = (it.u || 0) + c;
   if (roll < OK[it.p]) { it.p++; return 'ok' }
   if (roll >= 100 - BOOM[it.p]) { gain(S, scrap(it)); removeItem(S, id); S.broken++; return 'boom' }
   return 'keep';
@@ -351,6 +357,7 @@ function cleanItem(i, hint) {
   if (!i || !SLOTS.includes(i.s)) return null; const role = ROLES.includes(i.r) ? i.r : i.s === 'weapon' ? null : hint || ROLES[Math.floor(Math.abs(+i.id || 0)) % 4]; if (!role) return null;
   const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, Math.max(OPT[l.k][1], optMax(l.k, { t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)) })), 0) }));
   const o = { id: Math.floor(num(i.id, 1, 1e12, 0)), s: i.s, r: role, t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)), p: Math.floor(num(i.p, 0, MAXP, 0)), o: ops(i.o), n: i.n ? 1 : 0, k: i.k ? 1 : 0 };
+  if (o.p) o.u = Math.floor(num(i.u, 0, 1e15, guessSpent(o)));
   if (i.c) o.c = ops(i.c); return o.id ? o : null;
 }
 function load(raw) {
@@ -372,6 +379,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
