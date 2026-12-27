@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#241a38"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="블록 스쿼드">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="font/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head><body>
 <div id="app">
   <section id="battle" aria-label="전투">
     <canvas id="gl"></canvas><canvas id="ov"></canvas>
     <div id="hud"><div class="stg" role="button" tabindex="0" data-a="map" aria-label="월드맵 열기"><div class="s1"><small>스테이지</small><b id="stage">1-1</b><span id="land"></span></div><div class="s2"><b id="round"></b><span id="waves"></span></div><div class="mb" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1 3h4v11H1zM11 2h4v11h-4z" fill="#fff6dc"/><path d="M5 2h6v11H5z" fill="#c98a3a"/><path d="M7 5h2v2H7zM7 9h2v2H7z" fill="#7a2f3a"/></svg><b>지도</b></div></div><div class="pill res"><span class="cur"><svg class="ic"><use href="#i-stone"/></svg><b id="stones">0</b></span><span class="cur"><svg class="ic"><use href="#i-dust"/></svg><b id="dust">0</b></span></div></div>
-    <div id="awaymsg">작은 창에서 싸우는 중이에요</div><button id="mini" data-a="mini" hidden>작은 창</button><div id="card" role="status"></div><div id="banner" role="status"></div>
+    <div id="awaymsg">작은 창에서 싸우는 중이에요</div><button id="quit" data-a="tquit" hidden>그만하기</button><button id="mini" data-a="mini" hidden>작은 창</button><div id="card" role="status"></div><div id="banner" role="status"></div>
   </section>
   <section id="side">
     <div id="status"><div id="team" role="button" tabindex="0" data-a="squad" aria-label="스쿼드 보기"></div><p id="log" aria-live="off"></p></div>
@@ -23,5 +23,5 @@
 </div>
 <div id="mapw" hidden><div id="win" role="dialog" aria-modal="true" aria-label="월드맵"></div></div><div id="modal" hidden></div><div id="lock" hidden></div><div id="inst" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-stone" viewBox="0 0 16 16"><path d="M8 1l6 3.5v7L8 15l-6-3.5v-7z" fill="#5d7fb8"/><path d="M8 1l6 3.5L8 8 2 4.500z" fill="#a9c8f5"/><path d="M8 8l6-3.500v7L8 15z" fill="#3f5c91"/></symbol><symbol id="i-dust" viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#c98cff"/><path d="M8 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff"/></symbol></svg>
-<script src="../three.min.js"></script><script src="skills.js?v=25"></script><script src="bosses.js?v=25"></script><script src="core.js?v=25"></script><script src="rig.js?v=25"></script><script src="gear.js?v=25"></script><script src="land.js?v=25"></script><script src="world.js?v=25"></script><script src="patch.js?v=25"></script><script src="view.js?v=25"></script><script src="mini.js?v=25"></script><script src="cloud-config.js?v=25"></script><script src="cloud.js?v=25"></script><script src="audio.js?v=25"></script><script src="ui.js?v=25"></script>
+<script src="../three.min.js"></script><script src="skills.js?v=26"></script><script src="bosses.js?v=26"></script><script src="jobs.js?v=26"></script><script src="core.js?v=26"></script><script src="rig.js?v=26"></script><script src="gear.js?v=26"></script><script src="land.js?v=26"></script><script src="world.js?v=26"></script><script src="patch.js?v=26"></script><script src="view.js?v=26"></script><script src="mini.js?v=26"></script><script src="cloud-config.js?v=26"></script><script src="cloud.js?v=26"></script><script src="audio.js?v=26"></script><script src="ui.js?v=26"></script>
 </body></html>

@@ -40,7 +40,13 @@ const S = [
 const AGAIN = [['', '', 0], ['깊은 밤 ', '#0c1440', .5], ['핏빛 ', '#a01a2a', .42], ['안개 낀 ', '#a8b4c0', .5], ['황혼의 ', '#ff9a4a', .4], ['저주받은 ', '#3a7a2a', .45]];
 let P = 384; const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }, hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), blend = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('') };
+/* 전직 시련의 탑 세 층 */
+const TOWER = [
+  { n: '시련의 탑, 돌의 방', a: { sky: ['#1c2236', '#2a3350', '#3a4668', '#56638a'], moon: '', far: '#2c3450', near: '#1c2238', grass: '#a8b0c4', edge: '#6a7390', tuft: '#c4ccdf', dirt: '#3e4560', speck: '#2c3248' }, main: 'arch:85', props: 'brazier:15 pillar:50 pillar:160 brazier:195 pillar:225 arch:265 pillar:335', air: 'dust' },
+  { n: '시련의 탑, 거울의 방', a: { sky: ['#16304a', '#235070', '#3f86a4', '#8fd0e0'], moon: '', far: '#3a708c', near: '#1e3e58', grass: '#dcf0fa', edge: '#8fb8d0', tuft: '#ffffff', dirt: '#4a7088', speck: '#365468' }, main: 'mirror:70', props: 'candle:20 mirror:130 pillar:40 candle:190 mirror:215 pillar:265 mirror:290', air: 'glint' },
+  { n: '시련의 탑, 별의 방', a: { sky: ['#0a0822', '#1a1044', '#32206e', '#5a3a9e'], moon: '#ffe88a', far: '#241658', near: '#120a34', grass: '#8a78e0', edge: '#54429e', tuft: '#c0b0ff', dirt: '#2a1c5c', speck: '#ffe88a' }, main: 'planet:70', props: 'rune:15 gem:45 rune:160 gem:190 planet:240 rune:315', air: 'star' }];
 function scene(stage) {
+  if (stage > 1e6) { const t = stage - 1e6, w = TOWER[t - 1]; return { ...w.a, n: w.n, main: w.main, props: w.props, air: w.air, id: 700 + t, loop: 0 } }
   const n = stage - 1, i = n % S.length, a = AREA[Math.floor(i / 10)], s = S[i], loop = Math.floor(n / S.length), ag = AGAIN[loop % AGAIN.length], L = { n: ag[0] + s[0], main: s[1], props: s[2], air: s[3], id: stage, loop };
   const tn = (c, k) => { if (!c) return c; if (s[4]) c = blend(c, s[4], s[5] * k); if (ag[1]) c = blend(c, ag[1], ag[2] * k); return c };
   L.sky = a.sky.map(c => tn(c, 1)); L.moon = s[6] ? '' : a.moon; L.far = tn(a.far, .9); L.near = tn(a.near, .55); for (const k of ['grass', 'edge', 'tuft', 'dirt', 'speck']) L[k] = tn(a[k], .38); return L;

@@ -36,7 +36,20 @@ const B = {
   '태엽 군주': { c: '#ffb85a', rage: '태엽 군주가 폭주한다!', sk: [
     { id: 'saw', n: '톱니 투척', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#ffc878', d: '커다란 톱니바퀴를 던져 네 명까지 갈라요' },
     { id: 'steam', n: '증기 분사', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .07, c: '#fff0e0', d: '뜨거운 증기로 모두를 세 번 치고 화상을 입혀요' },
-    { id: 'core', n: '과열 폭발', m: 'bSun', t: 'all', x: .88, fl: .1, stun: .5, c: '#ff8a3a', d: '몸속 화로를 터뜨려 모두를 치고 0.5초 기절시켜요' }] }
+    { id: 'core', n: '과열 폭발', m: 'bSun', t: 'all', x: .88, fl: .1, stun: .5, c: '#ff8a3a', d: '몸속 화로를 터뜨려 모두를 치고 0.5초 기절시켜요' }] },
+  /* 전직 시련의 탑 */
+  '시련의 문지기': { c: '#bcd0f0', rage: '문지기가 힘을 드러낸다!', sk: [
+    { id: 'rock', n: '돌덩이 던지기', m: 'bThrow', t: 'zone', r: 1.9, x: 1.2, fl: .42, c: '#d8e0f0', d: '큰 돌을 던져요' },
+    { id: 'jump', n: '바닥 울리기', m: 'bJump', t: 'all', x: .9, c: '#ffd08a', d: '뛰어올라 바닥을 울려요' },
+    { id: 'armor', n: '돌 갑옷', m: 'bGuard', t: 'self', guard: 4, c: '#bcd0f0', d: '4초 동안 피해를 절반만 받아요' }] },
+  '거울의 기사': { c: '#bfeaff', rage: '거울이 깨어지며 본모습이 드러난다!', sk: [
+    { id: 'spear', n: '거울 창', m: 'bThrow', t: 'one', x: 1.1, fl: .32, stun: .6, c: '#bff4ff', d: '거울 창을 던져 0.6초 기절시켜요' },
+    { id: 'blink', n: '거울 넘기', m: 'bBlink', t: 'blink', x: 1.3, fl: .2, c: '#d8f0ff', d: '거울 속으로 사라졌다가 눈앞에 나타나 베어요' },
+    { id: 'beam', n: '반사광', m: 'bBeam', t: 'all', x: .4, ht: 4, gap: .2, fl: .05, c: '#e8fbff', d: '빛을 모아 네 번 태워요' }] },
+  '별의 심판자': { c: '#ffc8ff', rage: '별들이 심판자에게 모여든다!', sk: [
+    { id: 'orbs', n: '별 구슬', m: 'bCast', t: 'rand', x: .34, ht: 6, gap: .13, fl: .42, c: '#d8a0ff', d: '쫓아가는 별 구슬 6개를 날려요' },
+    { id: 'judge', n: '별의 벼락', m: 'bRaise', t: 'multi', ct: 1, x: 1.2, fl: .12, stun: .7, c: '#ffe8a0', d: '벼락을 내리꽂아 0.7초 기절시켜요' },
+    { id: 'sun', n: '별의 종말', m: 'bSun', t: 'all', x: 1.7, fl: .5, c: '#ff9af0', d: '커다란 별을 떨어뜨려요' }] }
 };
 if (typeof module !== 'undefined') module.exports = B; else g.Bosses = B;
 })(typeof window === 'undefined' ? globalThis : window);
