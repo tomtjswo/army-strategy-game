@@ -69,7 +69,7 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
     return `<div class="set"><div class="line"><span>${saveOK ? '5초마다 자동으로 저장됩니다' : '<span class="dn1">이 브라우저는 저장을 막고 있어요. 저장 코드를 보관하세요</span>'}</span><button data-a="save">지금 저장</button></div>
 <label>소리<input type="checkbox" id="snd" ${S.set.snd ? 'checked' : ''}></label>
 <label>주울 때 자동 분해<select id="auto">${[[-1, '안 함'], [0, '일반'], [1, '고급 이하'], [2, '희귀 이하']].map(([v, n]) => `<option value="${v}" ${S.set.auto === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p style="color:var(--mute);font-size:13.5px">지금 낀 것보다 좋은 장비는 자동 분해하지 않아요.</p>
-<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
+${appBox()}<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
 <button data-a="reset" style="color:var(--bad)">처음부터 다시 하기</button></div>`;
   }
 };
@@ -110,7 +110,23 @@ async function forge(all) {
 }
 async function ench() { if (busy) return; const it = C.find(S, fsel); if (!it || S.dust < C.enchCost(it)) return; busy = true; document.querySelectorAll('#page .dock button').forEach(b => b.disabled = true); beep(500, .4, 'sine', .07, 1400); sparks(26, ['#c98cff', '#fff', '#8fe3ff'], 100); const o = $('onit'); o && o.animate([{ transform: 'none' }, { transform: 'translateY(-16px)' }, { transform: 'none' }], 480); await wait(420); const r = C.enchant(S, it.id); save(); B.refresh(); busy = false; if (tab === 'forge') { draw(); const m = $('res'); if (m) { m.textContent = r === 'choose' ? '어느 쪽을 쓸지 골라 주세요' : '능력이 붙었어요!'; m.className = 'up1' } } }
 
+/* 앱 설치: 매니페스트가 있는 주소에서만 켜진다. 새 버전은 앱을 켤 때 저절로 받고, 켜 둔 채면 버튼으로 바꾼다 */
+const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+let inst = null, newVer = false;
+function appBox() {
+  if (!APP || solo() && !newVer) return '';
+  const body = newVer ? '<p>새 버전을 받았어요. 저장한 뒤 바로 바꿉니다.</p><button class="go" data-a="update">새 버전으로 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : IOS ? '<p>사파리 아래쪽 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고르세요.<br>앱은 저장이 따로라서, 하던 게임은 아래 저장 코드로 옮기세요.</p>' : '<p>브라우저 메뉴에서 <b>앱 설치</b>나 <b>홈 화면에 추가</b>를 고르세요.</p>';
+  return `<h2>앱</h2><div class="appbox">${body}</div>`;
+}
+if (APP) {
+  const redraw = () => { if (tab === 'set' && !($('code') && $('code').value)) draw() };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; redraw() }); addEventListener('appinstalled', () => { inst = null; redraw() });
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { newVer = true; redraw() } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(g => document.addEventListener('visibilitychange', () => { if (!document.hidden) g.update().catch(() => { }) })).catch(e => console.warn('오프라인 저장을 켤 수 없어요', e));
+}
 const ACTS = {
+  install: () => { if (inst) { inst.prompt(); inst = null; draw() } }, update: () => { save(); location.reload() },
   sk: d => { const k = C.SKILL[d.id]; if (C.setSkill(S, d.id)) { swap = ''; B.refresh(); save() } else { swap = k.id; $('page').scrollTop = 0 } draw() }, noswap: () => { swap = ''; draw() },
   slot: d => { const i = +d.i; if (swap) C.setSkill(S, swap, i); else C.setSkill(S, S.sk[who][i]); swap = ''; B.refresh(); save(); draw() },
   who: d => { who = d.r; swap = ''; draw() }, filt: d => { filt = d.f; draw() }, item: d => { cur = +d.id; const it = C.find(S, cur); if (it) it.n = 0; sheet(); draw() }, close: () => { cur = 0; sheet() },

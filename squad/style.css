@@ -143,3 +143,4 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 @media(max-width:374px) and (max-aspect-ratio:1/1){#app:is([data-tab=forge],[data-tab=skill]) #round{display:none}}
 @media(min-width:1500px) and (min-height:800px){.stg{padding:10px 16px 12px;gap:8px}.stg small{font-size:16px}#stage{font-size:30px}#land{font-size:20px}#round{font-size:18px;min-width:98px}#waves{zoom:1.35}#banner{top:112px;font-size:34px}#card b{font-size:72px}#card span{font-size:32px}#card small{font-size:22px}}
 @media(prefers-reduced-motion:reduce){#waves .now{animation:none}}
+.appbox{background:var(--tile);border-radius:3px;padding:12px;display:grid;gap:10px;line-height:1.55}.appbox p{margin:0}
