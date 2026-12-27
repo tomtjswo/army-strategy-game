@@ -212,3 +212,4 @@ button.eq{background:none!important}.worn .eq{justify-content:center}
 @media(max-width:374px){#app .stg{column-gap:5px}.stg .s2{gap:5px!important}#round{font-size:12px}#waves i{width:10px;height:10px;margin-right:6px}#waves i::before{left:10px;top:4px;width:6px}#waves .end{width:14px;height:14px}}
 .slots.four small{font:700 12px/1 G11,sans-serif;color:var(--pick)}.slots.four small b{font:inherit}.slots.four .xb{display:block;width:80%;height:6px;background:var(--deep);overflow:hidden}.slots.four .xb i{display:block;height:100%;background:#5fe07a}.slots.four .none{min-height:98px}.card h2 small b{font:inherit}
 @media(max-width:374px) and (max-aspect-ratio:1/1){#app:not([data-tab=forge],[data-tab=skill]) #card{padding-top:44px}}
+.eb{width:18px;font-size:15px;color:#1d1430}@media(max-width:374px){.eb{width:16px;font-size:14px}}

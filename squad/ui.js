@@ -18,8 +18,8 @@ const pic = it => V ? V.icon(it) : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BA
 const shd = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * k + (k > 1 ? 40 : 0))).toString(16).padStart(2, '0')).join('');
 const art = it => `<img src="${pic(it)}" alt="" draggable="false">`;
 const isUp = it => C.canWear(S, it, it.r) && C.score(it) > C.score(S.eq[it.r][it.s]) * 1.001;
-/* 낀 장비는 그림 옆 칸에 E 와 누가 꼈는지(두 글자)를 적는다 */
-const CODE = { tank: 'TA', bow: 'AR', heal: 'HE', mage: 'ME', rogue: 'AS', drag: 'DR' }, eb = r => `<span class="eb" aria-hidden="true"><b>E</b><i>${CODE[r]}</i></span>`;
+/* 낀 장비는 그림 옆 칸에 누가 꼈는지 한 글자와 색으로 적는다 */
+const CODE = { tank: ['T', '#6aaeff'], bow: ['A', '#7ddc5a'], heal: ['H', '#ffe45a'], mage: ['M', '#c79bff'], rogue: ['S', '#ff7070'], drag: ['D', '#4fdccb'] }, eb = r => `<span class="eb" style="background:${CODE[r][1]}" aria-hidden="true">${CODE[r][0]}</span>`;
 const cell = (it, act, o = '') => { const w = C.owner(S, it.id); return w ? `<button class="eq" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}, ${C.ROLE[w].name} 착용 중"><span class="it" style="--c:${C.RAR[it.q].c}">${art(it)}${it.k ? '<u>잠금</u>' : ''}${it.p ? `<em>+${it.p}</em>` : ''}${it.o.length ? '<q></q>' : ''}</span>${eb(w)}</button>` : cell0(it, act, o) };
 const cell0 = (it, act, o = '') => `<button class="it" style="--c:${C.RAR[it.q].c}" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}">${art(it)}${it.k ? '<u>잠금</u>' : ''}${it.p ? `<em>+${it.p}</em>` : ''}${it.o.length ? '<q></q>' : ''}${act === 'item' ? isUp(it) ? '<s class="up"></s>' : it.n ? '<s></s>' : '' : ''}</button>`;
 const deco = it => `<span class="it" style="--c:${C.RAR[it.q].c}">${art(it)}${it.p ? `<em>+${it.p}</em>` : ''}</span>`;
