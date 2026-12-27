@@ -60,7 +60,7 @@ let soonT = 0, first1 = 0; const soon = bundle => {
   soonT = setTimeout(() => { if (lock) return soon(); first1 = 0; tick() }, Math.max(lock ? 300 : 0, w, (meta.t || 0) + GAP - n));
 };
 async function tick() {
-  if (!user || !ready || lock || paused || document.hidden) return; if (meta.uid !== user.uid || !meta.ut) return sync(Date.now()); lock = true; let gone = false;
+  if (!user || !ready || lock || paused || g.asleep()) return; if (meta.uid !== user.uid || !meta.ut) return sync(Date.now()); lock = true; let gone = false;
   try {
     if (await put(meta.ut)) { if (say !== '모든 기기가 같은 저장이에요') tell('모든 기기가 같은 저장이에요') } else gone = true;
   } catch (e) { if (user) tell('인터넷이 없어 이 기기에만 저장 중이에요') } finally { lock = false }
@@ -69,7 +69,7 @@ async function tick() {
 const kicked = () => { paused = true; H.lockOther(); tell('다른 기기에서 접속해 연결이 끊겼어요') };
 /* 다른 기기가 접속했는지 자주 본다. 시간만 읽어서 가볍다 */
 async function look() {
-  if (!user || !ready || lock || paused || document.hidden || meta.uid !== user.uid || !meta.ut) return; lock = true; let gone = false;
+  if (!user || !ready || lock || paused || g.asleep() || meta.uid !== user.uid || !meta.ut) return; lock = true; let gone = false;
   try { token = await user.getIdToken(); const r = await call('GET', name() + '?mask.fieldPaths=sid'); if (r.ok && user) gone = (await r.json()).updateTime !== meta.ut } catch (e) { } finally { lock = false }
   if (gone) moved();
 }

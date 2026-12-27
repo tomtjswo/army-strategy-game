@@ -187,7 +187,7 @@ let lookT = 0, inst = null, newVer = false, oldLock = false, newAt = 0, touchT =
 const UKEY = KEY + '-upd', verLook = () => { lookT = Date.now(); if (swReg && !newVer && navigator.onLine !== false) swReg.update().then(() => fetch('patch.js?t=' + Date.now(), { cache: 'no-store' })).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/v: '([\d.]+)'/), tried = localStorage.getItem(UKEY); // 받아 둔 것을 놓쳤을 때: 서버 버전과 다르면 한 번만 다시 연다
   if (m && m[1] !== PV && tried !== m[1]) setTimeout(() => { if (!newVer) { newVer = true; newAt = Date.now(); localStorage.setItem(UKEY, m[1]) } }, 20000) }).catch(() => { }) };
 function swap2() {
-  if (!newVer || document.hidden || booting && !oldLock) return; // 안 보이는 창이 바뀌면 다른 기기의 접속을 뺏는다
+  if (!newVer || document.hidden || Mini.win || booting && !oldLock) return; // 안 보이는 창이 바뀌면 다른 기기의 접속을 뺏는다
   if (!oldLock && (halt || CL && CL.paused || busy || held || !$('modal').hidden || cur || info || mapS || news || $('code') && $('code').value || Date.now() - touchT < 3000)) return;
   if (!oldLock && (B.phase === 'end' && B.won || (B.phase !== 'march' || B.wave) && Date.now() - newAt < 45000)) return; // 깬 직후에는 아직 다음 스테이지로 안 넘어가 있어 기다린다
   try { const n = Date.now(); if (n - (+sessionStorage.getItem(UKEY) || 0) < 120000) return; sessionStorage.setItem(UKEY, n) } catch (e) { return } newVer = false; save(); location.reload();
@@ -228,6 +228,7 @@ const ACTS = {
   install: () => { if (inst) { inst.prompt(); inst = null; draw() } }, update: () => { save(); location.reload() },
   vcheck: verCheck, getnew: async () => { save(); try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update() } catch (e) { } location.reload() },
   stest: d => { SD.change('w', +d.w); SD.play('ok'); document.querySelectorAll('.stest button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === d.w)); [150, 600, 1050].forEach((t, i) => setTimeout(() => { snd(['ok', 'levelup', 'clear'].find((n, k) => k === i && SD.names().FX.includes(n)) || 'ok'); const m = $('smsg'); if (m) m.textContent = SD.state === 'running' ? `방식 ${SD.set.w + 1}로 시험 소리를 내고 있어요` : `소리가 막혀 있어요 (${SD.state})` }, t)) },
+  mini: () => Mini.open(),
   news: () => { cur = 0; info = ''; mapS = 0; news = true; seen = PV; try { localStorage.setItem(PKEY, PV) } catch (e) { } newsDot(); sheet(); draw() },
   map: () => { if (mapS) return ACTS.close(); cur = 0; info = ''; news = false; mapS = S.stage; mapA = C.tierOf(mapS); $('sheet').hidden = true; try { localStorage.setItem(MKEY, '1') } catch (e) { } document.querySelector('.stg').classList.remove('hint'); sheet(); $('win').querySelector('.x').focus({ preventScroll: true }) },
   node: d => { mapS = +d.s; sheet(); $('win').querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, area: d => { mapA += +d.n; const s = mapA * C.AREA + 1; mapS = S.stage >= s && S.stage < s + C.AREA ? S.stage : s; sheet() },
@@ -294,19 +295,23 @@ function meet() {
 function away() { const r = C.offline(S, (Date.now() - S.t) / 1000); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save(); const h = Math.floor(r.sec / 3600), m = Math.floor(r.sec / 60) % 60; snd('reward'); ask('자리를 비운 동안', `<p>${h ? h + '시간 ' : ''}${m}분 동안 ${C.fmt(r.n)}마리를 잡았어요.</p><p>강화석 ${C.fmt(r.stones)}, 마력 가루 ${C.fmt(r.dust)}</p><p>장비 ${r.items}개</p>${r.ups.length ? `<p>${r.ups.map(u => `${C.ROLE[u.r].name} Lv ${u.from} → ${u.to}`).join('<br>')}</p>` : ''}`, '받기', () => { }, '') }
 function begin(s) { S = s; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; info = ''; mapS = 0; news = false; fresh = false; swr = ''; if (!C.isOpen(S, who)) who = 'tank'; tabs(); log('사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
 
-const fit = () => { const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
+const fit = () => { if (Mini.win) return; const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
 let last = 0, acc = 0, err = 0;
-function frame(t) {
-  requestAnimationFrame(frame); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
+let turn = 0; const next = () => { const n = ++turn; (Mini.win || window).requestAnimationFrame(() => { if (n === turn) frame() }) }; // 작은 창이 떠 있으면 그 창의 박자로 돈다(원래 창은 가려지면 멈추므로)
+function frame() {
+  next(); const t = performance.now(); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
   if (halt) dt = 0; acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60 } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
-  try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if ($('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k } } catch (x) { if (err++ < 3) console.error(x) }
-  if (t - hudT > 200) { hudT = t; hud(); if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
+  try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if (!Mini.win && $('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k; Mini.draw($('gl'), $('ov'), V.cw, V.ch) } } catch (x) { if (err++ < 3) console.error(x) }
+  if (t - hudT > 200) { hudT = t; hud(); if (Mini.win) { SD.feed(); Mini.hud($('stage').textContent, nowTxt(), $('team').innerHTML, halt ? $('lock').querySelector('h2')?.textContent || '잠시 멈췄어요' : !$('modal').hidden ? '원래 창에서 확인할 것이 있어요' : '') } if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
 }
 S = read(); if (!SD.had && !S.set.snd) SD.change('on', 0); B = new C.Battle(S); SD.music(S.stage, false);
 try { V = new View($('gl'), $('ov'), S); new ResizeObserver(fit).observe($('battle')); fit() } catch (e) { V = null; console.error(e); $('banner').textContent = '3D 화면을 켤 수 없어요. 사냥은 계속됩니다'; $('banner').classList.add('on') }
-const bootT = S.t; { const t = S.t; begin(S); S.t = t; away() } setInterval(save, 5000); requestAnimationFrame(frame); newsDot(); try { const k = KEY + '-ver', o = localStorage.getItem(k); if (o !== PV) { localStorage.setItem(k, PV); if (o) log(`<span class="up1">${PV} 버전으로 업데이트했어요. 바뀐 점은 설정 탭에 있어요</span>`, 9000) } } catch (e) { }
+/* PC 작은 창 */
+{ const m = on => { $('battle').classList.toggle('away', on); $('mini').textContent = on ? '작은 창 닫기' : '작은 창'; dirty = true };
+  Mini.init({ size: (w, h) => { if (V) { V.size(w, h); V.top = 36 } }, open: () => { m(true); next() }, close: () => { m(false); fit(); last = performance.now(); next() }, fail: () => ask('작은 창을 열지 못했어요', '브라우저가 작은 창을 막았어요. 버튼을 다시 한 번 눌러 주세요.', '확인', () => { }, '') }); $('mini').hidden = !Mini.can || !V }
+const bootT = S.t; { const t = S.t; begin(S); S.t = t; away() } setInterval(save, 5000); next(); newsDot(); try { const k = KEY + '-ver', o = localStorage.getItem(k); if (o !== PV) { localStorage.setItem(k, PV); if (o) log(`<span class="up1">${PV} 버전으로 업데이트했어요. 바뀐 점은 설정 탭에 있어요</span>`, 9000) } } catch (e) { }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').hidden && (info || cur || mapS || news)) ACTS.close(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click() } });
-let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); hid = Date.now(); if (CL) CL.hide() } else if (hid) { const t = hid; hid = 0; last = performance.now(); if (!halt) away(); if (CL) CL.show(t) } }); addEventListener('pagehide', save);
+let hid = 0; document.addEventListener('visibilitychange', () => { if (asleep()) { save(); hid = Date.now(); if (CL) CL.hide() } else if (hid) { const t = hid; hid = 0; last = performance.now(); if (!halt) away(); if (CL) CL.show(t) } }); addEventListener('pagehide', save);
 /* 클로드의 게임에서 '앱으로 가져가기'를 누르면 주소 끝에 저장 코드가 붙어 온다 */
 { const m = /^#save=(.+)$/.exec(location.hash); if (m) bring = () => { history.replaceState(null, '', location.pathname); let n = null; try { n = C.decode(decodeURIComponent(m[1])) } catch (e) { } if (n) ask('하던 저장을 가져올까요?', `가져올 저장: ${sumUp(n)}<br>지금 여기 저장: ${sumUp(S)}<br><br>지금 여기 저장은 하나 남겨 둬요.`, '가져오기', () => { backup(JSON.stringify(S)); n.t = Date.now(); begin(n); save(); if (CL) CL.now() }); else ask('가져오지 못했어요', '저장 코드에 빠진 글자가 있어요. 설정 탭에서 코드를 직접 붙여 넣어 주세요.', '확인', () => { }, '') } }
 /* 로그인해 둔 기기는 내 저장을 불러온 뒤 시작한다. 6초 안에 안 되면 이 기기의 저장으로 시작 */

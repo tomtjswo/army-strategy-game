@@ -146,23 +146,23 @@ const session = () => { try { if (navigator.audioSession) navigator.audioSession
 const IOS = !!(g.navigator && (/iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)); let chk = 0;
 function drop() { if (!A) return; const c = A; A = null; cur = null; live = 0; for (const k in last) delete last[k]; if (el) { el.pause(); el.srcObject = null } try { c.close().catch(() => { }) } catch (e) { } }
 function wake() {
-  if (!set.on || g.document && document.hidden) return;
+  if (!set.on || g.document && g.asleep()) return;
   try {
     if (!A) { const X = g.AudioContext || g.webkitAudioContext; if (!X) return; session(); wire(new X()); const b = A.createBufferSource(); b.buffer = A.createBuffer(1, 1, 22050); b.connect(A.destination); b.start(0) }
     if (el && el.srcObject && el.paused) { const p = el.play(); if (p) p.catch(() => { }) }
     if (A.state !== 'running') { const c = A, p = A.resume(); if (p) p.then(() => { if (c === A) { track(want); feed() } }, () => { }) } else if (!cur) track(want);
-    if (Date.now() - chk > 3000) { chk = Date.now(); const c = A, t = A.currentTime; setTimeout(() => { if (c === A && set.on && !document.hidden && A.currentTime === t) drop() }, 1500) }
+    if (Date.now() - chk > 3000) { chk = Date.now(); const c = A, t = A.currentTime; setTimeout(() => { if (c === A && set.on && !g.asleep() && A.currentTime === t) drop() }, 1500) }
   } catch (e) { console.warn('소리', e) }
 }
 const Snd = g.Snd = {
-  set, get had() { return had }, get state() { return !g.AudioContext && !g.webkitAudioContext ? 'none' : A ? A.state : 'wait' }, get cur() { return cur && cur.id }, get live() { return live }, canQ: !!(g.navigator && navigator.audioSession), wake, play, ev, drop,
+  set, get had() { return had }, get state() { return !g.AudioContext && !g.webkitAudioContext ? 'none' : A ? A.state : 'wait' }, get cur() { return cur && cur.id }, get live() { return live }, canQ: !!(g.navigator && navigator.audioSession), wake, play, ev, drop, feed,
   change(k, v) { set[k] = v; had = true; try { localStorage.setItem(KEY, JSON.stringify(set)) } catch (e) { } if (k === 'q' || k === 'w') { drop(); session() } if (k === 'on' && !v && A) { vol(); setTimeout(() => { if (!set.on && A) A.suspend() }, 150) } else { wake(); vol() } },
   music(stage, boss) { const r = Math.floor((stage - 1) / 10) % 8; track(boss ? 8 + r % 2 : r) },
   names: () => ({ FX: Object.keys(FX), SK: Object.keys(SK), BS: Object.keys(BS), HIT: Object.keys(HIT), DIE: Object.keys(DIE), SONG }), _test: { wire, skill, FX, SK, BS, HIT, DIE, SONG, bar, bus: () => ({ mus }) }
 };
 if (g.document) {
   for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, wake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) IOS ? drop() : A.suspend(); else wake() });
+  document.addEventListener('visibilitychange', () => { if (!A) return; if (g.asleep()) IOS ? drop() : A.suspend(); else wake() });
   timer = setInterval(feed, 100);
 }
 })(typeof window === 'undefined' ? globalThis : window);
