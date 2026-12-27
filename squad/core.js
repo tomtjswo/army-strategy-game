@@ -199,10 +199,12 @@ function setSkill(S, id, at) { // 넣기·빼기. at 이 있으면 그 칸과 �
   const k = SKILL[id]; if (!k || k.lv > lvOf(S, k.job)) return false; const a = S.sk[k.job], i = a.indexOf(id);
   if (i >= 0) { a.splice(i, 1); return true } if (at >= 0 && at < a.length) a[at] = id; else if (a.length < SMAX) a.push(id); else return false; return true;
 }
-/* e: 전투에 나간 캐릭터가 받는 경험치. 쉬는 캐릭터는 4분의 1. 레벨이 사냥터보다 높으면 저마다 덜 받는다 */
+/* 뒤처진 캐릭터 보정: 가장 높은 레벨보다 한 레벨 낮을 때마다 3%, 최대 60% 더 받는다 */
+const catchUp = (S, r) => Math.min(.6, .03 * Math.max(0, Math.max(...ROLES.map(q => S.hs[q].lv)) - S.hs[r].lv));
+/* e: 전투에 나간 캐릭터가 받는 경험치(싸우다 쓰러져도 똑같이 받는다). 쉬는 캐릭터는 4분의 1. 레벨이 사냥터보다 높으면 저마다 덜 받는다 */
 function addExp(S, e, stage = S.stage) {
   const ups = []; opened(S).forEach(r => {
-    const h = S.hs[r], was = h.lv; h.exp += e * (S.sq.includes(r) ? 1 : REST) * Math.min(1, Math.pow(.93, h.lv - mlv(stage) - 6));
+    const h = S.hs[r], was = h.lv; h.exp += e * (S.sq.includes(r) ? 1 : REST) * (1 + catchUp(S, r)) * Math.min(1, Math.pow(.93, h.lv - mlv(stage) - 6));
     while (h.exp >= needExp(h.lv)) { h.exp -= needExp(h.lv); h.lv++ } if (h.lv > was) { learn(S, r, was); ups.push({ r, lv: h.lv, sk: SLIST[r].filter(k => k.lv > was && k.lv <= h.lv) }) }
   }); S.lv = Math.max(...ROLES.map(r => S.hs[r].lv)); return ups;
 }
@@ -417,6 +419,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
