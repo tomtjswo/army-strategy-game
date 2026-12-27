@@ -9,12 +9,30 @@ const ROLE = {
   mage: { name: '마법사', wpn: '마법봉', atk: 1.35, hp: .85, def: .7, range: 5.6, cd: 1.6, skill: '운석', sd: '떨어진 자리 주변에 큰 피해', scd: 9 }
 };
 const SLOTS = ['weapon', 'helm', 'armor', 'ring'];
-const SLOT = { weapon: '무기', helm: '투구', armor: '갑옷', ring: '반지' };
+const SLOT = { weapon: '무기', helm: '투구', armor: '갑옷', ring: '장신구' };
 const RAR = [
   { n: '일반', c: '#8b95a5', m: 1, lines: 1, w: 58 }, { n: '고급', c: '#3fae5a', m: 1.25, lines: 2, w: 27 },
   { n: '희귀', c: '#3b86f0', m: 1.6, lines: 3, w: 11.5 }, { n: '영웅', c: '#a254ec', m: 2.1, lines: 3, w: 3 }, { n: '전설', c: '#f39a1f', m: 2.8, lines: 4, w: .5 }];
 const TIER = ['나무', '구리', '강철', '은빛', '수정', '용암', '서리', '용비늘', '태양', '달빛', '별빛', '심연'];
 const TCOL = ['#b98a55', '#d9824a', '#a9b8cc', '#dfe8f5', '#5fd6e8', '#f0603a', '#9cd4ff', '#4fb57a', '#ffc93d', '#b9a4f5', '#ff8fd0', '#6d4bd8'];
+/* 직업 x 부위 x 형태(레벨마다 돌아감) 이름 */
+const NOUN = {
+  tank: { weapon: ['기사검', '대검', '전투도끼', '철퇴'], helm: ['투구', '뿔투구', '대투구', '날개투구'], armor: ['흉갑', '판금갑옷', '가시갑옷', '성채갑옷'], ring: ['망토', '깃발 망토', '갈기 망토', '용날개 망토'] },
+  heal: { weapon: ['치유봉', '고리 지팡이', '꽃 지팡이', '해돋이 지팡이'], helm: ['머리띠', '사제 두건', '후광관', '화관'], armor: ['사제복', '순례복', '은총 예복', '성녀 예복'], ring: ['작은 날개', '천사 날개', '꽃잎 날개', '빛의 고리'] },
+  bow: { weapon: ['단궁', '곡궁', '칼날활', '날개활'], helm: ['깃털모자', '추적자 두건', '바람 머리띠', '사슴뿔 관'], armor: ['사냥 조끼', '추적자 옷', '바람 옷', '매 깃털옷'], ring: ['화살통', '쌍둥이 화살통', '덩굴 화살통', '매발톱 화살통'] },
+  mage: { weapon: ['마법봉', '초승달 지팡이', '결정 지팡이', '세별 지팡이'], helm: ['고깔모자', '별 모자', '현자 두건', '마도 왕관'], armor: ['로브', '띠무늬 로브', '현자 로브', '마도 로브'], ring: ['보주', '쌍둥이 보주', '마도서', '별 고리'] }
+};
+const EPI = ['', '정교한 ', '빛나는 ', '영웅의 '], LEG = { tank: '불멸의 ', heal: '여신의 ', bow: '폭풍의 ', mage: '대현자의 ' };
+/* 직업마다 다른 기본 능력치. 합친 가치는 부위별로 비슷하다. */
+const BASE = {
+  tank: { weapon: { atk: 7.4, def: 1.2 }, helm: { hp: 45, def: 1.6 }, armor: { hp: 70, def: 3.8 }, ring: { atk: 1, hp: 40, def: 1.6 } },
+  heal: { weapon: { atk: 7.2, hp: 10 }, helm: { hp: 50, def: 1.1 }, armor: { hp: 78, def: 2.8 }, ring: { atk: 3, hp: 36 } },
+  bow: { weapon: { atk: 8 }, helm: { atk: 1.5, hp: 36, def: 1 }, armor: { atk: 1.8, hp: 62, def: 2.6 }, ring: { atk: 4.8, hp: 18 } },
+  mage: { weapon: { atk: 8.2 }, helm: { atk: 2.1, hp: 31, def: .9 }, armor: { atk: 2.5, hp: 59, def: 2.2 }, ring: { atk: 5.1, hp: 14 } }
+};
+/* 희귀 이상에 붙는 고유 효과 */
+const INN = { tank: { weapon: 'ls', helm: 'hp', armor: 'def', ring: 'cdr' }, heal: { weapon: 'cdr', helm: 'hp', armor: 'def', ring: 'spd' }, bow: { weapon: 'cri', helm: 'spd', armor: 'atk', ring: 'crd' }, mage: { weapon: 'crd', helm: 'cdr', armor: 'hp', ring: 'atk' } };
+const INM = [0, 0, .4, .7, 1.1];
 const OPT = {
   atk: ['공격력', 15], hp: ['체력', 15], def: ['방어력', 20], cri: ['치명타 확률', 8], crd: ['치명타 피해', 30],
   spd: ['공격 속도', 10], ls: ['흡혈', 3], cdr: ['스킬 대기 감소', 8], exp: ['경험치', 10], mat: ['재료 획득', 12]
@@ -47,14 +65,15 @@ function fresh() {
   return { v: 1, lv: 1, exp: 0, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
 }
 const tierName = t => TIER[t % TIER.length] + (t >= TIER.length ? ' ' + (Math.floor(t / TIER.length) + 1) + '식' : '');
-const itemName = it => tierName(it.t) + ' ' + (it.s === 'weapon' ? ROLE[it.r].wpn : SLOT[it.s]) + (it.p ? ' +' + it.p : '');
+const innate = it => INM[it.q] ? { k: INN[it.r][it.s], v: Math.round(OPT[INN[it.r][it.s]][1] * INM[it.q] * 10) / 10 } : null;
+const itemName = it => (it.q === 4 ? LEG[it.r] : EPI[it.q]) + tierName(it.t) + ' ' + NOUN[it.r][it.s][it.t % 12 % 4] + (it.p ? ' +' + it.p : '');
 function itemStats(it, p = it.p) {
   const q = Math.pow(1.1, tierLv(it.t) - 1) * RAR[it.q].m * plusMul(p);
-  return { weapon: { atk: 8 * q }, helm: { hp: 45 * q, def: 1.5 * q }, armor: { hp: 70 * q, def: 3.5 * q }, ring: { atk: 4 * q, hp: 25 * q } }[it.s];
+  const b = BASE[it.r][it.s], o = {}; for (const k in b) o[k] = b[k] * q; return o;
 }
 function score(it) {
   if (!it) return 0;
-  const b = itemStats(it); let o = 0; it.o.forEach(l => o += l.v / OPT[l.k][1] * (l.k === 'exp' || l.k === 'mat' ? .04 : .09));
+  const b = itemStats(it); let o = 0; it.o.forEach(l => o += l.v / OPT[l.k][1] * (l.k === 'exp' || l.k === 'mat' ? .04 : .09)); const n = innate(it); if (n) o += n.v / OPT[n.k][1] * .09;
   return ((b.atk || 0) * 10 + (b.hp || 0) + (b.def || 0) * 10) * (1 + o);
 }
 const reinCost = it => Math.ceil((1 + it.t * .8) * (2 + it.p * 1.5));
@@ -64,7 +83,7 @@ const scrap = it => ({ stones: Math.ceil((1 + it.t * .7) * (it.q + 1) + it.p * (
 function makeItem(S, t, luck = 0) {
   const s = SLOTS[Math.floor(rnd() * 4)];
   const q = pickW(RAR, x => x.w * (RAR.indexOf(x) >= 2 ? 1 + luck : 1));
-  return { id: S.nid++, s, r: s === 'weapon' ? ROLES[Math.floor(rnd() * 4)] : '', t, q, p: 0, o: [], n: 1, k: 0 };
+  return { id: S.nid++, s, r: ROLES[Math.floor(rnd() * 4)], t, q, p: 0, o: [], n: 1, k: 0 };
 }
 const equipped = S => ROLES.flatMap(r => SLOTS.map(s => S.eq[r][s]).filter(Boolean));
 const find = (S, id) => S.bag.find(i => i.id === id) || equipped(S).find(i => i.id === id);
@@ -72,7 +91,7 @@ const owner = (S, id) => ROLES.find(r => SLOTS.some(s => S.eq[r][s] && S.eq[r][s
 function gain(S, m) { S.stones += m.stones; S.dust += m.dust }
 /* 가방에 넣기. 자동 분해 등급이거나 가방이 꽉 차면 재료로 바뀐다. */
 function addItem(S, it) {
-  const better = tierLv(it.t) <= S.lv && ROLES.some(r => (it.s !== 'weapon' || it.r === r) && score(it) > score(S.eq[r][it.s]));
+  const better = tierLv(it.t) <= S.lv && score(it) > score(S.eq[it.r][it.s]);
   if (it.q <= S.set.auto && !better) { gain(S, scrap(it)); return 'scrap' }
   S.bag.push(it);
   if (S.bag.length > BAG) {
@@ -86,7 +105,7 @@ function dismantle(S, ids) {
   S.bag = S.bag.filter(i => { if (!ids.includes(i.id) || i.k) return true; const x = scrap(i); m.stones += x.stones; m.dust += x.dust; m.n++; return false });
   gain(S, m); return m;
 }
-function canWear(S, it, r) { return tierLv(it.t) <= S.lv && (it.s !== 'weapon' || it.r === r) }
+function canWear(S, it, r) { return tierLv(it.t) <= S.lv && it.r === r }
 function equip(S, id, r) {
   const i = S.bag.findIndex(x => x.id === id); if (i < 0) return false;
   const it = S.bag[i]; if (!canWear(S, it, r)) return false;
@@ -95,11 +114,10 @@ function equip(S, id, r) {
   return true;
 }
 function autoEquip(S) {
-  const pr = { helm: ['tank', 'heal', 'mage', 'bow'], armor: ['tank', 'heal', 'mage', 'bow'], ring: ['mage', 'bow', 'tank', 'heal'] }; let n = 0;
+  let n = 0;
   SLOTS.forEach(s => {
-    const groups = s === 'weapon' ? ROLES.map(r => [r]) : [pr[s]];
-    groups.forEach(gr => {
-      const ok = i => i.s === s && (s !== 'weapon' || i.r === gr[0]) && tierLv(i.t) <= S.lv;
+    ROLES.map(r => [r]).forEach(gr => {
+      const ok = i => i.s === s && i.r === gr[0] && tierLv(i.t) <= S.lv;
       const before = gr.map(r => S.eq[r][s]).filter(Boolean);
       const all = before.concat(S.bag.filter(ok)).sort((a, b) => score(b) - score(a)), top = all.slice(0, gr.length);
       S.bag = S.bag.filter(i => !top.includes(i));
@@ -136,7 +154,7 @@ function choose(S, id, take) { const it = find(S, id); if (it && it.c) { if (tak
 
 function heroStats(S, r) {
   const R = ROLE[r], f = Math.pow(1.055, S.lv - 1), a = { atk: 8 * f, hp: 95 * f, def: 4 * f }, o = {}; OPTK.forEach(k => o[k] = 0);
-  SLOTS.forEach(s => { const it = S.eq[r][s]; if (!it) return; const b = itemStats(it); for (const k in b) a[k] += b[k]; it.o.forEach(l => o[l.k] += l.v) });
+  SLOTS.forEach(s => { const it = S.eq[r][s]; if (!it) return; const b = itemStats(it); for (const k in b) a[k] += b[k]; it.o.forEach(l => o[l.k] += l.v); const u = innate(it); if (u) o[u.k] += u.v });
   for (const k in OPTCAP) o[k] = Math.min(OPTCAP[k], o[k]);
   const st = { atk: a.atk * R.atk * (1 + o.atk / 100), hp: a.hp * R.hp * (1 + o.hp / 100), def: a.def * R.def * (1 + o.def / 100), cri: 5 + o.cri, crd: 150 + o.crd, spd: 1 + o.spd / 100, ls: o.ls / 100, cdr: 1 - o.cdr / 100, exp: o.exp, mat: o.mat };
   st.power = Math.round((st.atk * 10 * st.spd * (1 + st.cri / 100 * (st.crd / 100 - 1)) + st.hp * .5 + st.def * 5));
@@ -154,7 +172,7 @@ function reward(S, stage, rank, ev) {
   if (rnd() < .35 || rank) S.dust += am(1.1);
   const up = addExp(S, (mlv(stage) + 2) * k * (1 + partyOpt(S, 'exp')) * Math.min(1, Math.pow(.93, S.lv - mlv(stage) - 6)));
   if (up && ev) ev.push({ e: 'level', lv: S.lv });
-  S.dry++; let n = rank === 2 ? 2 : (rnd() < [.055, .3][rank] || S.dry > 24) ? 1 : 0;
+  S.dry++; let n = rank === 2 ? 2 : (rnd() < [.07, .35][rank] || S.dry > 24) ? 1 : 0;
   while (n--) { S.dry = 0; const it = makeItem(S, t, rank * .8), w = addItem(S, it); if (ev) ev.push({ e: 'drop', it, w }) }
 }
 /* 자리를 비운 동안의 보상: 최근 사냥 속도의 절반, 최대 8시간 */
@@ -258,10 +276,11 @@ class Battle {
 
 /* 저장 */
 const num = (x, lo, hi, d) => typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d;
-function cleanItem(i) {
-  if (!i || !SLOTS.includes(i.s) || (i.s === 'weapon' && !ROLES.includes(i.r))) return null;
+/* 예전 저장의 공용 장비(r 없음)는 끼고 있던 직업, 가방에 있으면 번호로 나눠 직업을 정한다 */
+function cleanItem(i, hint) {
+  if (!i || !SLOTS.includes(i.s)) return null; const role = ROLES.includes(i.r) ? i.r : i.s === 'weapon' ? null : hint || ROLES[Math.floor(Math.abs(+i.id || 0)) % 4]; if (!role) return null;
   const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, OPT[l.k][1], 0) }));
-  const o = { id: Math.floor(num(i.id, 1, 1e12, 0)), s: i.s, r: i.s === 'weapon' ? i.r : '', t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)), p: Math.floor(num(i.p, 0, MAXP, 0)), o: ops(i.o), n: i.n ? 1 : 0, k: i.k ? 1 : 0 };
+  const o = { id: Math.floor(num(i.id, 1, 1e12, 0)), s: i.s, r: role, t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)), p: Math.floor(num(i.p, 0, MAXP, 0)), o: ops(i.o), n: i.n ? 1 : 0, k: i.k ? 1 : 0 };
   if (i.c) o.c = ops(i.c); return o.id ? o : null;
 }
 function load(raw) {
@@ -269,9 +288,9 @@ function load(raw) {
   const S = fresh(), I = Math.floor;
   S.lv = I(num(d.lv, 1, 9999, 1)); S.exp = num(d.exp, 0, 1e15, 0); S.stage = I(num(d.stage, 1, 9999, 1));
   ['stones', 'dust', 'kills', 'broken', 'dry'].forEach(k => S[k] = I(num(d[k], 0, 1e15, 0))); S.kps = num(d.kps, 0, 5, 0); S.t = num(d.t, 0, 1e14, Date.now());
-  const seen = new Set(), ok = i => { const c = cleanItem(i); if (!c || seen.has(c.id)) return null; seen.add(c.id); return c };
-  ROLES.forEach(r => SLOTS.forEach(s => { const it = ok(d.eq[r] && d.eq[r][s]); S.eq[r][s] = it && it.s === s && (s !== 'weapon' || it.r === r) ? it : null }));
-  S.bag = (Array.isArray(d.bag) ? d.bag : []).map(ok).filter(Boolean).slice(0, BAG); S.nid = Math.max(I(num(d.nid, 1, 1e12, 1)), ...[0, ...seen].map(x => x + 1));
+  const seen = new Set(), ok = (i, h) => { const c = cleanItem(i, h); if (!c || seen.has(c.id)) return null; seen.add(c.id); return c };
+  ROLES.forEach(r => SLOTS.forEach(s => { const it = ok(d.eq[r] && d.eq[r][s], r); S.eq[r][s] = it && it.s === s && it.r === r ? it : null }));
+  S.bag = (Array.isArray(d.bag) ? d.bag : []).map(i => ok(i)).filter(Boolean).slice(0, BAG); S.nid = Math.max(I(num(d.nid, 1, 1e12, 1)), ...[0, ...seen].map(x => x + 1));
   const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
   return S;
 }
@@ -282,6 +301,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, OPT, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, THEMES, POS, mlv, tierOf, tierLv, theme, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, THEMES, POS, mlv, tierOf, tierLv, theme, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);

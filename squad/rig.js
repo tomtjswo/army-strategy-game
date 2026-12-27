@@ -106,35 +106,25 @@ class Unit {
 
 class Hero extends Unit {
   constructor(role, eq, mat) {
-    super(mat); this.role = role; const [m, n, h] = LOOK[role], col = s => eq[s] ? C.TCOL[eq[s].t % C.TCOL.length] : null;
-    const W = col('weapon') || '#b8bec9', H = col('helm') || n, A = col('armor') || n, long = role === 'heal' || role === 'mage';
+    super(mat); this.role = role; const [m, n, h] = LOOK[role], G = {};
+    C.SLOTS.forEach(s => { const o = g.Gear.build(role, s, eq[s] ? eq[s].t : -1, eq[s] ? eq[s].q : 0); for (const k in o) G[k] = (G[k] || []).concat(o[k]) }); const on = k => G[k] || [], long = role === 'heal' || role === 'mage';
     const pel = this.pelvis = group(this.body, 0, .42, 0), tor = this.torso = group(pel, 0, 0, 0, 'YZX');
-    if (long) this.add(pel, [[0, -.08, 0, .56, .26, .72, m], [0, -.19, 0, .6, .06, .76, A]]);
-    this.add(tor, [[0, .26, 0, .46, .54, .64, m], [0, .06, 0, .5, .11, .68, A], [.02, .36, 0, .48, .2, .4, A], [0, .48, .34, .3, .14, .16, A], [0, .48, -.34, .3, .14, .16, A]]);
-    if (role === 'bow') this.add(tor, [[-.32, .3, .05, .18, .6, .26, BROWN], [-.32, .66, 0, .06, .16, .06, '#fff'], [-.3, .64, .1, .06, .16, .06, '#e0483e']]);
-    if (role === 'tank') this.add(tor, [[-.27, .16, 0, .06, .72, .62, '#c23b35']]);
-    const leg = z => { const a = group(pel, 0, 0, z); this.add(a, [[0, -.1, 0, .24, .24, .25, role === 'tank' ? n : '#5b4334']]); const k = group(a, 0, -.2, 0); this.add(k, [[0, -.09, 0, .23, .22, .24, role === 'tank' ? n : '#5b4334'], [.04, -.18, 0, .32, .09, .26, '#3b2b28']]); return [a, k] };
+    if (long) this.add(pel, [[0, -.08, 0, .56, .26, .72, m]]);
+    if (G.pel) this.add(pel, G.pel); this.add(tor, [[0, .26, 0, .46, .54, .64, m], ...on('tor')]); if (G.back) this.add(tor, G.back); if (G.float) { this.float = group(tor, 0, 0, 0); this.add(this.float, G.float) }
+    if (role === 'bow' && !G.back) this.add(tor, [[-.32, .3, .05, .18, .6, .26, BROWN], [-.32, .66, 0, .06, .16, .06, '#fff'], [-.3, .64, .1, .06, .16, .06, '#e0483e']]);
+    if (role === 'tank' && !G.back) this.add(tor, [[-.27, .16, 0, .06, .72, .62, '#c23b35']]);
+    const leg = z => { const a = group(pel, 0, 0, z); this.add(a, [[0, -.1, 0, .24, .24, .25, role === 'tank' ? n : '#5b4334'], ...on('l')]); const k = group(a, 0, -.2, 0); this.add(k, [[0, -.09, 0, .23, .22, .24, role === 'tank' ? n : '#5b4334'], [.04, -.18, 0, .32, .09, .26, '#3b2b28'], ...on('k')]); return [a, k] };
     [this.lR, this.kR] = leg(.17); [this.lL, this.kL] = leg(-.17);
-    const arm = z => { const a = group(tor, 0, .44, z, 'YZX'); this.add(a, [[0, -.12, 0, .2, .32, .2, m]]); const f = group(a, 0, -.27, 0); this.add(f, [[0, -.1, 0, .19, .24, .19, A], [0, -.26, 0, .2, .13, .2, SKIN]]); const w = group(f, 0, -.27, 0); return [a, f, w] };
+    const arm = z => { const a = group(tor, 0, .44, z, 'YZX'); this.add(a, [[0, -.12, 0, .2, .32, .2, m]]); const f = group(a, 0, -.27, 0); this.add(f, [...on('f'), [0, -.26, 0, .2, .13, .2, SKIN]]); const w = group(f, 0, -.27, 0); return [a, f, w] };
     [this.aR, this.fR, this.wR] = arm(.42); [this.aL, this.fL, this.wL] = arm(-.42);
     const hd = this.head = group(tor, 0, .54, 0, 'YZX');
     const L = [[0, .42, 0, .84, .82, .86, SKIN], [-.05, .82, 0, .92, .16, .94, h], [-.38, .46, 0, .2, .74, .94, h], [-.16, .56, .44, .5, .46, .08, h], [-.16, .56, -.44, .5, .46, .08, h], [.41, .72, 0, .1, .16, .88, h], [.42, .36, .18, .04, .22, .12, EYE], [.42, .36, -.18, .04, .22, .12, EYE], [.445, .42, .16, .02, .07, .05, '#fff'], [.445, .42, -.2, .02, .07, .05, '#fff'], [.42, .2, .31, .03, .07, .13, '#f79a94'], [.42, .2, -.31, .03, .07, .13, '#f79a94'], [.42, .15, 0, .03, .05, .12, '#a5574a']];
-    if (role === 'tank') L.push([-.02, .84, 0, .98, .26, 1, H], [-.4, .52, 0, .22, .5, 1, H], [0, .6, .48, .3, .36, .06, H], [0, .6, -.48, .3, .36, .06, H], [-.1, 1.06, 0, .6, .2, .14, '#e0483e'], [-.42, .92, 0, .14, .4, .14, '#e0483e']);
-    if (role === 'heal') L.push([-.42, .02, 0, .2, .7, .8, h], [0, .7, 0, .96, .1, .98, H], [.48, .72, 0, .05, .18, .18, H]);
-    if (role === 'bow') L.push([0, .84, 0, 1, .12, 1.08, m], [-.06, 1, 0, .74, .24, .78, m], [-.06, .92, 0, .78, .08, .82, H], [-.2, 1.16, .34, .34, .1, .06, '#e0483e'], [-.36, 1.26, .34, .2, .12, .06, '#e0483e']);
-    if (role === 'mage') L.push([-.42, .06, 0, .18, .66, .8, h], [0, .82, 0, 1.36, .09, 1.4, m], [0, .98, 0, .86, .26, .86, m], [0, .9, 0, .9, .09, .9, H], [-.08, 1.22, 0, .58, .26, .58, m], [-.18, 1.45, 0, .34, .24, .34, m], [-.32, 1.6, 0, .2, .16, .2, m]);
+    if (long) L.push([-.42, .04, 0, .19, .68, .8, h]); L.push(...on('head'));
     this.add(hd, L); this.tip = new T3.Object3D(); this.grip = new T3.Object3D();
-    if (role === 'tank') {
-      this.add(this.wR, [[-.06, 0, 0, .24, .09, .09, BROWN], [.09, 0, 0, .08, .1, .36, '#e8b63a'], [.56, 0, 0, .88, .07, .18, W], [1.03, 0, 0, .1, .07, .1, W], [.52, 0, 0, .74, .09, .05, shade(W, 1.5)]]); this.wR.add(this.tip, this.grip); this.tip.position.set(1.1, 0, 0); this.grip.position.set(.25, 0, 0);
-      this.add(this.fL, [[.18, -.12, 0, .1, .74, .66, m], [.18, -.12, 0, .07, .86, .5, W], [.18, -.12, 0, .07, .56, .78, W], [.25, -.1, 0, .05, .46, .12, '#fff'], [.25, -.06, 0, .05, .12, .4, '#fff']]);
-    }
-    if (role === 'heal' || role === 'mage') {
-      const w = [[.2, 0, 0, 1.5, .09, .09, BROWN]];
-      if (role === 'heal') w.push([1.02, 0, 0, .46, .12, .14, W], [1.02, 0, 0, .14, .12, .46, W], [1.02, 0, 0, .16, .16, .16, '#fff']); else w.push([.94, 0, .13, .24, .08, .08, W], [.94, 0, -.13, .24, .08, .08, W], [1.12, 0, 0, .24, .24, .24, W], [1.12, 0, 0, .27, .12, .12, '#fff']);
-      this.add(this.wR, w); this.wR.add(this.tip, this.grip); this.tip.position.set(1.15, 0, 0); this.grip.position.set(.6, 0, 0);
-    }
+    if (G.wR) this.add(this.wR, G.wR); if (G.fL) this.add(this.fL, G.fL);
+    if (role !== 'bow') { this.wR.add(this.tip, this.grip); this.tip.position.set(role === 'tank' ? 1.1 : 1.15, 0, 0); this.grip.position.set(role === 'tank' ? .25 : .6, 0, 0) }
     if (role === 'bow') {
-      this.add(this.wL, [[0, -.05, 0, .3, .1, .1, BROWN], [.26, -.02, 0, .28, .09, .09, W], [-.26, -.02, 0, .28, .09, .09, W], [.46, .06, 0, .2, .09, .09, W], [-.46, .06, 0, .2, .09, .09, W], [.58, .15, 0, .12, .08, .08, '#fff'], [-.58, .15, 0, .12, .08, .08, '#fff']]);
+      this.add(this.wL, G.wL);
       const st = () => { const s = this.add(this.wL, [[.5, 0, 0, 1, .022, .022, '#fff']]); s.castShadow = false; return s }; this.s1 = st(); this.s2 = st();
       this.arrow = group(this.wL, 0, 0, 0); this.add(this.arrow, [[0, -.36, 0, .035, .78, .035, '#d9b98a'], [0, -.78, 0, .09, .12, .09, '#e8eef8'], [0, -.04, 0, .1, .14, .03, '#e0483e']]); this.wL.add(this.tip); this.tip.position.set(0, -.8, 0); this.wL.scale.setScalar(1.4);
     }
@@ -152,6 +142,7 @@ class Hero extends Unit {
     this.torso.rotation.set(0, q.ty, q.tz); this.head.rotation.set(0, q.hy, q.hz);
     this.aR.rotation.set(q.aRx, q.aRy, q.aRz); this.aL.rotation.set(q.aLx, q.aLy, q.aLz); this.fR.rotation.z = q.fR; this.fL.rotation.z = q.fL; this.wR.rotation.z = q.wR; this.wL.rotation.z = q.wL;
     this.lR.rotation.z = q.lR; this.lL.rotation.z = q.lL; this.kR.rotation.z = q.kR; this.kL.rotation.z = q.kL;
+    if (this.float) { this.float.position.y = Math.sin(t * 2.2) * .07; this.float.position.z = Math.sin(t * 1.3) * .04 }
     if (this.role === 'bow') {
       const ny = .15 + q.pull * .42, l = Math.hypot(.58, ny - .15), an = Math.atan2(ny - .15, .58);
       this.s1.position.set(.58, .15, 0); this.s1.rotation.z = Math.PI - an; this.s2.position.set(-.58, .15, 0); this.s2.rotation.z = an; this.s1.scale.x = this.s2.scale.x = l; this.arrow.position.y = ny; const a = this.act; this.arrow.visible = !!a && a.t / a.dur > .13 && a.t / a.dur < a.c;
