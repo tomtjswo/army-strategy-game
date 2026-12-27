@@ -1,0 +1,204 @@
+/* 블록 스쿼드: 관절 모델과 동작. 앞 = +x, 위 = +y, 오른손 = +z */
+(function (g) {
+'use strict';
+const T3 = g.THREE, C = g.Core;
+const lin = h => new T3.Color(h).convertSRGBToLinear();
+const shade = (h, k) => { const c = new T3.Color(h); if (k > 1) c.lerp(new T3.Color('#ffffff'), k - 1); else c.multiplyScalar(k); return '#' + c.getHexString() };
+/* 상자 목록 [x,y,z, 너비,높이,깊이, 색] 을 한 덩어리 도형으로 */
+function geo(list) {
+  const pos = [], nor = [], col = [];
+  for (const b of list) {
+    const q = new T3.BoxGeometry(b[3], b[4], b[5]).toNonIndexed(), p = q.attributes.position.array, n = q.attributes.normal.array, c = lin(b[6]);
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i] + b[0], p[i + 1] + b[1], p[i + 2] + b[2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b) }
+    q.dispose();
+  }
+  const o = new T3.BufferGeometry(); o.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new T3.Float32BufferAttribute(col, 3)); return o;
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
+const EASE = { s: t => t * t * (3 - 2 * t), i: t => t * t * t, o: t => 1 - (1 - t) * (1 - t) * (1 - t), l: t => t };
+
+/* 관절 값: p 위치, r 온몸, t 몸통, h 머리, a 위팔, f 아래팔, w 손목, l 허벅지, k 무릎 (R 오른쪽, L 왼쪽) */
+const KEYS = ['px', 'py', 'rz', 'ry', 'tz', 'ty', 'hz', 'hy', 'aRz', 'aRy', 'aRx', 'fR', 'wR', 'aLz', 'aLy', 'aLx', 'fL', 'wL', 'lR', 'kR', 'lL', 'kL', 'pull'];
+const STANCE = {
+  tank: { py: -.04, tz: -.1, aRz: .35, aRx: -.15, fR: 1.05, wR: -.35, aLz: .75, aLy: .25, fL: .75, lR: -.4, kR: -.2, lL: .5, kL: -.45, hy: .05 },
+  heal: { aRz: .45, aRx: -.12, fR: 1.1, aLz: .2, aLx: .15, fL: .7, lR: -.12, lL: .18, kL: -.15 },
+  bow: { py: -.02, ry: -.25, hy: .2, aRz: -.1, aRx: -.2, fR: .6, aLz: .55, fL: .7, wL: 0, lR: -.3, kR: -.12, lL: .35, kL: -.25 },
+  mage: { aRz: .5, aRx: -.12, fR: 1.05, aLz: .1, aLx: .2, fL: .9, lR: -.12, lL: .18, kL: -.15 }
+};
+/* 동작: [시각, 자세, 가속]. 준비로 힘을 모으고(느림) 타격은 가속(i), 뒤는 풀림(o). 타격 시각은 Core.ACT 와 같다. */
+const CLIP = {
+  tank: [
+    [ // 내려베기: 칼을 머리 뒤로 넘겼다가 한 발 내디디며 가른다
+      [.3, { px: -.14, py: -.08, tz: .28, ty: -.35, hz: -.1, hy: .3, aRz: 2.6, aRx: -.55, fR: .6, wR: -.95, aLz: 1, fL: .5, lR: -.55, kR: -.5, lL: .75, kL: -.8 }, 's'],
+      [.4, { px: -.12, py: -.06, tz: .32, ty: -.4, hy: .35, aRz: 2.85, aRx: -.55, fR: .75, wR: -.85, aLz: 1.05, fL: .5, lR: -.55, kR: -.5, lL: .85, kL: -.8 }, 'l'],
+      [.5, { px: .42, py: -.14, tz: -.42, ty: .3, hz: .2, hy: -.2, aRz: 1.05, aRx: -.05, fR: .1, wR: -1.15, aLz: -.2, fL: .9, lR: -.85, kR: -.15, lL: .95, kL: -.75 }, 'i'],
+      [.64, { px: .46, py: -.17, tz: -.52, ty: .5, hz: .25, hy: -.35, aRz: .1, aRy: .35, fR: .1, wR: -1.2, aLz: -.35, fL: .9, lR: -.9, kR: -.1, lL: 1, kL: -.8 }, 'o'], [1, 0, 's']],
+    [ // 가로베기: 허리를 끝까지 감았다가 풀어 낸다
+      [.32, { px: -.06, py: -.1, tz: -.05, ty: -.95, hy: .75, aRz: 1.35, aRy: -.95, fR: .55, wR: -.6, aLz: .9, aLy: -.2, fL: .9, lR: -.5, kR: -.45, lL: .65, kL: -.7 }, 's'],
+      [.41, { px: -.04, py: -.1, tz: -.05, ty: -1.05, hy: .85, aRz: 1.35, aRy: -1.05, fR: .6, wR: -.6, aLz: .9, fL: .9, lR: -.5, kR: -.45, lL: .7, kL: -.7 }, 'l'],
+      [.5, { px: .32, py: -.14, tz: -.2, ty: .25, hy: -.1, aRz: 1.45, aRy: -.1, fR: .05, wR: -1.35, aLz: .1, aLx: .5, fL: .8, lR: -.75, kR: -.2, lL: .85, kL: -.7 }, 'i'],
+      [.66, { px: .36, py: -.14, tz: -.15, ty: .95, hy: -.7, aRz: 1.4, aRy: .75, fR: .25, wR: -1.2, aLz: -.3, aLx: .55, fL: .8, lR: -.75, kR: -.2, lL: .85, kL: -.7 }, 'o'], [1, 0, 's']],
+    [ // 방패 치기: 웅크렸다가 어깨로 들이받는다
+      [.34, { px: -.2, py: -.16, tz: -.2, ty: .7, hy: -.5, aRz: -.3, fR: 1.2, wR: -.4, aLz: .3, aLy: .3, fL: 1.7, lR: -.7, kR: -.6, lL: .8, kL: -1 }, 's'],
+      [.5, { px: .55, py: -.1, tz: -.35, ty: -.65, hy: .5, aRz: -.8, fR: .9, wR: -.3, aLz: 1.5, aLy: .35, fL: .1, lR: -.95, kR: -.1, lL: 1, kL: -.75 }, 'i'],
+      [.66, { px: .5, py: -.1, tz: -.3, ty: -.6, hy: .5, aRz: -.7, fR: .9, wR: -.3, aLz: 1.5, aLy: .35, fL: .2, lR: -.9, kR: -.1, lL: .95, kL: -.75 }, 'o'], [1, 0, 's']]],
+  tankS: [[ // 뛰어올라 방패로 땅을 찍는다
+    [.18, { py: -.24, tz: -.4, hz: .2, aRz: -.7, fR: .5, aLz: -.4, fL: .5, lR: -.7, kR: -1.3, lL: 1, kL: -1.5 }, 's'],
+    [.4, { py: .95, px: .2, tz: .3, hz: -.25, aRz: 2.6, aRx: -.5, fR: .5, wR: -.9, aLz: 2.6, fL: .5, lR: -.4, kR: -1.2, lL: .9, kL: -1.4 }, 'o'],
+    [.47, { py: .9, px: .3, tz: .32, hz: -.2, aRz: 2.75, aRx: -.5, fR: .5, wR: -.85, aLz: 2.7, fL: .5, lR: -.4, kR: -1.3, lL: 1, kL: -1.5 }, 'l'],
+    [.56, { py: -.24, px: .45, tz: -.65, hz: .5, aRz: .8, fR: .1, wR: -1.2, aLz: .9, fL: .1, lR: -.8, kR: -1.1, lL: 1.35, kL: -1.4 }, 'i'],
+    [.78, { py: -.22, px: .45, tz: -.55, hz: .5, aRz: .75, fR: .2, wR: -1.1, aLz: .9, fL: .2, lR: -.8, kR: -1.1, lL: 1.3, kL: -1.4 }, 'o'], [1, { px: .1 }, 's']]],
+  bow: [[ // 옆으로 서서 볼까지 당기고, 놓는 순간 손이 뒤로 튄다
+    [.16, { ry: -.75, hy: .7, aRz: 1.2, aRy: .55, fR: .5, aLz: 1.35, aLy: .75, fL: .2, lR: -.45, lL: .45, kL: -.2, py: -.05 }, 's'],
+    [.46, { ry: -1, hy: .95, tz: .08, aRz: 1.5, aRy: -.35, fR: 2.1, aLz: 1.52, aLy: 1, fL: 0, pull: 1, lR: -.55, kR: -.1, lL: .55, kL: -.3, py: -.08 }, 's'],
+    [.61, { ry: -1.02, hy: .97, tz: .1, aRz: 1.5, aRy: -.42, fR: 2.2, aLz: 1.54, aLy: 1.02, fL: 0, pull: 1.05, lR: -.55, kR: -.1, lL: .55, kL: -.3, py: -.08 }, 'l'],
+    [.67, { ry: -1.1, hy: 1.02, tz: .14, aRz: 1.45, aRy: -1.1, fR: 1.5, aLz: 1.62, aLy: 1.08, fL: 0, pull: 0, lR: -.55, kR: -.1, lL: .55, kL: -.3, py: -.06 }, 'o'],
+    [.82, { ry: -.9, hy: .85, tz: .08, aRz: 1.1, aRy: -1, fR: 1.3, aLz: 1.45, aLy: .9, fL: .1, lR: -.5, lL: .5, kL: -.25 }, 's'], [1, 0, 's']]],
+  bowS: [[ // 뛰어올라 하늘로 화살 다섯 대를 쏜다
+    [.14, { py: -.2, ry: -.4, hy: .3, tz: -.25, aRz: .4, fR: 1, aLz: .8, fL: .5, lR: -.5, kR: -1.2, lL: .9, kL: -1.3 }, 's'],
+    [.32, { py: .85, px: -.15, ry: -1, hy: .9, hz: .3, tz: .3, aRz: 2, aRy: -.3, fR: 2, aLz: 2.15, aLy: .95, fL: 0, pull: .9, lR: -.7, kR: -1, lL: .9, kL: -1.2 }, 'o'],
+    [.48, { py: 1, px: -.2, ry: -1.05, hy: .95, hz: .35, tz: .4, aRz: 2.05, aRy: -.4, fR: 2.1, aLz: 2.2, aLy: 1, fL: 0, pull: 1.1, lR: -.6, kR: -1.1, lL: .9, kL: -1.2 }, 's'],
+    [.54, { py: .98, px: -.26, ry: -1.1, hy: 1, hz: .35, tz: .45, aRz: 1.8, aRy: -1.1, fR: 1.2, aLz: 2.25, aLy: 1, fL: 0, pull: 0, lR: -.5, kR: -.9, lL: .8, kL: -1 }, 'o'],
+    [.72, { py: -.18, px: -.25, ry: -.7, hy: .6, tz: -.25, aRz: .6, aRx: -.7, fR: .6, aLz: .9, fL: .4, lR: -.6, kR: -.9, lL: .95, kL: -1.2 }, 'i'], [1, 0, 's']]],
+  mage: [[ // 지팡이를 뒤로 돌려 기운을 모으고 앞으로 내지른다
+    [.3, { px: -.08, tz: .2, ty: -.6, hy: .45, aRz: 2, aRy: -.4, aRx: -.4, fR: .6, wR: -.7, aLz: 1.35, aLy: .1, fL: .4, lR: -.35, kR: -.25, lL: .4, kL: -.3 }, 's'],
+    [.46, { px: -.12, tz: .28, ty: -.75, hy: .6, aRz: 2.3, aRy: -.5, aRx: -.45, fR: .7, wR: -.6, aLz: 1.5, aLy: .1, fL: .3, lR: -.4, kR: -.3, lL: .45, kL: -.4 }, 's'],
+    [.56, { px: .26, py: -.08, tz: -.32, ty: .5, hy: -.4, aRz: 1.4, aRy: .1, fR: .1, wR: -1.1, aLz: -.5, aLx: .3, fL: .5, lR: -.7, kR: -.1, lL: .8, kL: -.65 }, 'i'],
+    [.72, { px: .22, py: -.07, tz: -.26, ty: .45, hy: -.35, aRz: 1.5, aRy: .1, fR: .1, wR: -.95, aLz: -.45, aLx: .3, fL: .5, lR: -.65, kR: -.1, lL: .75, kL: -.6 }, 'o'], [1, 0, 's']]],
+  mageS: [[ // 떠올라 두 팔로 운석을 불러 내리꽂는다
+    [.16, { py: -.14, tz: -.3, hz: .1, aRz: .2, fR: .8, aLz: .2, fL: .8, lR: -.3, kR: -.6, lL: .5, kL: -.7 }, 's'],
+    [.36, { py: .55, tz: .28, hz: .3, aRz: 2.75, aRx: -.35, fR: .2, wR: -.5, aLz: 2.7, aLx: .45, fL: .2, lR: -.25, kR: -.35, lL: .15, kL: -.5 }, 'o'],
+    [.5, { py: .66, tz: .34, hz: .35, aRz: 2.95, aRx: -.4, fR: .25, wR: -.5, aLz: 2.9, aLx: .5, fL: .25, lR: -.3, kR: -.4, lL: .15, kL: -.55 }, 's'],
+    [.6, { py: .42, px: .16, tz: -.42, hz: .1, aRz: 1.25, fR: .05, wR: -1.1, aLz: 1.25, aLx: .2, fL: .05, lR: -.5, kR: -.3, lL: .4, kL: -.5 }, 'i'],
+    [.82, { py: .05, px: .14, tz: -.4, hz: .1, aRz: 1.15, fR: .1, wR: -1.05, aLz: 1.1, aLx: .2, fL: .1, lR: -.5, kR: -.3, lL: .5, kL: -.5 }, 's'], [1, 0, 's']]],
+  heal: [[ // 지팡이를 크게 돌려 빛을 흘려보낸다
+    [.34, { tz: .16, ty: -.4, hy: .3, hz: .12, aRz: 2.4, aRx: -.3, fR: .4, wR: -.2, aLz: .9, aLx: .4, fL: .9, lR: -.25, lL: .3, kL: -.25, py: .03 }, 's'],
+    [.5, { px: .14, tz: -.2, ty: .3, hy: -.2, aRz: 1.35, aRy: .05, fR: .3, wR: -.75, aLz: .7, aLx: .7, fL: .4, lR: -.45, lL: .5, kL: -.4, py: -.05 }, 'i'],
+    [.7, { px: .12, tz: -.16, ty: .35, hy: -.25, aRz: 1.2, aRy: .2, fR: .35, wR: -.65, aLz: .6, aLx: .75, fL: .4, lR: -.45, lL: .5, kL: -.4, py: -.05 }, 'o'], [1, 0, 's']]],
+  healS: [[ // 기도하듯 웅크렸다가 지팡이를 하늘로
+    [.24, { py: -.2, tz: -.45, hz: -.25, aRz: .9, fR: 1.3, aLz: .95, aLy: -.5, fL: 1.5, lR: -.6, kR: -1.1, lL: .95, kL: -1.2 }, 's'],
+    [.5, { py: .28, tz: .25, hz: .3, aRz: 2.95, aRx: -.15, fR: .1, wR: -1.2, aLz: 2.2, aLx: .85, fL: .15, lR: -.15, kR: -.1, lL: .1, kL: -.35 }, 'o'],
+    [.76, { py: .2, tz: .22, hz: .3, aRz: 2.95, aRx: -.15, fR: .1, wR: -1.2, aLz: 2.1, aLx: .95, fL: .15, lR: -.15, kR: -.1, lL: .1, kL: -.3 }, 's'], [1, 0, 's']]]
+};
+const RUN = (t, o) => { // 팔다리가 반대로 교차하고 무릎이 접히는 달리기
+  const s = Math.sin(t), c = Math.cos(t); o.lR = s * .95; o.lL = -s * .95; o.kR = -.25 - Math.max(0, c) * 1.15; o.kL = -.25 - Math.max(0, -c) * 1.15;
+  o.py = .03 + Math.abs(c) * .1 - .04; o.tz = -.24; o.ty = s * .18; o.hy = -s * .12; o.hz = .1;
+};
+const samplePose = (clip, base, p, out) => {
+  let t0 = 0, a = base; for (const k of clip) { const b = k[1] || base; if (p <= k[0]) { const e = EASE[k[2]](clamp((p - t0) / (k[0] - t0))); for (const n of KEYS) out[n] = mix(a[n] || 0, b[n] || 0, e); return } t0 = k[0]; a = b }
+  for (const n of KEYS) out[n] = base[n] || 0;
+};
+
+const group = (par, x, y, z, order) => { const o = new T3.Group(); o.position.set(x, y, z); if (order) o.rotation.order = order; par.add(o); return o };
+const SKIN = '#ffd2ac', EYE = '#2a2030', BROWN = '#8a5a33';
+const LOOK = { tank: ['#3f77d6', '#c9d4e6', '#7a4a2a'], heal: ['#f6f3ff', '#46c08a', '#ffd36b'], bow: ['#3fa35b', '#8a5a33', '#d9713a'], mage: ['#7a4fd0', '#ffc93d', '#e9e3ff'] };
+
+class Unit {
+  constructor(mat) {
+    this.root = new T3.Group(); this.mat = mat.clone(); this.body = group(this.root, 0, 0, 0); this.meshes = []; this.act = null; this.run = 0; this.t = Math.random() * 9; this.flash = 0; this.flinch = 0; this.push = 0;
+  }
+  add(par, list) { const m = new T3.Mesh(geo(list), this.mat); m.castShadow = true; m.receiveShadow = true; par.add(m); this.meshes.push(m); return m }
+  play(k, dur, c, n) { this.act = { k, dur, c, t: 0, n } }
+  hit(f) { this.flash = 1; this.flinch = Math.max(this.flinch, f); }
+  common(dt) { this.t += dt; this.flash = Math.max(0, this.flash - dt * 7); this.flinch = Math.max(0, this.flinch - dt * 4.5); const f = this.flash; this.mat.emissive.setRGB(f * .8, f * .7, f * .6); if (this.act) { this.act.t += dt; if (this.act.t >= this.act.dur) this.act = null } }
+  dispose() { this.meshes.forEach(m => m.geometry.dispose()); this.mat.dispose() }
+}
+
+class Hero extends Unit {
+  constructor(role, eq, mat) {
+    super(mat); this.role = role; const [m, n, h] = LOOK[role], col = s => eq[s] ? C.TCOL[eq[s].t % C.TCOL.length] : null;
+    const W = col('weapon') || '#b8bec9', H = col('helm') || n, A = col('armor') || n, long = role === 'heal' || role === 'mage';
+    const pel = this.pelvis = group(this.body, 0, .42, 0), tor = this.torso = group(pel, 0, 0, 0, 'YZX');
+    if (long) this.add(pel, [[0, -.08, 0, .56, .26, .72, m], [0, -.19, 0, .6, .06, .76, A]]);
+    this.add(tor, [[0, .26, 0, .46, .54, .64, m], [0, .06, 0, .5, .11, .68, A], [.02, .36, 0, .48, .2, .4, A], [0, .48, .34, .3, .14, .16, A], [0, .48, -.34, .3, .14, .16, A]]);
+    if (role === 'bow') this.add(tor, [[-.32, .3, .05, .18, .6, .26, BROWN], [-.32, .66, 0, .06, .16, .06, '#fff'], [-.3, .64, .1, .06, .16, .06, '#e0483e']]);
+    if (role === 'tank') this.add(tor, [[-.27, .16, 0, .06, .72, .62, '#c23b35']]);
+    const leg = z => { const a = group(pel, 0, 0, z); this.add(a, [[0, -.1, 0, .24, .24, .25, role === 'tank' ? n : '#5b4334']]); const k = group(a, 0, -.2, 0); this.add(k, [[0, -.09, 0, .23, .22, .24, role === 'tank' ? n : '#5b4334'], [.04, -.18, 0, .32, .09, .26, '#3b2b28']]); return [a, k] };
+    [this.lR, this.kR] = leg(.17); [this.lL, this.kL] = leg(-.17);
+    const arm = z => { const a = group(tor, 0, .44, z, 'YZX'); this.add(a, [[0, -.12, 0, .2, .32, .2, m]]); const f = group(a, 0, -.27, 0); this.add(f, [[0, -.1, 0, .19, .24, .19, A], [0, -.26, 0, .2, .13, .2, SKIN]]); const w = group(f, 0, -.27, 0); return [a, f, w] };
+    [this.aR, this.fR, this.wR] = arm(.42); [this.aL, this.fL, this.wL] = arm(-.42);
+    const hd = this.head = group(tor, 0, .54, 0, 'YZX');
+    const L = [[0, .42, 0, .84, .82, .86, SKIN], [-.05, .82, 0, .92, .16, .94, h], [-.38, .46, 0, .2, .74, .94, h], [-.16, .56, .44, .5, .46, .08, h], [-.16, .56, -.44, .5, .46, .08, h], [.41, .72, 0, .1, .16, .88, h], [.42, .36, .18, .04, .22, .12, EYE], [.42, .36, -.18, .04, .22, .12, EYE], [.445, .42, .16, .02, .07, .05, '#fff'], [.445, .42, -.2, .02, .07, .05, '#fff'], [.42, .2, .31, .03, .07, .13, '#f79a94'], [.42, .2, -.31, .03, .07, .13, '#f79a94'], [.42, .15, 0, .03, .05, .12, '#a5574a']];
+    if (role === 'tank') L.push([-.02, .84, 0, .98, .26, 1, H], [-.4, .52, 0, .22, .5, 1, H], [0, .6, .48, .3, .36, .06, H], [0, .6, -.48, .3, .36, .06, H], [-.1, 1.06, 0, .6, .2, .14, '#e0483e'], [-.42, .92, 0, .14, .4, .14, '#e0483e']);
+    if (role === 'heal') L.push([-.42, .02, 0, .2, .7, .8, h], [0, .7, 0, .96, .1, .98, H], [.48, .72, 0, .05, .18, .18, H]);
+    if (role === 'bow') L.push([0, .84, 0, 1, .12, 1.08, m], [-.06, 1, 0, .74, .24, .78, m], [-.06, .92, 0, .78, .08, .82, H], [-.2, 1.16, .34, .34, .1, .06, '#e0483e'], [-.36, 1.26, .34, .2, .12, .06, '#e0483e']);
+    if (role === 'mage') L.push([-.42, .06, 0, .18, .66, .8, h], [0, .82, 0, 1.36, .09, 1.4, m], [0, .98, 0, .86, .26, .86, m], [0, .9, 0, .9, .09, .9, H], [-.08, 1.22, 0, .58, .26, .58, m], [-.18, 1.45, 0, .34, .24, .34, m], [-.32, 1.6, 0, .2, .16, .2, m]);
+    this.add(hd, L); this.tip = new T3.Object3D(); this.grip = new T3.Object3D();
+    if (role === 'tank') {
+      this.add(this.wR, [[-.06, 0, 0, .24, .09, .09, BROWN], [.09, 0, 0, .08, .1, .36, '#e8b63a'], [.56, 0, 0, .88, .07, .18, W], [1.03, 0, 0, .1, .07, .1, W], [.52, 0, 0, .74, .09, .05, shade(W, 1.5)]]); this.wR.add(this.tip, this.grip); this.tip.position.set(1.1, 0, 0); this.grip.position.set(.25, 0, 0);
+      this.add(this.fL, [[.18, -.12, 0, .1, .74, .66, m], [.18, -.12, 0, .07, .86, .5, W], [.18, -.12, 0, .07, .56, .78, W], [.25, -.1, 0, .05, .46, .12, '#fff'], [.25, -.06, 0, .05, .12, .4, '#fff']]);
+    }
+    if (role === 'heal' || role === 'mage') {
+      const w = [[.2, 0, 0, 1.5, .09, .09, BROWN]];
+      if (role === 'heal') w.push([1.02, 0, 0, .46, .12, .14, W], [1.02, 0, 0, .14, .12, .46, W], [1.02, 0, 0, .16, .16, .16, '#fff']); else w.push([.94, 0, .13, .24, .08, .08, W], [.94, 0, -.13, .24, .08, .08, W], [1.12, 0, 0, .24, .24, .24, W], [1.12, 0, 0, .27, .12, .12, '#fff']);
+      this.add(this.wR, w); this.wR.add(this.tip, this.grip); this.tip.position.set(1.15, 0, 0); this.grip.position.set(.6, 0, 0);
+    }
+    if (role === 'bow') {
+      this.add(this.wL, [[0, -.05, 0, .3, .1, .1, BROWN], [.26, -.02, 0, .28, .09, .09, W], [-.26, -.02, 0, .28, .09, .09, W], [.46, .06, 0, .2, .09, .09, W], [-.46, .06, 0, .2, .09, .09, W], [.58, .15, 0, .12, .08, .08, '#fff'], [-.58, .15, 0, .12, .08, .08, '#fff']]);
+      const st = () => { const s = this.add(this.wL, [[.5, 0, 0, 1, .022, .022, '#fff']]); s.castShadow = false; return s }; this.s1 = st(); this.s2 = st();
+      this.arrow = group(this.wL, 0, 0, 0); this.add(this.arrow, [[0, -.36, 0, .035, .78, .035, '#d9b98a'], [0, -.78, 0, .09, .12, .09, '#e8eef8'], [0, -.04, 0, .1, .14, .03, '#e0483e']]); this.wL.add(this.tip); this.tip.position.set(0, -.8, 0); this.wL.scale.setScalar(1.4);
+    }
+    this.pose = {}; this.a = {}; KEYS.forEach(k => this.pose[k] = 0); this.fall = 0;
+  }
+  update(dt, moving, dead) {
+    this.common(dt); const B = STANCE[this.role], o = {}, t = this.t; this.run = clamp(this.run + (moving ? dt : -dt) * 7);
+    for (const k of KEYS) o[k] = B[k] || 0;
+    const br = Math.sin(t * 2.6); o.tz += br * .025; o.py += br * .012; o.hz -= br * .03; o.aRz += br * .04; o.aLz -= br * .03;
+    if (this.run > 0) { const r = {}; RUN(t * 11, r); const s = Math.sin(t * 11), up = this.role === 'tank' ? .5 : 1; r.aRz = .3 - s * .6 * up; r.aLz = (this.role === 'tank' ? .8 : .3) + s * .6 * up; for (const k in r) o[k] = mix(o[k], r[k], this.run) }
+    if (this.act) { const a = this.act, set = CLIP[a.k], clip = set[(a.n || 0) % set.length], p = a.t / a.dur; samplePose(clip, B, p, this.a); const w = Math.min(1, a.t / .05) * (p > .9 ? 1 - (p - .9) / .1 : 1); for (const k of KEYS) o[k] = mix(o[k], this.a[k], w) }
+    if (this.flinch > 0 && !this.act) { const f = this.flinch; o.tz += f * .4; o.hz += f * .3; o.px -= f * .12; o.aRz -= f * .4; o.aLz -= f * .3 }
+    this.fall = clamp(this.fall + (dead ? dt * 1.9 : -dt * 3)); if (this.fall > 0) { const f = this.fall < .75 ? EASE.i(this.fall / .75) : 1 - Math.sin((this.fall - .75) * 12.5) * .06; for (const k of KEYS) o[k] *= 1 - f; o.rz = f * 1.5; o.py = .14 * f; o.aRz = f * 1.9; o.aRx = -f * .6; o.aLz = f * 1.6; o.aLx = f * .7; o.lL = f * .5; o.kL = -f * .8; o.hz = f * .15 }
+    const q = this.pose = o; this.body.position.set(q.px, q.py, 0); this.body.rotation.set(0, q.ry, q.rz);
+    this.torso.rotation.set(0, q.ty, q.tz); this.head.rotation.set(0, q.hy, q.hz);
+    this.aR.rotation.set(q.aRx, q.aRy, q.aRz); this.aL.rotation.set(q.aLx, q.aLy, q.aLz); this.fR.rotation.z = q.fR; this.fL.rotation.z = q.fL; this.wR.rotation.z = q.wR; this.wL.rotation.z = q.wL;
+    this.lR.rotation.z = q.lR; this.lL.rotation.z = q.lL; this.kR.rotation.z = q.kR; this.kL.rotation.z = q.kL;
+    if (this.role === 'bow') {
+      const ny = .15 + q.pull * .42, l = Math.hypot(.58, ny - .15), an = Math.atan2(ny - .15, .58);
+      this.s1.position.set(.58, .15, 0); this.s1.rotation.z = Math.PI - an; this.s2.position.set(-.58, .15, 0); this.s2.rotation.z = an; this.s1.scale.x = this.s2.scale.x = l; this.arrow.position.y = ny; const a = this.act; this.arrow.visible = !!a && a.t / a.dur > .13 && a.t / a.dur < a.c;
+    }
+  }
+}
+
+/* 괴물 */
+class Monster extends Unit {
+  constructor(u, mat) {
+    super(mat); const c = u.col, d = shade(c, .72), l = shade(c, 1.35), kind = this.kind = u.kind; this.size = [1, 1.45, 2.05][u.rank]; this.rank = u.rank; const B = group(this.body, 0, 0, 0); this.b = B;
+    const eyes = (x, y, z, s = 1) => [[x, y, z, .05, .2 * s, .13 * s, EYE], [x, y, -z, .05, .2 * s, .13 * s, EYE], [x + .02, y + .05 * s, z - .02, .03, .06 * s, .05 * s, '#fff'], [x + .02, y + .05 * s, -z - .02, .03, .06 * s, .05 * s, '#fff']];
+    this.p = {}; const P = this.p, N = (n, x, y, z, list, par = B) => { P[n] = group(par, x, y, z, 'YZX'); if (list.length) this.add(P[n], list); return P[n] };
+    if (kind === 'slime') { this.add(B, [[0, .36, 0, .98, .66, .98, c], [0, .06, 0, 1.08, .14, 1.08, d], [0, .72, 0, .74, .12, .74, l], ...eyes(.5, .4, .2), [.5, .24, 0, .04, .08, .16, '#8a2f3f']]); N('leaf', 0, .78, 0, [[0, .1, 0, .08, .2, .08, '#4d8f3a'], [.1, .24, 0, .32, .1, .2, '#58b545']]) }
+    if (kind === 'beast') {
+      N('tor', 0, .52, 0, [[0, 0, 0, 1.02, .5, .56, c], [-.05, .28, 0, .8, .1, .2, d], [0, -.2, 0, .8, .14, .46, l]]);
+      N('head', .52, .16, 0, [[.16, .04, 0, .5, .5, .54, c], [.46, -.08, 0, .22, .22, .32, l], [.58, -.02, 0, .04, .1, .16, EYE], [.02, .34, .2, .14, .2, .14, d], [.02, .34, -.2, .14, .2, .14, d], [.46, -.22, .14, .1, .16, .07, '#fff'], [.46, -.22, -.14, .1, .16, .07, '#fff'], ...eyes(.42, .13, .18, .7)], P.tor);
+      N('tail', -.5, .1, 0, [[-.16, .06, 0, .34, .12, .12, d]], P.tor); [['fR', .34, .18], ['fL', .34, -.18], ['bR', -.34, .18], ['bL', -.34, -.18]].forEach(([n, x, z]) => N(n, x, .34, z, [[0, -.16, 0, .19, .34, .18, d]]));
+    }
+    if (kind === 'bat') { this.add(B, [[0, 1.2, 0, .54, .54, .56, c], [.02, 1.54, .18, .16, .2, .14, d], [.02, 1.54, -.18, .16, .2, .14, d], ...eyes(.28, 1.26, .14, .8), [.28, 1.05, .09, .05, .1, .06, '#fff'], [.28, 1.05, -.09, .05, .1, .06, '#fff'], [0, .9, .1, .1, .12, .1, d], [0, .9, -.1, .1, .12, .1, d]]);
+      [1, -1].forEach(s => { const a = N(s > 0 ? 'wR' : 'wL', 0, 1.26, s * .27, [[0, 0, s * .22, .42, .07, .46, d]]); N(s > 0 ? 'vR' : 'vL', 0, 0, s * .44, [[-.04, 0, s * .2, .32, .06, .4, c], [-.12, -.02, s * .42, .16, .05, .14, d]], a) }) }
+    if (kind === 'ghost') { this.add(B, [[0, .95, 0, .7, .74, .7, c], [0, 1.36, 0, .52, .12, .52, l], ...eyes(.36, 1.05, .17), [.36, .82, 0, .04, .12, .14, EYE]]); N('t1', 0, .62, 0, [[0, -.08, 0, .58, .22, .58, c]]); N('t2', 0, -.2, 0, [[-.05, -.06, 0, .4, .2, .4, d]], P.t1); N('t3', 0, -.18, 0, [[-.1, -.04, 0, .22, .16, .22, d]], P.t2); N('aR', .05, .98, .42, [[.1, -.08, 0, .34, .16, .15, l]]); N('aL', .05, .98, -.42, [[.1, -.08, 0, .34, .16, .15, l]]) }
+    if (kind === 'plant') { this.add(B, [[0, .08, 0, .8, .16, .8, '#7a5236']]); const s = N('s1', 0, .14, 0, [[0, .18, 0, .34, .4, .34, c]]), s2 = N('s2', 0, .36, 0, [[0, .15, 0, .3, .34, .3, d]], s), h = N('head', 0, .3, 0, [[0, .28, 0, .66, .5, .66, c], [0, .56, 0, .42, .12, .42, '#ff7f9f'], [0, .66, 0, .2, .12, .2, '#ffd95a'], ...eyes(.34, .34, .16, .9), [.34, .14, 0, .05, .1, .26, '#7d2438']], s2); N('aR', 0, .22, .16, [[.05, 0, .16, .14, .13, .34, d], [.05, .14, .3, .14, .3, .14, c]], s2); N('aL', 0, .22, -.16, [[.05, 0, -.16, .14, .13, .34, d], [.05, .14, -.3, .14, .3, .14, c]], s2) }
+    if (kind === 'golem') {
+      const pel = N('pel', 0, .42, 0, [[0, .02, 0, .5, .2, .56, d]]), t = N('tor', 0, .1, 0, [[0, .34, 0, .66, .56, .92, c], [.05, .54, 0, .7, .24, 1, l], [.34, .3, 0, .04, .2, .2, '#ffd95a']], pel); N('head', .1, .66, 0, [[.06, .18, 0, .46, .38, .5, c], [.06, .38, 0, .4, .08, .36, l], ...eyes(.3, .2, .12, .7)], t);
+      if (u.rank === 2) this.add(P.head, [[.06, .5, 0, .5, .12, .54, '#ffc93d'], [.24, .62, .18, .12, .16, .1, '#ffc93d'], [.24, .62, -.18, .12, .16, .1, '#ffc93d'], [.24, .64, 0, .12, .2, .1, '#ffc93d']]);
+      [1, -1].forEach(s => { const n = s > 0 ? 'R' : 'L', a = N('a' + n, 0, .56, s * .6, [[0, -.12, 0, .3, .4, .28, d], [0, .04, 0, .38, .22, .34, l]], t); N('f' + n, 0, -.32, 0, [[.02, -.2, 0, .4, .4, .38, c], [.02, -.42, 0, .42, .14, .4, d]], a); const g1 = N('l' + n, 0, 0, s * .2, [[0, -.12, 0, .3, .26, .3, d]], pel); N('k' + n, 0, -.22, 0, [[.03, -.1, 0, .36, .2, .34, c]], g1) });
+    }
+    this.root.scale.setScalar(this.size);
+  }
+  /* a: 힘 모으기, s: 내지르기, r: 되돌아오기 */
+  phase() { const A = this.act; if (!A) return [0, 0, 0]; const p = A.t / A.dur, c = A.c, w = c * .78; return p < w ? [EASE.s(p / w), 0, 0] : p < c ? [1 - EASE.i((p - w) / (c - w)), EASE.i((p - w) / (c - w)), 0] : p < c + .14 ? [0, 1, (p - c) / .14] : [0, 1 - EASE.s((p - c - .14) / (1 - c - .14)), 1] }
+  update(dt, moving) {
+    this.common(dt); this.run = clamp(this.run + (moving ? dt : -dt) * 6); const t = this.t, r = this.run, [a, s] = this.phase(), P = this.p, B = this.b, f = this.flinch, slam = this.act && this.act.k === 'slam', sh = this.act && this.act.k === 'shoot';
+    B.position.set(0, 0, 0); B.rotation.set(0, 0, 0); B.scale.set(1, 1, 1); let x = -a * .18 + s * (sh ? .1 : .5 / this.size), y = 0;
+    if (this.kind === 'slime') { const h = Math.abs(Math.sin(t * 5)) * r, sq = (1 - h) * r * .16 + Math.sin(t * 3) * .03 * (1 - r) + a * .34 + (s > .9 ? .22 : 0) - s * .1; y = h * .35 + Math.sin(clamp(s) * Math.PI) * .5; B.scale.set(1 + sq * .55, 1 - sq, 1 + sq * .55); B.rotation.z = a * .2 - s * .25; P.leaf.rotation.z = Math.sin(t * 5 + 1) * .25 + a * .6 - s * .7 }
+    if (this.kind === 'beast') { const w = Math.sin(t * 12) * .8 * r; P.fR.rotation.z = w + a * .7 - 0 + s * 1.3; P.fL.rotation.z = -w + a * .7 + s * 1.2; P.bR.rotation.z = -w - a * .2 - s * .9; P.bL.rotation.z = w - a * .2 - s * .9; y = Math.abs(Math.sin(t * 12)) * .06 * r + Math.sin(s * Math.PI * .5) * .28; P.tor.position.y = .52 - a * .14 + Math.sin(t * 3) * .015; P.tor.rotation.z = -a * .16 + s * .28; P.head.rotation.z = -a * .35 - s * .35 + Math.sin(t * 2.2) * .05; P.tail.rotation.y = Math.sin(t * 9) * .5 }
+    if (this.kind === 'bat') { const sp = a > 0 ? 22 : 13, w = Math.sin(t * sp) * (.75 - s * .4); P.wR.rotation.x = -w; P.wL.rotation.x = w; P.vR.rotation.x = -Math.sin(t * sp - .9) * .7; P.vL.rotation.x = Math.sin(t * sp - .9) * .7; y = Math.sin(t * 13 + 2) * .06 + a * .3 - s * .25; B.rotation.z = -r * .25 + a * .35 - s * .5; x += s * .2 }
+    if (this.kind === 'ghost') { y = Math.sin(t * 2.4) * .1 + .08 + a * .15; P.t1.rotation.z = -r * .3 + Math.sin(t * 3) * .12; P.t2.rotation.z = -r * .3 + Math.sin(t * 3 - .8) * .2; P.t3.rotation.z = Math.sin(t * 3 - 1.6) * .3; const k = 1 + a * .16 - s * .08; B.scale.set(k, k, k); B.rotation.z = a * .25 - s * .3; P.aR.rotation.set(0, a * .5 - s * .3, a * 2.2 + s * .2 + Math.sin(t * 2) * .15); P.aL.rotation.set(0, -a * .5 + s * .3, a * 2.2 + s * .2 + Math.sin(t * 2 + 1) * .15) }
+    if (this.kind === 'plant') { const w = Math.sin(t * 2.2) * .08; P.s1.rotation.z = w + a * .45 - s * .3; P.s2.rotation.z = w + a * .4 - s * .35; P.head.rotation.z = -w + a * .3 - s * .1 + r * Math.sin(t * 10) * .1; const k = 1 + a * .18; P.head.scale.set(k, 1 - a * .1, k); P.aR.rotation.z = a * 1.2 - s * 1.3; P.aL.rotation.z = a * 1.2 - s * 1.3; B.rotation.y = r * Math.sin(t * 10) * .3 }
+    if (this.kind === 'golem') {
+      const w = Math.sin(t * 7), R = r * .55, n = this.act ? this.act.n % 2 : 0, both = slam; P.lR.rotation.z = w * R + a * .3 - s * .5; P.lL.rotation.z = -w * R - a * .3 + s * .6; P.kR.rotation.z = -Math.max(0, Math.cos(t * 7)) * R - a * .4; P.kL.rotation.z = -Math.max(0, -Math.cos(t * 7)) * R - s * .5; P.pel.position.y = .42 + Math.abs(Math.cos(t * 7)) * .05 * r - a * .06 - s * .1 + (both ? Math.sin(a * Math.PI * .5) * .2 : 0);
+      const tw = both ? 0 : (n ? 1 : -1) * (a * .7 - s * .6); P.tor.rotation.set(0, tw + w * .1 * r, a * .3 - s * .55 - r * .1 + Math.sin(t * 2) * .02); P.head.rotation.set(0, -tw * .7, -a * .1 + s * .3);
+      const up = a * 2.9 + s * .75, idle = k => .15 + k * w * .45 * r; const on = q => both || n === q; P.aR.rotation.z = on(0) ? idle(-1) * (1 - a - s) + up : idle(-1) - a * .3; P.aL.rotation.z = on(1) ? idle(1) * (1 - a - s) + up : idle(1) - a * .3; P.fR.rotation.z = on(0) ? .35 + a * .9 - s * .25 : .5; P.fL.rotation.z = on(1) ? .35 + a * .9 - s * .25 : .5;
+    }
+    B.position.set(x - f * .16, y, 0); B.rotation.z += f * .22;
+  }
+}
+g.Rig = { Hero, Monster, geo, lin, shade, clamp, mix, EASE, CLIP };
+})(window);
