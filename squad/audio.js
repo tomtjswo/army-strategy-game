@@ -1,22 +1,22 @@
 /* 블록 스쿼드: 소리. 녹음 파일 없이 그 자리에서 만든다. 효과음(FX), 싸움 소식 -> 효과음(Snd.ev), 배경 음악(지역 8곡, 보스 2곡), 지역 바람·물소리
-   음량은 기기마다 따로 둔다(이어하기 저장에 안 들어감): on 켬, s 효과음 0~10, m 음악 0~10, q 1이면 아이폰 무음 스위치에도 소리 */
+   음량은 기기마다 따로 둔다(이어하기 저장에 안 들어감): on 켬, s 효과음 0~10, m 음악 0~10, q 1이면 아이폰 무음 스위치에도 소리, w 소리 내는 방식(0 바로, 1 재생기를 거쳐) */
 (function (g) {
 'use strict';
-const KEY = 'block-squad-1-sound', set = { on: 1, s: 7, m: 5, q: 0 }; let had = false;
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { had = true; for (const k in set) if (Number.isFinite(d[k])) set[k] = Math.max(0, Math.min(k === 's' || k === 'm' ? 10 : 1, Math.round(d[k]))) } } catch (e) { }
-let A = null, main, sfx, mus, echo, nbuf, live = 0;
+const KEY = 'block-squad-1-sound', set = { on: 1, s: 7, m: 5, q: 1, w: 0 }; let had = false;
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { had = true; for (const k in set) if (Number.isFinite(d[k])) set[k] = Math.max(0, Math.min(k === 's' || k === 'm' ? 10 : 1, Math.round(d[k]))); if (!('w' in d)) set.q = 1 } } catch (e) { }
+let A = null, main, sfx, mus, echo, nbuf, el = null, live = 0;
 /* 여러 직업이 함께 쓰는 효과는 직업마다 높이를 바꾼다 */
 let P = 1; const SAME = ' cry wall rise focus drain wind ', JOB = { heal: 1.26, bow: 1.12, rogue: .84, drag: .75 }, skill = (k, i) => { P = SAME.includes(` ${k.fx} `) && JOB[k.job] || 1; try { SK[k.fx](k.fl || 0, i) } finally { P = 1 } };
 const hz = m => 440 * Math.pow(2, (m - 69) / 12), R = (a, b) => a + Math.random() * (b - a);
 
 function wire(ctx) {
-  A = ctx; main = A.createDynamicsCompressor(); main.threshold.value = -16; main.knee.value = 12; main.ratio.value = 6; main.attack.value = .003; main.release.value = .16; const up = A.createGain(), sh = A.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) cv[i] = Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6) * .96; sh.curve = cv; up.gain.value = 1.15; main.connect(up).connect(sh).connect(A.destination); // 작은 소리는 키우고 큰 소리는 부드럽게 눌러 찢어지지 않게
+  A = ctx; main = A.createDynamicsCompressor(); main.threshold.value = -16; main.knee.value = 12; main.ratio.value = 6; main.attack.value = .003; main.release.value = .16; const up = A.createGain(), sh = A.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) cv[i] = Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6) * .96; sh.curve = cv; up.gain.value = 1.15; main.connect(up).connect(sh); if (set.w && A.createMediaStreamDestination && g.document) { const d = A.createMediaStreamDestination(); sh.connect(d); el = el || document.createElement('audio'); el.setAttribute('playsinline', ''); el.srcObject = d.stream } else sh.connect(A.destination); // 작은 소리는 키우고 큰 소리는 부드럽게 눌러 찢어지지 않게
   sfx = A.createGain(); mus = A.createGain(); sfx.connect(main); mus.connect(main); vol();
   echo = A.createDelay(1); echo.delayTime.value = .28; const fb = A.createGain(), lp = A.createBiquadFilter(), w = A.createGain(); fb.gain.value = .34; lp.type = 'lowpass'; lp.frequency.value = 2400; w.gain.value = .5; echo.connect(lp).connect(fb).connect(echo); lp.connect(w).connect(mus);
   nbuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const a = nbuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
 }
 function vol() { if (!A) return; const t = A.currentTime, on = set.on ? 1 : 0; sfx.gain.setTargetAtTime(on * Math.pow(set.s / 10, 1.5) * 1.5, t, .02); mus.gain.setTargetAtTime(on * Math.pow(set.m / 10, 1.5) * 2.1, t, .05) }
-const count = n => { live++; n.onended = () => live-- };
+const count = n => { live++; const c = A; n.onended = () => { if (c === A) live-- } };
 /* 음 하나. f 높이, d 길이, to 끝 높이, a 커지는 시간, at 늦추기 */
 function tone(f, d, o = {}) {
   const { type = 'square', v = .1, to: to0 = f, at = 0, a = .004, out = sfx, det = 0, vib = 0 } = o, to = to0 * P, t = (o.t0 === undefined ? A.currentTime + .005 : o.t0) + at, n = A.createOscillator(), G = A.createGain();
@@ -142,19 +142,27 @@ function track(id) { want = id; if (!A || cur && cur.id === id) return; const t 
 
 /* 켜기: 아이폰은 손을 뗄 때(touchend, click)만 소리를 켜 준다. 전화 등으로 끊겨도 다음에 누를 때 되살린다 */
 const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = set.q ? 'playback' : 'ambient' } catch (e) { } };
+/* 아이폰 홈 화면 앱은 '나는 중'이라면서 무음이 되는 일이 있다(WebKit 291892). 화면을 떠났거나 시계가 멈췄으면 버리고 다음에 누를 때 새로 만든다 */
+const IOS = !!(g.navigator && (/iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)); let chk = 0;
+function drop() { if (!A) return; const c = A; A = null; cur = null; live = 0; for (const k in last) delete last[k]; if (el) { el.pause(); el.srcObject = null } try { c.close().catch(() => { }) } catch (e) { } }
 function wake() {
   if (!set.on || g.document && document.hidden) return;
-  try { if (!A) { const X = g.AudioContext || g.webkitAudioContext; if (!X) return; session(); wire(new X()); const b = A.createBufferSource(); b.buffer = A.createBuffer(1, 1, 22050); b.connect(A.destination); b.start(0) } if (A.state !== 'running') { const p = A.resume(); if (p) p.then(() => { track(want); feed() }, () => { }) } else if (!cur) track(want) } catch (e) { console.warn('소리', e) }
+  try {
+    if (!A) { const X = g.AudioContext || g.webkitAudioContext; if (!X) return; session(); wire(new X()); const b = A.createBufferSource(); b.buffer = A.createBuffer(1, 1, 22050); b.connect(A.destination); b.start(0) }
+    if (el && el.srcObject && el.paused) { const p = el.play(); if (p) p.catch(() => { }) }
+    if (A.state !== 'running') { const c = A, p = A.resume(); if (p) p.then(() => { if (c === A) { track(want); feed() } }, () => { }) } else if (!cur) track(want);
+    if (Date.now() - chk > 3000) { chk = Date.now(); const c = A, t = A.currentTime; setTimeout(() => { if (c === A && set.on && !document.hidden && A.currentTime === t) drop() }, 1500) }
+  } catch (e) { console.warn('소리', e) }
 }
 const Snd = g.Snd = {
-  set, get had() { return had }, get state() { return !g.AudioContext && !g.webkitAudioContext ? 'none' : A ? A.state : 'wait' }, get cur() { return cur && cur.id }, get live() { return live }, canQ: !!(g.navigator && navigator.audioSession), wake, play, ev,
-  change(k, v) { set[k] = v; had = true; try { localStorage.setItem(KEY, JSON.stringify(set)) } catch (e) { } if (k === 'q') session(); if (k === 'on' && !v && A) { vol(); setTimeout(() => { if (!set.on && A) A.suspend() }, 150) } else { wake(); vol() } },
+  set, get had() { return had }, get state() { return !g.AudioContext && !g.webkitAudioContext ? 'none' : A ? A.state : 'wait' }, get cur() { return cur && cur.id }, get live() { return live }, canQ: !!(g.navigator && navigator.audioSession), wake, play, ev, drop,
+  change(k, v) { set[k] = v; had = true; try { localStorage.setItem(KEY, JSON.stringify(set)) } catch (e) { } if (k === 'q' || k === 'w') { drop(); session() } if (k === 'on' && !v && A) { vol(); setTimeout(() => { if (!set.on && A) A.suspend() }, 150) } else { wake(); vol() } },
   music(stage, boss) { const r = Math.floor((stage - 1) / 10) % 8; track(boss ? 8 + r % 2 : r) },
   names: () => ({ FX: Object.keys(FX), SK: Object.keys(SK), BS: Object.keys(BS), HIT: Object.keys(HIT), DIE: Object.keys(DIE), SONG }), _test: { wire, skill, FX, SK, BS, HIT, DIE, SONG, bar, bus: () => ({ mus }) }
 };
 if (g.document) {
-  for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) A.suspend(); else wake() });
+  for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) IOS ? drop() : A.suspend(); else wake() });
   timer = setInterval(feed, 100);
 }
 })(typeof window === 'undefined' ? globalThis : window);

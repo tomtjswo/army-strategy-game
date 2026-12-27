@@ -214,3 +214,4 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 .slots.four small{font:700 12px/1 G11,sans-serif;color:var(--pick)}.slots.four small b{font:inherit}.slots.four .xb{display:block;width:80%;height:6px;background:var(--deep);overflow:hidden}.slots.four .xb i{display:block;height:100%;background:#5fe07a}.slots.four .none{min-height:98px}.card h2 small b{font:inherit}
 @media(max-width:374px) and (max-aspect-ratio:1/1){#app:not([data-tab=forge],[data-tab=skill]) #card{padding-top:44px}}
 @media(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.strip .it i,.strip .it em{font-size:9px;letter-spacing:-.4px}.strip .bl{gap:1px;left:0}.strip .bl svg{width:6px;height:8px}.strip .it .bl q{width:5px;height:5px}.strip .eb{min-width:9px}}
+.stest button{flex:1;min-width:0}.stest [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--pick)}
