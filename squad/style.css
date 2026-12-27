@@ -151,3 +151,21 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 .sk.big{width:64px;height:64px;flex:none}.skd{display:grid;gap:5px;margin:0}.skd>div{display:flex;justify-content:space-between;gap:14px;background:var(--tile);padding:9px 11px;border-radius:3px}.skd dt{color:var(--mute);flex:none}.skd dd{margin:0;text-align:right;font-weight:700}
 .mysk{gap:6px}.mysk button{width:34px;min-width:34px;height:34px;flex:none}.mysk button img{width:34px!important;height:34px!important}
 #sheet .note{padding:0;margin:0;font-size:13px;text-align:left}#sheet:has(.skd){padding-bottom:0}#sheet:has(.skd) .acts{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(12px + var(--sb));margin-top:auto}
+
+/* 스테이지 지도 */
+.stg{pointer-events:auto;cursor:pointer}.stg:active{background:#2a2040}.stg:focus-visible{outline:2px solid var(--pick)}.mi{width:16px;height:16px;flex:none;margin-left:2px}
+.mapnav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;text-align:center}.mapnav button{padding:0;min-height:44px}.mapnav small{font-size:13px;color:var(--mute)}
+.map{position:relative;height:216px;flex:none;overflow:hidden;outline:3px solid var(--deep)}.map canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.nd{position:absolute;width:20%;height:97px;padding:0;min-height:0;background:none;box-shadow:none;display:block}.nd:active{transform:none}.nd b{position:absolute;left:50%;top:69px;transform:translateX(-50%);min-width:28px;height:26px;padding:0 4px;font:700 15px/22px G11,sans-serif;color:#d8cfe6;background:#4a3d6e;border:2px solid #181226}.nd.ok b{background:#5fe07a;color:#12301a}.nd.now b{background:var(--pick);color:var(--dark)}.nd.boss b{background:#a8323c;color:#fff}.nd.boss.ok b{background:#5fe07a;color:#12301a}.nd.boss.now b{background:#ff5a4e}
+.nd[aria-pressed=true] b{outline:3px solid #fff}.nd:focus-visible{outline:none}.nd img{position:absolute;left:50%;top:24px;width:46px;height:46px;margin-left:-23px;z-index:1;image-rendering:pixelated;animation:hop .9s steps(3) infinite alternate}@keyframes hop{to{transform:translateY(-6px)}}
+.place{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px;align-items:center}.place canvas{width:100%;display:block;image-rendering:pixelated}.place h3{margin:2px 0 4px}.place p{font-size:14px;color:var(--mute)}.place .up1{color:#7ee89a}.place .pk{color:var(--pick)}
+.mobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mobs figure{margin:0;background:var(--tile);padding:6px 2px;text-align:center}.mobs img{width:48px;height:48px;image-rendering:pixelated}.mobs figcaption{font-size:12.5px;line-height:1.3;word-break:keep-all}.mobs small{display:block;font-size:11.5px;color:var(--mute);letter-spacing:-.4px}
+@media(max-width:374px){.mi{display:none}}@media(prefers-reduced-motion:reduce){.nd img{animation:none}}
+@media(max-width:374px){#card small{display:none}}
+/* 이름이 길면 재화 칸을 밀지 않고 이름만 줄인다 */
+.stg{flex:0 1 auto;min-width:0;overflow:hidden}.stg>div{min-width:0}.stg>div>*{flex:none}.stg .s1>#land{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#hud .res{flex:none}
+@media(max-aspect-ratio:1/1){#app:is([data-tab=forge],[data-tab=skill]) .mi{display:none}}
+/* 자리가 모자라면 라운드 칸은 숨기고 "라운드 2/4" 글자만 남긴다 */
+.stg .s2{flex-wrap:wrap;height:22px;margin:-2px -3px;padding:0 3px;overflow:hidden;align-content:flex-start}.stg .s2>*{height:22px;display:flex;align-items:center}
+@media(max-width:480px){.stg .s1 small{display:none}}
+#app .stg{align-items:center}

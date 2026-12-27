@@ -41,6 +41,11 @@ class View {
     const x = this.c1.getContext('2d'), im = x.createImageData(N, N), on = (a, y) => a >= 0 && y >= 0 && a < N && y < N && b[(y * N + a) * 4 + 3] > 127, q = v => Math.min(255, Math.round(v / 17) * 17); for (let y = 0; y < N; y++) for (let a = 0; a < N; a++) { const i = (y * N + a) * 4, o = ((N - 1 - y) * N + a) * 4; if (on(a, y)) im.data.set([q(b[i]), q(b[i + 1]), q(b[i + 2]), 255], o); else if (on(a + 1, y) || on(a - 1, y) || on(a, y + 1) || on(a, y - 1)) im.data.set([32, 24, 44, 255], o) } x.putImageData(im, 0, 0); return this.c1.toDataURL();
   }
   face(r) { const k = this.sig(r); this.fc = this.fc || {}; if (this.fc[r] && this.fc[r].k === k) return this.fc[r].u; const e = this.S.eq[r], h = new Hero(r, { helm: e.helm, armor: e.armor, ring: null, weapon: null }, this.mat); h.update(0, 0, 0); h.aR.visible = h.aL.visible = false; const w = new T3.Group(); h.root.rotation.y = -.75; w.add(h.root); w.rotation.x = .24; const u = this.snap(w, .02, r === 'mage' ? 1.62 : 1.5, .88); h.dispose(); this.fc[r] = { k, u }; return u }
+  /* 지도에 쓰는 괴물 얼굴 */
+  mob(d, rank) {
+    const k = d[0] + rank; this.mc = this.mc || {}; if (this.mc[k]) return this.mc[k]; const m = new Monster({ kind: d[1], col: d[2], rank }, this.mat), w = new T3.Group(); m.update(0, 0); m.root.rotation.y = MYAW; w.add(m.root); w.rotation.x = .24; w.updateMatrixWorld(true);
+    const b = new T3.Box3().setFromObject(w), s = b.getSize(new T3.Vector3()), c = b.getCenter(new T3.Vector3()), u = this.snap(w, c.x, c.y, Math.max(s.x, s.y) / 2 * 1.04); m.dispose(); return this.mc[k] = u;
+  }
   icon(it) {
     const k = [it.r, it.s, it.t % 12, it.q].join(); this.ic = this.ic || new Map(); if (this.ic.has(k)) return this.ic.get(k); const G = g.Gear.build(it.r, it.s, it.t, it.q), w = new T3.Group(), v = new T3.Group(), geos = []; w.add(v);
     const put = (p, x, y, z, rz = 0, ry = 0) => { if (!G[p]) return; const m = new T3.Mesh(geo(G[p]), this.mat); geos.push(m.geometry); m.position.set(x, y, z); m.rotation.set(0, ry, rz); v.add(m); return m };

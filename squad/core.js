@@ -203,34 +203,35 @@ const ACT = {
   healP: [.95, .5], bowP: [1, .62], bowR: [1.35, .22], bowB: [.9, .45], mageP: [1, .56], mageC: [1.15, .48],
   melee: [.8, .52], shoot: [.8, .52], slam: [1.35, .6]
 };
-const WAVES = 4, LIMIT = 100;
+const WAVES = 4, LIMIT = 100, GAP = 1.5;
 class Battle {
   constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.tries = 0; this.scroll = 0; this.heroes = ROLES.map(r => ({ id: this.uid++, side: 0, r, x: POS[r][0], z: POS[r][1], hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
     this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
   }
   start() { this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = POS[h.r][0] - 8; h.z = POS[h.r][1] }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
+  /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
+  static stat(s, rank, ranged) { const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012); return { hp: 36 * G * [1, 4.2, 15][rank] * (ranged ? .8 : 1), atk: 12.5 * G * [1, 1.7, 2.7][rank] * (ranged ? .85 : 1), def: 3 * G } }
   spawn() {
     const s = this.S.stage, th = theme(s), last = this.wave === WAVES, big = s % AREA === 0, n = last ? (big ? 2 : 2) : 3 + Math.floor(rnd() * 2);
-    const G = Math.pow(1.058, s - 1) * (1 + Math.min(s - 1, 12) * .012);
     const mk = (d, rank, i, n) => {
-      const hp = 36 * G * [1, 4.2, 15][rank] * (d[3] ? .8 : 1), at = 12.5 * G * [1, 1.7, 2.7][rank] * (d[3] ? .85 : 1);
-      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 10.2 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk: at, def: 3 * G, cd: .5 + rnd(), sk: 5, stun: 0 });
+      const { hp, atk, def } = Battle.stat(s, rank, d[3]);
+      this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 10.2 + i * .9 + rnd() * .5, z: n < 2 ? 0 : -2.3 + 4.6 * i / (n - 1), hp, max: hp, atk, def, cd: .5 + rnd(), sk: 5, stun: 0 });
     };
     for (let i = 0; i < n; i++) mk(th.mon[Math.floor(rnd() * 3)], 0, i, n);
     if (last) mk(big ? th.boss : th.mon[s % 3], big ? 2 : 1, 1, 3);
   }
   /* 강화 효과를 모아 h.b 에 둔다 */
   buffs(h, dt) { const b = h.b = { atk: 1, spd: 1, def: 1, cri: 0 }; h.bf = h.bf.filter(f => { f.t -= dt; if (f.t <= 0) return false; if (f.atk) b.atk += f.atk / 100; if (f.spd) b.spd += f.spd / 100; if (f.def) b.def += f.def / 100; if (f.cri) b.cri += f.cri; if (f.hot && (f.k = (f.k || 0) + dt) >= 1) { f.k -= 1; this.heal(h, f.hot) } return true }); if (h.sh > 0 && (h.sht -= dt) <= 0) h.sh = 0 }
-  /* 지금 쓸 수 있는 스킬: 앞 칸부터 */
+  /* 지금 쓸 수 있는 스킬: 늦게 배우는 고급 스킬부터 */
   ready(h) {
-    const al = this.heroes.filter(a => !a.dead); return this.S.sk[h.r].map(id => SKILL[id]).find(k => {
+    const al = this.heroes.filter(a => !a.dead); return this.S.sk[h.r].map(id => SKILL[id]).sort((a, b) => b.lv - a.lv).find(k => {
       if (h.cds[k.id] > 0) return false;
       if (k.need === 'dead') return al.length < 4; if (k.need === 'low') return h.hp < h.max * .5; if (k.need === 'hurt') return (k.who === 'me' ? [h] : al).some(a => a.hp < a.max * .8); return true
     });
   }
   cast(h, k) {
-    const live = () => this.mon.filter(m => !m.dead), top = live().sort((a, b) => b.hp - a.hp)[0], at = { x: top.x - (top.moving ? .5 : 0), z: top.z }; h.cds[k.id] = k.cd * h.st.cdr; h.gap = 1.1;
+    const live = () => this.mon.filter(m => !m.dead), top = live().sort((a, b) => b.hp - a.hp)[0], at = { x: top.x - (top.moving ? .5 : 0), z: top.z }; h.cds[k.id] = k.cd * h.st.cdr; h.gap = ACT[k.m][0] + GAP; // 동작이 끝난 뒤 GAP초 동안은 다른 스킬을 쓰지 않는다
     this.act(h, k.m, () => { if (k.t === 'ally') this.aid(h, k); else this.blow(h, k, at, live) }, 1, { k, at });
   }
   aid(h, k) {
@@ -345,6 +346,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, THEMES, POS, mlv, tierOf, tierLv, theme, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);

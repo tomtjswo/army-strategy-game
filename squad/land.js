@@ -119,5 +119,11 @@ class Land {
     const a = this.wx; if (!a) return; const H = this.gy + 6, md = (v, m) => ((v % m) + m) % m, still = !a[1] && !a[2]; for (let k = 0; k < a[0]; k++) { const X = md(hash(k + 11) * w + t * a[1] * (.7 + hash(k) * .6) - px * .5 * (still ? 0 : 1) + Math.sin(t * 1.6 + k) * a[6], w + 20) - 10, Y = md(hash(k + 31) * H + t * a[2] * (.7 + hash(k + 5) * .6), H); if ((still || this.L.air === 'glint' || this.L.air === 'firefly') && Math.sin(t * 3 + k * 2.4) < -.1) continue; x.globalAlpha = this.L.air === 'fog' ? .35 : a[3] > 5 ? .6 : .9; x.fillStyle = a[5][k % a[5].length]; const yy = Math.round(this.L.air === 'fog' ? H * .55 + Y * .4 : Y); if (this.L.air === 'bats') { const f = Math.sin(t * 14 + k) > 0 ? 1 : -1; x.fillRect(Math.round(X), Math.round(yy * .6), 3, 2); x.fillRect(Math.round(X) - 3, Math.round(yy * .6) - f, 3, 1); x.fillRect(Math.round(X) + 3, Math.round(yy * .6) - f, 3, 1) } else x.fillRect(Math.round(X), yy, a[3], a[4]) } x.globalAlpha = 1;
   }
 }
-g.LandArt = { Land, scene, S };
+/* 지도용 작은 그림: 그 장소의 큰 그림을 (cx, by) 위 w x h 칸에 맞춰 그린다 */
+function mark(c, L, cx, by, w, h) {
+  const [k, at] = L.main.split(':'), R = []; D[k === 'stal' ? 'stag' : k]((x, y, a, b, f) => R.push([x, y, a, b, f]), L, +at); let x0 = 1e9, x1 = -1e9, y1 = 0; R.forEach(([x, y, a, b]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x + a); y1 = Math.max(y1, y + b) });
+  if (x1 - x0 > 130) { const m = (x0 + x1) / 2; x0 = m - 55; x1 = m + 55 } const u = Math.min(w / (x1 - x0), h / y1, .8), X = v => Math.round(cx + (Math.max(x0, Math.min(x1, v)) - (x0 + x1) / 2) * u), Y = v => Math.round(by - v * u);
+  R.forEach(([x, y, a, b, f]) => { const l = X(x), r = X(x + a), t = Y(y + b), d = Y(Math.max(0, y)); if (r > l && d > t) { c.fillStyle = f; c.fillRect(l, t, r - l, d - t) } });
+}
+g.LandArt = { Land, scene, S, mark, hash };
 })(window);
