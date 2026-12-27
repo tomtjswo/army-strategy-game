@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const C = Core, $ = i => document.getElementById(i), KEY = 'block-squad-1';
-let S, B, V, tab = 'hero', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, halt = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false, swr = '', tow = '', B0 = null;
+let S, B, V, tab = 'hero', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, halt = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false, swr = '', tow = '', B0 = null, skp = false;
 
 /* 저장 */
 const save = () => { if (frozen || halt) return; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true } catch (e) { saveOK = false } };
@@ -66,10 +66,11 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
       : `<div class="opt now">${it.o.length ? it.o.map(optRow).join('') : `<p class="note" style="padding:8px">아직 능력이 없어요. ${C.RAR[it.q].n} 장비에는 ${nl}칸이 붙어요.</p>`}</div>`) + (it.c ? '' : `<p class="rng">${C.RAR[it.q].n} ${nl}칸, 최상 공격력 ${lo}~${hi}%</p>`) + `<div class="dock">${it.c ? '<div class="row"><button data-a="keep">지금 것 유지</button><button class="pick" data-a="take">새 능력으로</button></div>' : ''}${wallet('dust', c)}<div class="row"><button class="${it.c ? '' : 'pick'}" id="do" data-a="ench" data-need="dust:${c}">${it.o.length ? '다시 뽑기' : '능력 부여'} ${cost('dust', c)}</button></div></div>`;
   },
   skill() {
-    const a = S.sk[who], hs = C.heroStats(S, who), J = S.hs[who].job, od = k => k.jt > J ? 9 + k.jt : -k.jt, ls = C.SLIST[who].slice().sort((x, y) => od(x) - od(y) || x.lv - y.lv); // 지금 직업의 새 스킬부터
+    const a = S.sk[who], hs = C.heroStats(S, who), J = S.hs[who].job, od = k => k.jt > J ? 9 + k.jt : -k.jt, nP = C.learned(S, who).filter(k => k.ps).length, ls = C.SLIST[who].filter(k => !!k.ps === skp).sort((x, y) => od(x) - od(y) || x.lv - y.lv); // 지금 직업의 새 스킬부터
     return `${whoBar()}<div class="loadout"><h3>쓰는 스킬 <b>${a.length} / ${C.SMAX}</b></h3><div class="slots">${Array.from({ length: C.SMAX }, (_, i) => { const k = C.SKILL[a[i]]; return k ? `<button data-a="slot" data-i="${i}" class="${swap ? 'swap' : ''}" aria-label="${k.n} ${swap ? '바꾸기' : '자세히'}"><span class="sk"><img src="${sic(k)}" alt=""><i data-cd="${k.id}"></i></span><em>${k.n}</em></button>` : '<div class="none"><span class="sk"></span><em>빈 칸</em></div>' }).join('')}</div>
 <p class="${swap ? 'up1' : 'hint'}">${swap ? `${C.SKILL[swap].n}${josa(C.SKILL[swap].n)} 바꿀 칸을 눌러 주세요 <button class="mini" data-a="noswap">취소</button>` : `고급 스킬부터 쓰고, 주력기는 그 사이를 채워요. 누르면 자세히 나와요.`}</p></div>
-<div class="sklist">${ls.map((k, i) => { const on = a.includes(k.id), lock = !C.canUse(S, k), hd = i && ls[i - 1].jt === k.jt ? '' : `<h3 class="jt${k.jt > S.hs[who].job ? ' no' : ''}">${k.jt ? k.jt + '차 전직' : '기본'} <b>${C.JOB.NAME[who][k.jt]}</b></h3>`; return `${hd}<article class="${lock ? 'lock' : on ? 'on' : ''}"><div class="inf" role="button" tabindex="0" data-a="info" data-id="${k.id}" aria-label="${k.n} 자세히"><span class="sk"><img src="${sic(k)}" alt=""></span><div><h3>${k.n}${k.kind ? `<em class="kd${k.main ? ' m' : ''}">${k.kind}</em>` : ''}<small>${sec(k.cd * hs.cdr)}마다</small></h3><p>${k.d}</p></div></div>${lock ? `<span class="lv">${k.lv <= C.lvOf(S, who) ? k.jt + '차<br>전직' : 'Lv ' + k.lv}</span>` : `<button data-a="sk" data-id="${k.id}" class="${on ? '' : 'pick'}">${on ? '빼기' : '쓰기'}</button>`}</article>` }).join('')}</div>`;
+<div class="chips"><button data-a="skp" data-p="" aria-pressed="${!skp}">스킬 고르기</button><button data-a="skp" data-p="1" aria-pressed="${skp}">패시브 ${nP}개 적용 중</button></div>
+<div class="sklist">${ls.map((k, i) => { const on = a.includes(k.id), lock = !C.canUse(S, k), hd = i && ls[i - 1].jt === k.jt ? '' : `<h3 class="jt${k.jt > S.hs[who].job ? ' no' : ''}">${k.jt ? k.jt + '차 전직' : '기본'} <b>${C.JOB.NAME[who][k.jt]}</b></h3>`; return `${hd}<article class="${lock ? 'lock' : on ? 'on' : ''}"><div class="inf" role="button" tabindex="0" data-a="info" data-id="${k.id}" aria-label="${k.n} 자세히"><span class="sk"><img src="${sic(k)}" alt=""></span><div><h3>${k.n}${k.kind ? `<em class="kd${k.main ? ' m' : ''}">${k.kind}</em>` : ''}${k.ps ? '' : `<small>${sec(k.cd * hs.cdr)}마다</small>`}</h3><p>${k.d}</p></div></div>${lock ? `<span class="lv">${k.lv <= C.lvOf(S, who) ? k.jt + '차<br>전직' : 'Lv ' + k.lv}</span>` : k.ps ? '<span class="lv up1">적용</span>' : `<button data-a="sk" data-id="${k.id}" class="${on ? '' : 'pick'}">${on ? '빼기' : '쓰기'}</button>`}</article>` }).join('')}</div>`;
   },
   hero() {
     const l = C.formation(S.sq).map(f => f.r), open = C.opened(S), shut = C.ROLES.filter(r => !open.includes(r)).sort((a, b) => C.OPEN[a] - C.OPEN[b]);
@@ -99,10 +100,11 @@ const needs = () => (document.querySelectorAll('[data-need]').forEach(b => { con
 const sec = v => v.toFixed(1).replace('.0', '') + '초', pct = v => Math.round(v * 100) + '%';
 /* 스킬 상세: 전투 규칙(core.js)과 같은 표에서 뽑고, 숫자는 지금 능력치로 계산한다 */
 function skRows(k, st) {
-  const R = [], n = v => C.fmt(Math.round(v)), hit = st.atk * (k.x || 0), many = k.ct > 1 && k.t !== 'multi', b = k.bf || {}, who = { me: '자신', low: '가장 많이 다친 아군', all: '살아 있는 아군 모두', dead: '쓰러진 아군 한 명' }[k.who];
+  if (k.ps) return [['종류', '패시브'], ['적용', '배우면 칸에 넣지 않아도 늘 적용'], ...(k.ps.au ? [['대상', '스쿼드 모두 (이 캐릭터가 살아 있을 때)']] : []), ...(k.ps.brn ? [['지속 피해', `0.5초마다 ${C.fmt(Math.round(st.atk * k.ps.brn))}`]] : [])];
+  const R = [], n = v => C.fmt(Math.round(v)), hit = st.atk * (k.x || 0) * (1 + (st.ps.skd || 0) / 100), many = k.ct > 1 && k.t !== 'multi', b = k.bf || {}, who = { me: '자신', low: '가장 많이 다친 아군', all: '살아 있는 아군 모두', dead: '쓰러진 아군 한 명' }[k.who];
   R.push(['대상', who || { self: '자기 둘레의 적', near: '가장 가까운 적', strong: '체력이 가장 많은 적', line: '앞에 한 줄로 선 적', zone: '적 하나와 그 둘레', all: '모든 적', multi: `앞쪽 적 ${k.ct}마리까지`, chain: '가까운 적부터 차례로', rand: '무작위 적' }[k.t]]);
   R.push(['다시 쓰기까지', sec(k.cd * st.cdr) + (st.cdr < .995 ? ` (원래 ${sec(k.cd)})` : '')]);
-  if (k.x) R.push([many ? '한 번 피해' : '피해', `${n(hit)} (공격력의 ${pct(k.x)})`]);
+  if (k.x) R.push([many ? '한 번 피해' : '피해', `${n(hit)} (공격력의 ${pct(k.x * (1 + (st.ps.skd || 0) / 100))})`]);
   if (many) R.push(['공격 횟수', `${k.ct}번`], ['모두 맞으면', n(hit * k.ct)]);
   if (k.burn) R.push(['지속 피해', `${sec(k.bs)} 동안 0.5초마다 ${n(st.atk * k.burn)}`]);
   if (k.stun) R.push(['기절', `${sec(k.stun)}, 보스는 ${sec(k.stun * .4)}`]);
@@ -122,9 +124,9 @@ function skRows(k, st) {
 }
 function skSheet(h) {
   const k = C.SKILL[info], st = C.heroStats(S, k.job), a = S.sk[k.job], i = a.indexOf(k.id), lock = !C.canUse(S, k), low = k.lv > C.lvOf(S, k.job); h.hidden = false; h.scrollTop = 0;
-  h.innerHTML = `<div class="head" style="--c:${k.c}"><span class="sk big"><img src="${sic(k)}" alt=""></span><div><h2>${k.n}</h2><small>${k.kind ? C.JOB.NAME[k.job][k.jt] + ' ' + k.kind : C.ROLE[k.job].name + ' 스킬'}, 레벨 ${k.lv}에 배움<br><span class="${lock ? 'dn1' : i < 0 ? '' : 'up1'}">${lock ? low ? `레벨 ${k.lv - C.lvOf(S, k.job)} 더 올려야 배워요` : `${k.jt}차 전직을 해야 배워요` : i < 0 ? '지금은 안 쓰는 중' : '쓰는 중'}</span></small></div><button class="x" data-a="close" aria-label="닫기">×</button></div>
+  h.innerHTML = `<div class="head" style="--c:${k.c}"><span class="sk big"><img src="${sic(k)}" alt=""></span><div><h2>${k.n}</h2><small>${k.kind ? C.JOB.NAME[k.job][k.jt] + ' ' + k.kind : C.ROLE[k.job].name + (k.ps ? ' 패시브' : ' 스킬')}, 레벨 ${k.lv}에 배움<br><span class="${lock ? 'dn1' : i < 0 && !k.ps ? '' : 'up1'}">${lock ? low ? `레벨 ${k.lv - C.lvOf(S, k.job)} 더 올려야 배워요` : `${k.jt}차 전직을 해야 배워요` : k.ps ? '적용 중' : i < 0 ? '지금은 안 쓰는 중' : '쓰는 중'}</span></small></div><button class="x" data-a="close" aria-label="닫기">×</button></div>
 <p>${k.d}</p><dl class="skd">${skRows(k, st).map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>${k.x ? '<p class="note">지금 능력치 기준이에요. 적 방어력만큼 줄고, 치명타면 늘어요.</p>' : ''}
-<div class="acts">${lock || !C.isOpen(S, k.job) ? '' : `<button data-a="sk" data-id="${k.id}" class="${i < 0 ? 'pick' : ''}">${i < 0 ? '쓰기' : '빼기'}</button>`}<button data-a="close">닫기</button></div>`;
+<div class="acts">${lock || k.ps || !C.isOpen(S, k.job) ? '' : `<button data-a="sk" data-id="${k.id}" class="${i < 0 ? 'pick' : ''}">${i < 0 ? '쓰기' : '빼기'}</button>`}<button data-a="close">닫기</button></div>`;
 }
 /* 시련의 탑: 한 캐릭터의 전직 */
 const jbs = k => `<li><img src="${sic(k)}" alt=""><div><b>${k.n}${k.kind ? `<em class="kd${k.main ? ' m' : ''}">${k.kind}</em>` : ''}${k.lv > C.lvOf(S, k.job) ? `<small>Lv ${k.lv}</small>` : ''}</b><p>${k.d}</p></div></li>`;
@@ -303,6 +305,7 @@ const ACTS = {
   map: () => { if (mapS) return ACTS.close(); cur = 0; info = ''; news = false; tow = ''; mapS = S.stage; mapA = C.tierOf(mapS); $('sheet').hidden = true; try { localStorage.setItem(MKEY, '1') } catch (e) { } document.querySelector('.stg').classList.remove('hint'); sheet(); $('win').querySelector('.x').focus({ preventScroll: true }) },
   node: d => { mapS = +d.s; sheet(); $('win').querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, area: d => { mapA += +d.n; const s = mapA * C.AREA + 1; mapS = S.stage >= s && S.stage < s + C.AREA ? S.stage : s; sheet() },
   info: d => { info = d.id; sheet(); $('sheet').querySelector('.x').focus({ preventScroll: true }) },
+  skp: d => { skp = !!d.p; draw() },
   sk: d => { const k = C.SKILL[d.id]; if (info) { info = ''; sheet(); if (tab !== 'skill') { tab = 'skill'; tabs() } who = k.job } if (C.setSkill(S, d.id)) { swap = ''; B.refresh(); save() } else { swap = k.id; $('page').scrollTop = 0 } draw() }, noswap: () => { swap = ''; draw() },
   slot: d => { const i = +d.i; if (!swap) return ACTS.info({ id: S.sk[who][i] }); C.setSkill(S, swap, i); swap = ''; B.refresh(); save(); draw() },
   squad: () => { cur = 0; info = ''; mapS = 0; news = false; tow = ''; swap = ''; tab = 'hero'; sheet(); draw() }, sqno: () => { swr = ''; draw() },
