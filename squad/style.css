@@ -243,3 +243,5 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 .dml{display:grid;gap:5px}.dml>div{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:4px 10px;align-items:center;background:var(--tile);padding:7px 10px;border-radius:3px}.dml .sk{grid-row:1/3;width:36px;height:36px}.dml .sk img{width:100%;height:100%;object-fit:contain}.dml em{font:700 14.5px/1.1 G11,sans-serif}.dml b{color:var(--pick);text-align:right;white-space:nowrap}.dml small{color:var(--mute);text-align:right;min-width:56px;white-space:nowrap}
 @media(max-width:374px){.dm button{grid-template-columns:28px 46px minmax(0,1fr) 38px 74px;gap:5px}.dm em{font-size:13px}.dm small{font-size:11.5px}}
 #sheet:has(.dml){padding-bottom:calc(12px + var(--sb))}
+.dm .xx{display:grid;gap:3px}.xb.hl i{background:#5fe07a}.dm small{display:grid;gap:4px}small .hl,.hint .hl,#sheet .note.hl{color:#8dffb0}.dm button:has(.hl){min-height:44px}.loadout p:has(.hl){display:block}
+#card.tw b{font-size:34px}#card.tw span{font-size:15px;line-height:1.5}

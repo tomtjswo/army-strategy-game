@@ -41,14 +41,14 @@ const xpc = r => Math.min(100, S.hs[r].exp / C.needExp(C.lvOf(S, r)) * 100), xpt
 const climbBtn = () => { const ok = C.towerOpen(S), on = B.trial; return `<button class="climb" data-a="climb" ${ok && !on ? '' : 'disabled'}><b>무한의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : ok ? S.tower ? `${S.tower}층까지 깸, 모두 +${C.towerUp(S)}%` : '올라갈수록 모두 강해져요' : `${C.stageName(C.TOWER_OPEN)}에 도착하면 열려요`}</span><i>${on ? '탑에 있어요' : ok ? `${S.tower + 1}층 도전` : '잠김'}</i></button>` };
 /* 피해 순위: 줄은 그대로 두고 숫자와 순서만 바꾼다 */
 const dmSum = r => Object.values(B.dm.h[r] || {}).reduce((a, v) => a + v, 0), dmPct = (v, t) => t ? Math.round(v / t * 100) : 0;
-const dmBox = () => `<div class="loadout"><h3>피해 순위 <button class="mini" data-a="dmz">다시 재기</button></h3><div class="dm">${B.heroes.map(({ r }) => `<button data-a="dmi" data-r="${r}" aria-label="${C.ROLE[r].name} 스킬별 피해"><img src="${V ? V.face(r) : ''}" alt=""><em>${C.ROLE[r].name}</em><span class="xb"><i></i></span><b></b><small></small></button>`).join('')}</div><p class="hint">누르면 스킬별 비율이 나와요</p></div>`;
+const dmBox = () => `<div class="loadout"><h3>피해 순위 <button class="mini" data-a="dmz">다시 재기</button></h3><div class="dm">${B.heroes.map(({ r }) => `<button data-a="dmi" data-r="${r}" aria-label="${C.ROLE[r].name} 스킬별 피해"><img src="${V ? V.face(r) : ''}" alt=""><em>${C.ROLE[r].name}</em><span class="xx"><span class="xb"><i></i></span>${r === 'heal' ? '<span class="xb hl"><i></i></span>' : ''}</span><b></b><small><span></span>${r === 'heal' ? '<span class="hl"></span>' : ''}</small></button>`).join('')}</div><p class="hint">누르면 스킬별 비율이 나와요. <span class="hl">초록은 힐러의 초당 회복</span></p></div>`;
 function dmLive() {
   if (info.startsWith('dmg:')) { const e = $('dml'); if (e) e.innerHTML = dmRows(info.slice(4)) } const L = document.querySelectorAll('#page .dm button'); if (!L.length) return;
-  const v = [...L].map(e => dmSum(e.dataset.r)), t = v.reduce((a, x) => a + x, 0), top = Math.max(1, ...v), sec = Math.max(1, B.dm.t), o = v.map((x, i) => i).sort((a, b) => v[b] - v[a] || a - b);
-  L.forEach((e, i) => { e.style.order = o.indexOf(i); e.querySelector('i').style.width = v[i] / top * 100 + '%'; e.querySelector('b').textContent = dmPct(v[i], t) + '%'; e.querySelector('small').textContent = '초당 ' + C.fmt(v[i] / sec) });
+  const v = [...L].map(e => dmSum(e.dataset.r)), t = v.reduce((a, x) => a + x, 0), hl = B.dm.heal.heal || 0, top = Math.max(1, ...v, hl), sec = Math.max(1, B.dm.t), o = v.map((x, i) => i).sort((a, b) => v[b] - v[a] || a - b);
+  L.forEach((e, i) => { e.style.order = o.indexOf(i); e.querySelector('i').style.width = v[i] / top * 100 + '%'; e.querySelector('b').textContent = dmPct(v[i], t) + '%'; e.querySelector('small span').textContent = '초당 ' + C.fmt(v[i] / sec); if (e.dataset.r === 'heal') { e.querySelector('.xb.hl i').style.width = hl / top * 100 + '%'; e.querySelector('small .hl').textContent = '회복 ' + C.fmt(hl / sec) } });
 }
 const dmRows = r => { const h = B.dm.h[r] || {}, t = dmSum(r), L = Object.entries(h).sort((a, b) => b[1] - a[1]), heal = B.dm.heal[r] || 0, brn = C.SLIST[r].find(k => k.ps && k.ps.brn), w = S.eq[r].weapon;
-  return (L.length ? L.map(([k, v]) => { const s = C.SKILL[k] || k === 'burn' && brn; return `<div><span class="sk">${s ? `<img src="${sic(s)}" alt="">` : w && V ? `<img src="${pic(w)}" alt="">` : ''}</span><em>${s ? s.n : '기본 공격'}</em><b>${v / t < .01 ? '1% 미만' : dmPct(v, t) + '%'}</b><span class="xb"><i style="width:${v / L[0][1] * 100}%"></i></span><small>${C.fmt(v)}</small></div>` }).join('') : '<p class="note">아직 준 피해가 없어요</p>') + (heal >= 1 ? `<p class="note">아군 회복 ${C.fmt(heal)}</p>` : '') };
+  return (L.length ? L.map(([k, v]) => { const s = C.SKILL[k] || k === 'burn' && brn; return `<div><span class="sk">${s ? `<img src="${sic(s)}" alt="">` : w && V ? `<img src="${pic(w)}" alt="">` : ''}</span><em>${s ? s.n : '기본 공격'}</em><b>${v / t < .01 ? '1% 미만' : dmPct(v, t) + '%'}</b><span class="xb"><i style="width:${v / L[0][1] * 100}%"></i></span><small>${C.fmt(v)}</small></div>` }).join('') : '<p class="note">아직 준 피해가 없어요</p>') + (heal >= 1 ? `<p class="note hl">아군 회복 ${C.fmt(heal)}, 초당 ${C.fmt(heal / Math.max(1, B.dm.t))}</p>` : '') };
 function dmSheet(h) {
   const r = info.slice(4); h.hidden = false; h.scrollTop = 0;
   h.innerHTML = `<div class="head" style="--c:#ffe28a"><img class="dmf" src="${V ? V.face(r) : ''}" alt=""><div><h2>${C.ROLE[r].name} 스킬별 피해</h2><small>지금 스쿼드가 싸운 만큼 쌓여요</small></div><button class="x" data-a="close" aria-label="닫기">×</button></div><div class="dml" id="dml">${dmRows(r)}</div>`;
@@ -159,9 +159,11 @@ function tryJob(r) {
 }
 /* 무한의 탑: 지거나 그만할 때까지 오른다 */
 function goClimb() { if (B.trial || !C.towerOpen(S)) return; ACTS.close(); B0 = B; B = new C.Climb(S); acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log('무한의 탑! 질 때까지 올라가요', 5000); draw(); hud() }
-function endClimb() {
+let climbEnd = '';
+function endClimb(stop) {
   const b = B, up = S.tower - b.from, pw = C.towerUp(S) - Math.floor(b.from / 10); B = B0; B0 = null; $('quit').hidden = true; save(); if (up) CL && CL.soon(1); B.start(); SD.music(S.stage, false); draw(); hud();
-  ask(up ? `${S.tower}층까지 깼어요!` : `${S.tower + 1}층에서 막혔어요`, up ? `<ul class="got"><li>오른 층<b>${up}층</b></li><li>강화석<b>+${C.fmt(b.got.stones)}</b></li><li>마력 가루<b>+${C.fmt(b.got.dust)}</b></li>${pw ? `<li class="w">모두 공격력, 체력<b>+${pw}%</b></li>` : ''}</ul><p class="note">${(Math.floor(S.tower / 10) + 1) * 10}층을 깨면 모두 1% 더 강해져요.</p>` : '<p>잃은 건 없어요. 더 강해진 뒤에 이 층부터 다시 도전해 보세요.</p>', '다시 도전', goClimb, '사냥하러 가기');
+  const got = up ? `강화석 +${C.fmt(b.got.stones)}, 마력 가루 +${C.fmt(b.got.dust)}` : '잃은 건 없어요';
+  climbEnd = `<small>무한의 탑</small><b>${stop ? '탑에서 나옴' : `${b.floor}층 실패`}</b><span>${up ? `${up}층 올랐어요${pw ? `, 모두 +${pw}%` : ''}<br>` : ''}${got}</span>`; log(`무한의 탑 ${stop ? '나옴' : b.floor + '층 실패'}. ${got}`, 7000); // 묻지 않고 바로 사냥으로 돌아가며 알려 준다
 }
 function onClimb(e) {
   const n = B.floor, boss = n % 10 === 0;
@@ -175,7 +177,7 @@ function onClimb(e) {
 /* 탑이 열리면 한 번 알린다 */
 function callTower() { if (S.twn || !C.towerOpen(S)) return; S.twn = 1; save(); snd('join'); ask('무한의 탑이 열렸어요!', '<p>지금 스쿼드로 한 층씩 올라가요. 질 때까지 저절로 싸우고, 져도 잃는 건 없어요.</p><p>한 층마다 강화석과 마력 가루를 받고, <b>10층마다 모두의 공격력과 체력이 1%씩</b> 올라요.</p>', '도전하기', goClimb, '나중에') }
 function endTrial(stop) {
-  if (B.trial.climb) return endClimb();
+  if (B.trial.climb) return endClimb(stop);
   const { r } = B.trial, won = B.won && !stop, was = V ? V.body(r, B.trial.t - 1) : '', old = C.jobName(S, r); B = B0; B0 = null; $('quit').hidden = true; let p = null; if (won) { p = C.promote(S, r); save(); CL && CL.soon(1) }
   B.start(); SD.music(S.stage, false); draw(); hud(); if (stop) return;
   if (!p) { ask('시련을 넘지 못했어요', '<p>잃은 건 없어요. 장비를 강화하거나 레벨을 올리고 다시 도전해 보세요.</p>', '다시 도전', () => tryJob(r), '돌아가기'); return }
@@ -365,7 +367,7 @@ function on(e) {
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">${C.ROLE[e.r].name} Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">${C.ROLE[e.r].name} 레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
   if (e.e === 'fail') banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a');
-  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${B.tries ? `다시 도전 ${B.tries + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1450) }
+  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${B.tries ? `다시 도전 ${B.tries + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
   if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
