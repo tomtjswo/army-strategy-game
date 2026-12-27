@@ -173,3 +173,4 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 #app .stg{align-items:center}
 .tag.up{margin-top:-41px}.tag.up.hi{margin-top:-74px}
 .ver{background:var(--tile);padding:12px;display:grid;gap:10px;border-radius:3px}.ver>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ver b{font:700 24px G11,sans-serif;color:var(--pick)}.ver span{color:var(--mute);font-size:14.500px}.ver .row button{flex:1}
+.bh{margin:14px 0 8px}.bsk{list-style:none;margin:0;padding:0;display:grid;gap:6px}.bsk li{background:var(--tile);padding:10px 12px}.bsk b{font:700 16px G11,sans-serif}.bsk em{font-style:normal;font-size:12.5px;color:#ff9a8a;margin-left:8px}.bsk p{margin:4px 0 0;font-size:14px;line-height:1.45;word-break:keep-all}

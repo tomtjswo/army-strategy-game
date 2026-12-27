@@ -1,0 +1,34 @@
+/* 블록 스쿼드: 보스별 전용 스킬 표. 규칙(core.js)과 화면(rig.js, view.js, ui.js)이 함께 쓴다.
+   m 동작, t 대상(all 모두, multi ct명, rand 매번 아무나, zone 한 명 둘레 r, one 맞서는 상대, self 자신, blink 뒤로 순간 이동)
+   x 공격력 배수, ht 횟수, gap 간격, fl 닿기까지, stun 기절, slow 느려짐, burn 화상(초마다 공격력 배수), heal 회복, guard 피해 절반
+   셋째 스킬은 체력이 절반 아래로 떨어지면 쓴다 */
+(function (g) {
+'use strict';
+const B = {
+  '고목 거인': { c: '#8fdc5a', rage: '고목 거인이 분노했다!', sk: [
+    { id: 'root', n: '뿌리 가시', m: 'bRoot', t: 'multi', ct: 3, x: .63, fl: .12, stun: .8, c: '#b98a5a', d: '세 명의 발밑에서 뿌리가 솟아 0.8초 묶어요' },
+    { id: 'leaf', n: '낙엽 회오리', m: 'bSpin', t: 'all', x: .28, ht: 3, gap: .3, fl: .08, c: '#ff9a4a', d: '몸을 돌려 낙엽으로 모두를 세 번 베어요' },
+    { id: 'wood', n: '숲의 숨결', m: 'bRaise', t: 'self', heal: .07, guard: 2.5, c: '#8dff9a', d: '체력을 7% 되찾고 잠시 단단해져요' }] },
+  '바위 군주': { c: '#cfd8ea', rage: '바위 군주가 분노했다!', sk: [
+    { id: 'rock', n: '바위 던지기', m: 'bThrow', t: 'zone', r: 1.9, x: 1.11, fl: .42, c: '#d8c8a8', d: '큰 바위를 던져 한 명과 그 둘레를 덮쳐요' },
+    { id: 'jump', n: '지진 강타', m: 'bJump', t: 'all', x: .58, c: '#ffb070', d: '높이 뛰어올라 땅을 울려 모두를 쳐요' },
+    { id: 'armor', n: '바위 갑옷', m: 'bGuard', t: 'self', guard: 5, c: '#bcd0f0', d: '바위를 둘러 5초 동안 피해를 절반만 받아요' }] },
+  '황금 골렘': { c: '#ffe36e', rage: '황금 골렘이 분노했다!', sk: [
+    { id: 'beam', n: '황금 광선', m: 'bBeam', t: 'all', x: .23, ht: 4, gap: .2, fl: .05, c: '#ffe36e', d: '가슴 보석에서 광선을 쏘아 모두를 네 번 태워요' },
+    { id: 'coin', n: '동전 비', m: 'bRaise', t: 'rand', x: .37, ht: 8, gap: .12, fl: .4, c: '#ffc93d', d: '커다란 금화 8개를 아무 데나 떨어뜨려요' },
+    { id: 'sand', n: '모래 폭풍', m: 'bSpin', t: 'all', x: .23, ht: 4, gap: .25, fl: .05, slow: 3, c: '#f0c46a', d: '모래바람으로 모두를 치고 3초 동안 느리게 해요' }] },
+  '빙하 거인': { c: '#bff4ff', rage: '빙하 거인이 분노했다!', sk: [
+    { id: 'breath', n: '눈보라 숨결', m: 'bBreath', t: 'all', x: .25, ht: 3, gap: .28, fl: .15, slow: 2.5, c: '#bff4ff', d: '차가운 숨으로 모두를 치고 2.5초 동안 느리게 해요' },
+    { id: 'spear', n: '얼음 창', m: 'bThrow', t: 'multi', ct: 2, x: .70, fl: .32, stun: 1, c: '#7fd8ff', d: '두 명에게 얼음 창을 던져 1초 얼려요' },
+    { id: 'berg', n: '빙산 낙하', m: 'bRaise', t: 'zone', r: 2.4, x: 1.33, fl: .55, c: '#9ae4ff', d: '한 명 머리 위로 빙산을 떨어뜨려 둘레까지 쳐요' }] },
+  '용암 거인': { c: '#ff8a3a', rage: '용암 거인이 분노했다!', sk: [
+    { id: 'punch', n: '화염 연타', m: 'bRush', t: 'one', x: .55, ht: 3, gap: .34, fl: 0, burn: .1, c: '#ff9a3a', d: '맞서는 상대에게 불주먹을 세 번 날려요' },
+    { id: 'erupt', n: '용암 분출', m: 'bRoot', t: 'multi', ct: 4, x: .51, fl: .15, burn: .12, c: '#ff6a2a', d: '모두의 발밑에서 용암이 솟아 3초 동안 타올라요' },
+    { id: 'bomb', n: '화산탄', m: 'bRoar', t: 'rand', x: .51, ht: 6, gap: .16, fl: .5, c: '#ffb04a', d: '등에서 불덩이 6개를 뿜어 아무 데나 떨어뜨려요' }] },
+  '심연의 왕': { c: '#e07aff', rage: '심연의 왕이 분노했다!', sk: [
+    { id: 'orbs', n: '어둠의 구슬', m: 'bCast', t: 'rand', x: .46, ht: 6, gap: .13, fl: .42, c: '#c07aff', d: '쫓아가는 어둠의 구슬 6개를 날려요' },
+    { id: 'blink', n: '그림자 베기', m: 'bBlink', t: 'blink', x: 1.25, fl: .2, c: '#ff7ad0', d: '맨 뒤 병사 앞에 나타나 크게 베고 돌아와요' },
+    { id: 'sun', n: '검은 태양', m: 'bSun', t: 'all', x: .85, fl: .5, stun: .5, c: '#a45aff', d: '검은 태양을 떨어뜨려 모두를 치고 0.5초 기절시켜요' }] }
+};
+if (typeof module !== 'undefined') module.exports = B; else g.Bosses = B;
+})(typeof window === 'undefined' ? globalThis : window);
