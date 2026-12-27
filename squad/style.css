@@ -189,3 +189,4 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 @media(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.who button,.who button:disabled{min-height:0;height:auto;padding:2px 0}.who img{width:28px;height:28px}.who small{display:none}}
 #team em{font-style:normal}@media(max-width:374px),(min-width:560px) and (min-aspect-ratio:1/1) and (max-width:900px){#team em{display:none}}
 .slots.four .none{align-content:center;grid-template-rows:auto}.slots.four .none em{margin:0}
+.set .vol{gap:12px;padding-right:13px}.set .vol span{flex:none;width:52px}.set .vol input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--pick);touch-action:pan-y}.set .vol b{flex:none;width:22px;text-align:right}.set .vol input:disabled{opacity:.4}#smsg:empty{display:none}
