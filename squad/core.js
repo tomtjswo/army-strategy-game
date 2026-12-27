@@ -320,7 +320,7 @@ class Battle {
   aid(h, k) {
     const al = this.heroes.filter(a => !a.dead); let to = k.who === 'me' ? [h] : k.who === 'low' ? [al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b)] : k.who === 'dead' ? this.heroes.filter(a => a.dead).slice(0, 1) : al;
     this.ev.push({ e: 'fx', k, u: h, to: to.slice(), x: h.x, z: h.z });
-    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; a.x = Math.min(a.x, 0) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100), h.r); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; f.by = h.r; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } });
+    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; this.rise(a) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100), h.r); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; f.by = h.r; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } });
   }
   blow(h, k, at, live) {
     if (k.guard) h.guard = k.guard; if (k.tr) live().forEach(m => { m.tg = h; m.lock = k.tr }); const seen = [];
@@ -354,7 +354,7 @@ class Battle {
   /* 부활 패시브: 살아 있는 힐러가 한 스테이지에 한 번 */
   raise(a) {
     const h = this.heroes.find(h => !h.dead && h.st.ps.rev); if (!h || this.rv) return; this.rv = 1;
-    this.later(1.2, () => { if (!a.dead || h.dead) { this.rv = 0; return } a.dead = 0; a.hp = a.max * h.st.ps.rev / 100; a.busy = a.guard = a.sh = a.stun = 0; a.burn = null; a.bf = []; a.x = Math.min(a.x, 0); this.ev.push({ e: 'fx', k: { id: 'hi', n: '부활', fx: 'revive', c: '#ffffff', t: 'ally' }, u: h, to: [a], i: 0, x: h.x, z: h.z }) });
+    this.later(1.2, () => { if (!a.dead || h.dead) { this.rv = 0; return } a.dead = 0; a.hp = a.max * h.st.ps.rev / 100; a.busy = a.guard = a.sh = a.stun = 0; a.burn = null; a.bf = []; this.rise(a); this.ev.push({ e: 'fx', k: { id: 'hi', n: '부활', fx: 'revive', c: '#ffffff', t: 'ally' }, u: h, to: [a], i: 0, x: h.x, z: h.z }) });
   }
   loot(t) { this.S.kills2 = (this.S.kills2 || 0) + 1; reward(this.S, this.S.stage, t.rank, this.ev) }
   /* 스테이지가 끝나고 장면이 넘어갈 때 */
@@ -384,6 +384,8 @@ class Battle {
       for (let i = 0; i < (k.ht || 1); i++) i ? this.later(i * k.gap, () => go(i)) : go(0);
     }, 1, { k, to: aim });
   }
+  /* 되살아난 병사의 자리: 뒤에 두고 왔으면 제자리로 온다 */
+  rise(a) { if (a.x < a.px - 1.5) { a.x = a.px; a.z = a.pz } else a.x = Math.min(a.x, 0) }
   heal(t, v, by) { if (t.dead || t.hp >= t.max) return; const d = Math.min(v, t.max - t.hp); if (by) this.dm.heal[by] = (this.dm.heal[by] || 0) + d; t.hp += d; if (d > t.max * .02) this.ev.push({ e: 'heal', u: t, d }) }
   /* 동작 시작을 알리고, 타격 순간에 f 실행 (그 전에 쓰러지면 취소) */
   act(u, k, f, sp = 1, x) { const [d, c] = ACT[k], dur = d / sp; u.busy = dur; u.combo = (u.combo || 0) + 1; this.ev.push({ e: 'act', u, k, dur, c, n: u.combo, x }); const q = u.sq; this.later(dur * c, () => { if (!u.dead && u.sq === q) f() }) }
@@ -394,10 +396,10 @@ class Battle {
     S.kps += ((0) - S.kps) * dt / 90; if (S.kills2) { S.kps += S.kills2 / 90; S.kills2 = 0 }
     { const due = []; this.fx = this.fx.filter(f => (f.t -= dt) > 0 || (due.push(f), false)); due.forEach(f => f.f()) }
     if (this.phase === 'march') {
-      this.pt -= dt; const enter = !this.wave; if (enter) { this.intro += dt; if (this.intro < .45) return } this.scroll += dt * 4.2; this.heroes.forEach(h => { if (!h.dead) { h.moving = 1; this.go(h, h.px, h.pz, (enter ? 5.4 : 3) * dt) } });
+      this.pt -= dt; const enter = !this.wave; if (enter) { this.intro += dt; if (this.intro < .45) return } this.scroll += dt * 4.2; this.heroes.forEach(h => { if (!h.dead) { h.moving = 1; this.go(h, h.px, h.pz, (enter ? 5.4 : 3) * dt) } else h.x -= 4.2 * dt }); // 쓰러진 병사는 땅과 함께 뒤에 남는다
       if (this.pt <= 0) { this.wave++; this.spawn(); this.phase = 'fight'; { const q = Math.max(0, ...this.heroes.map(h => h.dead ? 0 : h.st.ps.rsh || 0)) / 100; if (q) this.heroes.forEach(h => { if (!h.dead) { h.sh = Math.max(h.sh, h.max * q); h.sht = 8 } }) } this.ev.push({ e: 'wave', n: this.wave }) } return;
     }
-    if (this.phase === 'end') { this.pt -= dt; if (this.won && this.pt < 1.25) this.heroes.forEach(h => { h.x += 7.5 * dt; h.moving = 1 }); if (this.pt <= 0) this.after(); return }
+    if (this.phase === 'end') { this.pt -= dt; if (this.won) this.heroes.forEach(h => { if (this.pt < 1.25) { h.x += 7.5 * dt; h.moving = 1; h.back = 0 } else if (h.back && h.x < h.px) { this.go(h, h.px, h.pz, 6.5 * dt); h.moving = 1 } }); if (this.pt <= 0) this.after(); return }
     this.dm.t += dt; this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
     const tank = this.heroes[0], near = u => en.reduce((b, m) => !b || Math.hypot(m.x - u.x, m.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? m : b, null);
     for (const h of al) {
@@ -437,7 +439,7 @@ class Battle {
     }
     if (this.heroes.every(h => h.dead) || this.time > this.limit) { this.won = false; this.tries++; this.phase = 'end'; this.pt = 2.4; this.ev.push({ e: 'fail', late: this.time > this.limit }) }
     else if (this.mon.every(m => m.dead)) {
-      this.fx = []; if (this.wave < this.waves) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.tries = 0; this.phase = 'end'; this.pt = 2.7; this.ev.push({ e: 'clear', stage: S.stage }); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.hp = h.max * .5 } h.bf = []; h.busy = 0; this.ev.push({ e: 'act', u: h, k: { tank: 'tankCry', heal: 'healS', bow: 'bowB', mage: 'mageC', rogue: 'rogueB', drag: 'dragC' }[h.r], dur: 1.35, c: .45, n: 0 }) }) }
+      this.fx = []; if (this.wave < this.waves) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.tries = 0; this.phase = 'end'; this.pt = 2.7; this.ev.push({ e: 'clear', stage: S.stage }); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.hp = h.max * .5; if (h.x < h.px - 1.5) { h.x = Math.max(h.x, h.px - 7); h.back = 1 } } h.bf = []; h.busy = 0; if (!h.back) this.ev.push({ e: 'act', u: h, k: { tank: 'tankCry', heal: 'healS', bow: 'bowB', mage: 'mageC', rogue: 'rogueB', drag: 'dragC' }[h.r], dur: 1.35, c: .45, n: 0 }) }) }
     }
   }
   go(u, x, z, s) { const dx = x - u.x, dz = z - u.z, l = Math.hypot(dx, dz); if (l <= s) { u.x = x; u.z = z } else { u.x += dx / l * s; u.z += dz / l * s } }
