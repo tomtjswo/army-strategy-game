@@ -79,7 +79,7 @@ function fresh() {
   const eq = {}; ROLES.forEach(r => { eq[r] = {}; SLOTS.forEach(s => eq[r][s] = null) });
   const sk = {}; ROLES.forEach(r => sk[r] = [SLIST[r][0].id]);
   const hs = {}; ROLES.forEach(r => hs[r] = { lv: 1, exp: 0, job: 0, free: 0 });
-  return { v: 1, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
+  return { v: 1, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
 }
 /* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다 */
 const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
@@ -184,8 +184,10 @@ function enchant(S, id) {
 }
 function choose(S, id, take) { const it = find(S, id); if (it && it.c) { if (take) it.o = it.c; delete it.c } }
 
+/* 무한의 탑: 깬 층수 S.tower. 열 층마다 모두의 공격력·체력 +1% */
+const TOWER_OPEN = 21, towerUp = S => Math.floor((S.tower || 0) / 10), towerOpen = S => S.stage >= TOWER_OPEN || S.tower > 0;
 function heroStats(S, r) {
-  const R = ROLE[r], f = Math.pow(1.055, lvOf(S, r) - 1), a = { atk: 8 * f, hp: 95 * f, def: 4 * f }, jb = 1 + JOB.BONUS[S.hs[r].job] / 100, o = {}; OPTK.forEach(k => o[k] = 0);
+  const R = ROLE[r], f = Math.pow(1.055, lvOf(S, r) - 1), a = { atk: 8 * f, hp: 95 * f, def: 4 * f }, jb = (1 + JOB.BONUS[S.hs[r].job] / 100) * (1 + towerUp(S) / 100), o = {}; OPTK.forEach(k => o[k] = 0);
   SLOTS.forEach(s => { const it = S.eq[r][s]; if (!it) return; const b = itemStats(it); for (const k in b) a[k] += b[k]; it.o.forEach(l => o[l.k] += l.v); const u = innate(it); if (u) o[u.k] += u.v });
   for (const k in OPTCAP) o[k] = Math.min(OPTCAP[k], o[k]);
   const st = { atk: a.atk * R.atk * jb * (1 + o.atk / 100), hp: a.hp * R.hp * jb * (1 + o.hp / 100), def: a.def * R.def * (1 + o.def / 100), cri: 5 + o.cri + (R.cri || 0), crd: 150 + o.crd, spd: 1 + o.spd / 100, ls: o.ls / 100, cdr: 1 - o.cdr / 100, exp: o.exp, mat: o.mat };
@@ -413,6 +415,28 @@ class Trial extends Battle {
   }
 }
 
+/* 무한의 탑: 스쿼드가 한 층씩 오른다. 한 층은 괴물 한 무리, 열 층마다 보스. 이기면 체력을 채우고 바로 다음 층, 지면 끝난다. 쉽게 이기면 여러 층을 뛰어오른다(보스 층은 못 건너뛴다) */
+const CPOW = [.6, 1.5], CBOSS = [.35, .66], CJUMP = [[3, 5], [5, 2]]; // 괴물 [체력, 공격력], 보스는 여기에 더 곱한다. 점프는 [걸린 초, 층]
+class Climb extends Battle {
+  constructor(S) { super(S); this.uid = 2e6; this.trial = { climb: 1 }; this.from = S.tower; this.got = { stones: 0, dust: 0 }; this.waves = 1e9; this.squad() }
+  start() { if (!this.trial) return; this.ev = []; super.start(); this.pt = 1.5; this.floor = this.S.tower + 1; this.set(); this.ev[this.ev.length - 1].trial = this.trial }
+  set() { this.limit = this.floor % 10 ? 15 : 25; this.land = 1e6 + 1 + Math.floor((this.floor - 1) / 10) % 3 }
+  loot() { }
+  after() { this.done = 1 }
+  static stat(n, rank, ranged) { const s = Battle.stat(n, rank, ranged), b = rank === 2 ? CBOSS : [1, 1]; return { hp: s.hp * CPOW[0] * b[0], atk: s.atk * CPOW[1] * b[1], def: s.def } }
+  spawn() {
+    const n = this.floor, th = theme(n), L = n % 10 ? [0, 1, 2].map(i => th.mon[(n + i) % 3]) : [th.boss]; this.time = 0;
+    L.forEach((d, i) => { const rank = n % 10 ? 0 : 2, s = Climb.stat(n, rank, d[3]); this.mon.push({ id: this.uid++, side: 1, name: d[0], kind: d[1], col: d[2], ranged: d[3] || 0, rank, x: 7.6 + i * .5, z: L.length < 2 ? 0 : -2 + 2 * i, hp: s.hp, max: s.hp, atk: s.atk, def: s.def, cd: .4 + rnd() * .6, sk: 1, bi: 0, boss: rank ? BOSS[d[0]] : null, stun: 0 }) });
+  }
+  update(dt) {
+    const was = this.phase; super.update(dt); if (was !== 'fight' || this.phase !== 'march') return;
+    const S = this.S, n = this.floor, up0 = towerUp(S), j = n % 10 ? (CJUMP.find(q => this.time <= q[0]) || [0, 1])[1] : 1, to = n % 10 ? Math.min(n + j - 1, n - n % 10 + 9) : n; let st = 0, du = 0;
+    for (let f = n; f <= to; f++) { const k = (1 + tierOf(f) * .5) * (f % 10 ? 1 : 5); st += Math.round(14 * k); du += Math.round(8 * k) }
+    S.stones += st; S.dust += du; this.got.stones += st; this.got.dust += du; S.tower = to; this.floor = to + 1; this.set(); this.pt = .6; this.ev.push({ e: 'floor', n: to, jump: to - n + 1, up: towerUp(S) - up0 });
+    this.refresh(); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.busy = 0; h.bf = [] } h.hp = h.max; h.burn = null; h.stun = h.slow = 0 });
+  }
+}
+
 /* 저장 */
 const num = (x, lo, hi, d) => typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d;
 /* 예전 저장의 공용 장비(r 없음)는 끼고 있던 직업, 가방에 있으면 번호로 나눠 직업을 정한다 */
@@ -433,7 +457,7 @@ function load(raw) {
   else { S.all4 = 1; ROLE4.forEach(r => S.hs[r] = { lv: I(num(d.lv, 1, 9999, 1)), exp: num(d.exp, 0, 1e15, 0), job: 0, free: I(num(d.lv, 1, 9999, 1)) }); S.sq = ROLE4.slice() } // 2.2까지의 저장: 네 명이 같은 레벨에서 이어 간다
   if (d.hs && Array.isArray(d.sq)) { const q = [...new Set(d.sq)].filter(r => ROLES.includes(r) && isOpen(S, r)).slice(0, SQUAD); if (q.length) S.sq = q }
   S.met = d.hs ? (Array.isArray(d.met) ? d.met.filter(r => ROLES.includes(r)) : S.met) : ROLE4.slice(); // 합류를 이미 알린 동료
-  S.lv = Math.max(...ROLES.map(r => S.hs[r].lv));
+  S.lv = Math.max(...ROLES.map(r => S.hs[r].lv)); S.tower = I(num(d.tower, 0, 9999, 0)); S.twn = d.twn ? 1 : 0;
   ['stones', 'dust', 'kills', 'broken', 'dry'].forEach(k => S[k] = I(num(d[k], 0, 1e15, 0))); S.kps = num(d.kps, 0, 5, 0); S.t = num(d.t, 0, 1e14, Date.now());
   const seen = new Set(), ok = (i, h) => { const c = cleanItem(i, h); if (!c || seen.has(c.id)) return null; seen.add(c.id); return c };
   ROLES.forEach(r => SLOTS.forEach(s => { const it = ok(d.eq[r] && d.eq[r][s], r); S.eq[r][s] = it && it.s === s && it.r === r ? it : null }));
@@ -449,6 +473,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { JOB, canUse, nextJob, canTry, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
