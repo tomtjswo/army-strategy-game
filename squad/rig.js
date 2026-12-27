@@ -23,7 +23,9 @@ const STANCE = {
   tank: { py: -.04, tz: -.1, aRz: .35, aRx: -.15, fR: 1.05, wR: -.35, aLz: .75, aLy: .25, fL: .75, lR: -.4, kR: -.2, lL: .5, kL: -.45, hy: .05 },
   heal: { aRz: .45, aRx: -.12, fR: 1.1, aLz: .2, aLx: .15, fL: .7, lR: -.12, lL: .18, kL: -.15 },
   bow: { py: -.02, ry: -.25, hy: .2, aRz: -.1, aRx: -.2, fR: .6, aLz: .55, fL: .7, wL: 0, lR: -.3, kR: -.12, lL: .35, kL: -.25 },
-  mage: { aRz: .5, aRx: -.12, fR: 1.05, aLz: .1, aLx: .2, fL: .9, lR: -.12, lL: .18, kL: -.15 }
+  mage: { aRz: .5, aRx: -.12, fR: 1.05, aLz: .1, aLx: .2, fL: .9, lR: -.12, lL: .18, kL: -.15 },
+  rogue: { py: -.09, tz: -.24, hz: .16, aRz: .15, aRx: -.3, fR: 1.5, wR: -1.1, aLz: .75, aLx: .3, fL: 1.2, wL: -1.3, lR: -.6, kR: -.5, lL: .6, kL: -.75 },
+  drag: { py: -.03, tz: -.08, ty: -.2, hy: .2, aRz: .3, aRx: -.12, fR: 1, wR: -.75, aLz: .5, aLy: -.3, fL: 1, lR: -.4, kR: -.2, lL: .45, kL: -.4 }
 };
 /* 동작: [시각, 자세, 가속]. 준비로 힘을 모으고(느림) 타격은 가속(i), 뒤는 풀림(o). 타격 시각은 Core.ACT 와 같다. */
 const CLIP = {
@@ -107,6 +109,44 @@ Object.assign(CLIP, {
     [.48, { py: .3, tz: .22, hz: .25, aRz: 1.9, aRx: -1, fR: .1, wR: -.5, aLz: 1.9, aLx: 1.1, fL: .1, lR: -.2, kR: -.3, lL: .15, kL: -.45 }, 'o'],
     [.8, { py: .34, tz: .2, hz: .22, aRz: 2, aRx: -1.05, fR: .15, wR: -.5, aLz: 2, aLx: 1.15, fL: .15, lR: -.2, kR: -.3, lL: .15, kL: -.4 }, 's'], [1, 0, 's']]]
 });
+const RB = { px: .1, py: -.14, lR: -.8, kR: -.3, lL: .9, kL: -.8 };
+const rA = [ // 오른손 찌르기: 어깨 뒤로 당겼다가 뛰어들며 꽂는다
+  [.28, { px: -.2, py: -.18, tz: -.2, ty: -.8, hy: .6, aRz: -.6, fR: 1.9, wR: -1.35, aLz: 1.1, fL: .8, wL: -1.6, lR: -.7, kR: -.8, lL: .8, kL: -1.1 }, 's'],
+  [.5, { ...RB, px: .8, tz: -.5, ty: .7, hy: -.5, hz: .3, aRz: 1.95, fR: 0, wR: -1.55, aLz: -.7, fL: .9, wL: -.6 }, 'i'], [.68, { ...RB, px: .75, tz: -.45, ty: .65, hy: -.45, hz: .3, aRz: 1.9, fR: .05, wR: -1.5, aLz: -.7, fL: .9, wL: -.6 }, 'o'], [1, 0, 's']];
+const rB = [ // 왼손 올려 베기
+  [.28, { px: -.05, py: -.24, tz: -.4, ty: .9, hy: -.7, aLz: -.5, fL: .5, wL: -.4, aRz: .8, fR: 1.2, wR: -1.4, lR: -.7, kR: -1, lL: .8, kL: -1.2 }, 's'],
+  [.5, { ...RB, px: .7, py: .06, tz: .1, ty: -.6, hy: .5, aLz: 2.3, fL: .1, wL: -.7, aRz: -.6, fR: .8, wR: -1 }, 'i'], [.68, { ...RB, px: .65, py: .02, tz: .14, ty: -.8, hy: .6, aLz: 2.7, fL: .2, wL: -.5, aRz: -.6, fR: .8, wR: -1 }, 'o'], [1, 0, 's']];
+const rC = [ // 두 칼 엇갈려 베기
+  [.3, { px: -.1, py: .14, tz: .3, hz: -.15, aRz: 2.6, aRx: -.7, fR: .8, wR: -.8, aLz: 2.6, aLx: .7, fL: .8, wL: -.8, lR: -.4, kR: -.9, lL: .5, kL: -1.1 }, 's'],
+  [.5, { ...RB, px: .8, py: -.2, tz: -.6, hz: .4, aRz: .9, aRy: .5, fR: 0, wR: -1.3, aLz: .9, aLy: -.5, fL: 0, wL: -1.3 }, 'i'], [.7, { ...RB, px: .75, py: -.2, tz: -.6, hz: .4, aRz: .2, aRy: .7, fR: .1, wR: -1.3, aLz: .2, aLy: -.7, fL: .1, wL: -1.3 }, 'o'], [1, 0, 's']];
+const dA = [ // 창 찌르기: 두 손으로 뒤로 당겼다가 온몸으로 내지른다
+  [.3, { px: -.25, py: -.1, tz: .06, ty: -.7, hy: .6, aRz: -.5, fR: 1.75, wR: -1.25, aLz: 1.2, aLy: -.4, fL: .4, lR: -.5, kR: -.5, lL: .75, kL: -.8 }, 's'], [.42, { px: -.3, py: -.12, tz: .08, ty: -.8, hy: .7, aRz: -.6, fR: 1.8, wR: -1.2, aLz: 1.25, aLy: -.4, fL: .4, lR: -.5, kR: -.55, lL: .8, kL: -.85 }, 'l'],
+  [.5, { px: .55, py: -.14, tz: -.35, ty: .5, hy: -.4, hz: .2, aRz: 1.75, fR: 0, wR: -1.4, aLz: .5, aLy: -.5, fL: 1, lR: -.95, kR: -.15, lL: 1, kL: -.7 }, 'i'], [.68, { px: .5, py: -.14, tz: -.3, ty: .45, hy: -.35, hz: .2, aRz: 1.7, fR: 0, wR: -1.4, aLz: .5, aLy: -.5, fL: 1, lR: -.9, kR: -.15, lL: .95, kL: -.7 }, 'o'], [1, 0, 's']];
+const dB = [ // 크게 돌려 내려치기
+  [.32, { px: -.1, py: .02, tz: .3, ty: -.4, hy: .3, aRz: 2.6, aRx: -.4, fR: .5, wR: -.5, aLz: 1.8, fL: .8, lR: -.4, kR: -.4, lL: .6, kL: -.7 }, 's'], [.42, { px: -.1, py: .04, tz: .34, ty: -.45, hy: .35, aRz: 2.8, aRx: -.4, fR: .5, wR: -.4, aLz: 1.9, fL: .8, lR: -.4, kR: -.4, lL: .65, kL: -.7 }, 'l'],
+  [.5, { px: .45, py: -.16, tz: -.45, ty: .3, hy: -.2, hz: .2, aRz: 1.3, fR: .05, wR: -1.25, aLz: .4, fL: .9, lR: -.9, kR: -.15, lL: 1, kL: -.75 }, 'i'], [.68, { px: .45, py: -.18, tz: -.5, ty: .4, hy: -.3, hz: .25, aRz: .7, fR: .1, wR: -1.1, aLz: .3, fL: .9, lR: -.9, kR: -.15, lL: 1, kL: -.75 }, 'o'], [1, 0, 's']];
+const SW = { py: -.14, tz: -.15, aRz: 1.5, fR: .05, wR: -1.45, aLz: -.4, aLx: .5, fL: .4, lR: -.7, kR: -.4, lL: .8, kL: -.6 };
+Object.assign(CLIP, {
+  rogue: [rA, rB, rC], rogueD: [rC, rA], drag: [dA, dB], dragD: [dA],
+  rogueT: [[ // 두 팔을 가슴에 모았다가 부채처럼 뿌린다
+    [.32, { px: -.12, py: -.12, tz: -.1, ty: -.5, hy: .4, aRz: 1.5, aRy: .9, fR: 1.6, wR: -.8, aLz: 1.5, aLy: -.9, fL: 1.6, wL: -.8, lR: -.5, kR: -.5, lL: .6, kL: -.8 }, 's'],
+    [.5, { ...RB, px: .25, tz: -.3, ty: .3, aRz: 1.6, aRy: -.5, fR: 0, wR: -1.4, aLz: 1.6, aLy: .5, fL: 0, wL: -1.4 }, 'i'], [.74, { ...RB, px: .22, tz: -.25, aRz: 1.4, aRy: -.8, fR: 0, wR: -1.2, aLz: 1.4, aLy: .8, fL: 0, wL: -1.2 }, 'o'], [1, 0, 's']]],
+  rogueS: [[ // 두 칼을 펴고 네 바퀴
+    [.16, { py: -.24, ry: -.8, tz: -.3, aRz: .9, fR: 1, aLz: .9, fL: 1, lR: -.6, kR: -.9, lL: .7, kL: -1 }, 's'], [.74, { py: -.12, ry: 6.283 * 4, aRx: -1.35, aLx: 1.35, aRz: .2, aLz: .2, wR: -1.2, wL: -1.2, lR: -.5, kR: -.5, lL: .6, kL: -.6 }, 'l'], [.7401, { py: -.12, aRx: -1.35, aLx: 1.35, aRz: .2, aLz: .2, wR: -1.2, wL: -1.2, lR: -.5, kR: -.5, lL: .6, kL: -.6 }, 'l'], [1, 0, 's']]],
+  rogueB: [[ // 한 무릎을 꿇고 손을 모아 인을 맺는다
+    [.24, { py: -.26, tz: -.4, hz: .1, aRz: 1, aRy: .6, fR: 1.7, wR: .3, aLz: 1, aLy: -.6, fL: 1.7, wL: .3, lR: -.9, kR: -1.1, lL: 1.2, kL: -1.6 }, 's'], [.45, { py: .1, tz: .12, hz: .15, aRz: 1.6, aRx: -.9, fR: .4, wR: -.3, aLz: 1.6, aLx: .9, fL: .4, wL: -.3, lR: -.4, kR: -.2, lL: .4, kL: -.4 }, 'o'], [.78, { py: -.02, tz: .06, hz: .12, aRz: 1.4, aRx: -.9, fR: .4, wR: -.3, aLz: 1.4, aLx: .9, fL: .4, wL: -.3, lR: -.4, kR: -.25, lL: .45, kL: -.4 }, 's'], [1, 0, 's']]],
+  dragS: [[ // 창을 수평으로 두 바퀴
+    [.2, { ...SW, ry: -1.2, py: -.2 }, 's'], [.66, { ...SW, ry: 6.283 * 2 }, 'l'], [.6601, SW, 'l'], [.8, { ...SW, ty: .5 }, 'o'], [1, 0, 's']]],
+  dragJ: [[ // 높이 뛰어 창끝을 아래로 꽂는다
+    [.18, { py: -.28, tz: -.4, hz: .2, aRz: -.3, fR: 1, wR: -.8, aLz: -.3, fL: .8, lR: -.8, kR: -1.4, lL: 1, kL: -1.6 }, 's'], [.42, { py: 1.7, px: .3, tz: .25, hz: -.2, aRz: 2.7, fR: .6, wR: -2.6, aLz: 2.4, aLx: .2, fL: .7, lR: -.4, kR: -1.3, lL: .8, kL: -1.5 }, 'o'], [.52, { py: 1.75, px: .45, tz: .28, hz: -.25, aRz: 2.8, fR: .6, wR: -2.8, aLz: 2.5, aLx: .2, fL: .7, lR: -.4, kR: -1.4, lL: .9, kL: -1.6 }, 'l'],
+    [.6, { py: -.2, px: .9, tz: -.55, hz: .45, aRz: 2.3, fR: .3, wR: -3.1, aLz: 1.7, fL: .4, lR: -.9, kR: -1, lL: 1.3, kL: -1.3 }, 'i'], [.8, { py: -.2, px: .85, tz: -.5, hz: .4, aRz: 2.2, fR: .3, wR: -3.05, aLz: 1.6, fL: .5, lR: -.9, kR: -1, lL: 1.25, kL: -1.3 }, 'o'], [1, 0, 's']]],
+  dragT: [[ // 창 던지기
+    [.36, { px: -.3, py: -.06, tz: .3, ty: -.9, hy: .8, aRz: 2.5, aRy: -.5, fR: 1.1, wR: -2, aLz: 1.5, aLy: .3, fL: .1, lR: -.6, kR: -.4, lL: .6, kL: -.6 }, 's'], [.52, { px: .4, py: -.12, tz: -.45, ty: .7, hy: -.6, hz: .2, aRz: 1.6, fR: 0, wR: -1.3, aLz: -.6, fL: .5, lR: -1, kR: -.1, lL: 1, kL: -.7 }, 'i'], [.72, { px: .38, py: -.12, tz: -.45, ty: .8, hy: -.7, hz: .2, aRz: 1, fR: .1, wR: -1.1, aLz: -.6, fL: .5, lR: -.95, kR: -.1, lL: .95, kL: -.7 }, 'o'], [1, 0, 's']]],
+  dragC: [[ // 창을 땅에 짚고 포효
+    [.24, { py: -.18, tz: -.35, hz: -.1, aRz: .8, fR: 1.4, wR: -.7, aLz: .5, fL: 1.5, lR: -.6, kR: -.8, lL: .8, kL: -1 }, 's'], [.45, { py: .08, tz: .28, hz: .4, aRz: 1.5, aRx: -.4, fR: .3, wR: -.3, aLz: 1, aLx: 1.1, fL: .7, lR: -.45, lL: .5, kL: -.2 }, 'o'], [.8, { py: .02, tz: .25, hz: .36, aRz: 1.45, aRx: -.4, fR: .32, wR: -.3, aLz: .95, aLx: 1.1, fL: .7, lR: -.45, lL: .5, kL: -.2 }, 's'], [1, 0, 's']]],
+  dragF: [[ // 창끝으로 불길을 뿜으며 훑는다
+    [.22, { px: -.25, py: -.12, tz: .1, ty: -.6, hy: .5, aRz: -.4, fR: 1.7, wR: -1.2, aLz: 1.2, fL: .4, lR: -.6, kR: -.5, lL: .8, kL: -.8 }, 's'], [.32, { px: .25, py: -.14, tz: -.3, ty: .3, hy: -.2, hz: .2, aRz: 1.6, aRy: -.2, fR: .1, wR: -1.4, aLz: .8, fL: .9, lR: -.9, kR: -.2, lL: .95, kL: -.7 }, 'i'], [.82, { px: .2, py: -.14, tz: -.26, ty: .5, hy: -.4, hz: .2, aRz: 1.6, aRy: .2, fR: .1, wR: -1.35, aLz: .8, fL: .9, lR: -.9, kR: -.2, lL: .95, kL: -.7 }, 's'], [1, 0, 's']]]
+});
 { // 연발: 활을 겨눈 채 시위만 여덟 번
   const base = { ry: -1, hy: .95, tz: .06, aLz: 1.52, aLy: 1, fL: 0, lR: -.6, kR: -.15, lL: .6, kL: -.35, py: -.1 }, on = Object.assign({}, base, { aRz: 1.5, aRy: -.35, fR: 2.1, pull: .8 }), off = Object.assign({}, base, { aRz: 1.4, aRy: -.7, fR: 1.5, pull: 0, tz: .12 }), k = [[.16, on, 's']];
   for (let i = 0; i < 8; i++) k.push([.2 + i * .075, off, 'o'], [.245 + i * .075, on, 's']); k.push([1, 0, 's']); CLIP.bowR = [k];
@@ -122,7 +162,7 @@ const samplePose = (clip, base, p, out) => {
 
 const group = (par, x, y, z, order) => { const o = new T3.Group(); o.position.set(x, y, z); if (order) o.rotation.order = order; par.add(o); return o };
 const SKIN = '#ffd2ac', EYE = '#2a2030', BROWN = '#8a5a33';
-const LOOK = { tank: ['#3f77d6', '#c9d4e6', '#7a4a2a'], heal: ['#f6f3ff', '#46c08a', '#ffd36b'], bow: ['#3fa35b', '#8a5a33', '#d9713a'], mage: ['#7a4fd0', '#ffc93d', '#e9e3ff'] };
+const LOOK = { tank: ['#3f77d6', '#c9d4e6', '#7a4a2a'], heal: ['#f6f3ff', '#46c08a', '#ffd36b'], bow: ['#3fa35b', '#8a5a33', '#d9713a'], mage: ['#7a4fd0', '#ffc93d', '#e9e3ff'], rogue: ['#45406a', '#6b5a9e', '#2f2a45'], drag: ['#a83a38', '#d8a24a', '#f2ead8'] }, PLATE = { tank: 1, drag: 1 };
 
 class Unit {
   constructor(mat) {
@@ -144,7 +184,7 @@ class Hero extends Unit {
     if (G.pel) this.add(pel, G.pel); this.add(tor, [[0, .26, 0, .46, .54, .64, m], ...on('tor')]); if (G.back) this.add(tor, G.back); if (G.float) { this.float = group(tor, 0, 0, 0); this.add(this.float, G.float) }
     if (role === 'bow' && !G.back) this.add(tor, [[-.32, .3, .05, .18, .6, .26, BROWN], [-.32, .66, 0, .06, .16, .06, '#fff'], [-.3, .64, .1, .06, .16, .06, '#e0483e']]);
     if (role === 'tank' && !G.back) this.add(tor, [[-.27, .16, 0, .06, .72, .62, '#c23b35']]);
-    const leg = z => { const a = group(pel, 0, 0, z); this.add(a, [[0, -.1, 0, .24, .24, .25, role === 'tank' ? n : '#5b4334'], ...on('l')]); const k = group(a, 0, -.2, 0); this.add(k, [[0, -.09, 0, .23, .22, .24, role === 'tank' ? n : '#5b4334'], [.04, -.18, 0, .32, .09, .26, '#3b2b28'], ...on('k')]); return [a, k] };
+    const leg = z => { const a = group(pel, 0, 0, z); this.add(a, [[0, -.1, 0, .24, .24, .25, PLATE[role] ? n : role === 'rogue' ? '#332e4c' : '#5b4334'], ...on('l')]); const k = group(a, 0, -.2, 0); this.add(k, [[0, -.09, 0, .23, .22, .24, PLATE[role] ? n : role === 'rogue' ? '#332e4c' : '#5b4334'], [.04, -.18, 0, .32, .09, .26, '#3b2b28'], ...on('k')]); return [a, k] };
     [this.lR, this.kR] = leg(.17); [this.lL, this.kL] = leg(-.17);
     const arm = z => { const a = group(tor, 0, .44, z, 'YZX'); this.add(a, [[0, -.12, 0, .2, .32, .2, m]]); const f = group(a, 0, -.27, 0); this.add(f, [...on('f'), [0, -.26, 0, .2, .13, .2, SKIN]]); const w = group(f, 0, -.27, 0); return [a, f, w] };
     [this.aR, this.fR, this.wR] = arm(.42); [this.aL, this.fL, this.wL] = arm(-.42);
@@ -153,7 +193,8 @@ class Hero extends Unit {
     if (long) L.push([-.42, .04, 0, .19, .68, .8, h]); L.push(...on('head'));
     this.add(hd, L); this.tip = new T3.Object3D(); this.grip = new T3.Object3D();
     if (G.wR) this.add(this.wR, G.wR); if (G.fL) this.add(this.fL, G.fL);
-    if (role !== 'bow') { this.wR.add(this.tip, this.grip); this.tip.position.set(role === 'tank' ? 1.1 : 1.15, 0, 0); this.grip.position.set(role === 'tank' ? .25 : .6, 0, 0) }
+    if (role !== 'bow') { this.wR.add(this.tip, this.grip); this.tip.position.set({ tank: 1.1, rogue: .7, drag: 1.6 }[role] || 1.15, 0, 0); this.grip.position.set({ tank: .25, rogue: .12, drag: .9 }[role] || .6, 0, 0) }
+    if (role === 'rogue') this.add(this.wL, G.wL);
     if (role === 'bow') {
       this.add(this.wL, G.wL);
       const st = () => { const s = this.add(this.wL, [[.5, 0, 0, 1, .022, .022, '#fff']]); s.castShadow = false; return s }; this.s1 = st(); this.s2 = st();
@@ -165,7 +206,7 @@ class Hero extends Unit {
     this.common(dt); const B = STANCE[this.role], o = {}, t = this.t; this.run = clamp(this.run + (moving ? dt : -dt) * 7);
     for (const k of KEYS) o[k] = B[k] || 0;
     const br = Math.sin(t * 2.6); o.tz += br * .025; o.py += br * .012; o.hz -= br * .03; o.aRz += br * .04; o.aLz -= br * .03;
-    if (this.run > 0) { const r = {}; RUN(t * 11, r); const s = Math.sin(t * 11), up = this.role === 'tank' ? .5 : 1; r.aRz = .3 - s * .6 * up; r.aLz = (this.role === 'tank' ? .8 : .3) + s * .6 * up; for (const k in r) o[k] = mix(o[k], r[k], this.run) }
+    if (this.run > 0) { const r = {}; RUN(t * 11, r); const s = Math.sin(t * 11), up = PLATE[this.role] ? .5 : 1; r.aRz = .3 - s * .6 * up; r.aLz = (this.role === 'tank' ? .8 : .3) + s * .6 * up; for (const k in r) o[k] = mix(o[k], r[k], this.run) }
     if (this.act) { const a = this.act, set = CLIP[a.k], clip = set[(a.n || 0) % set.length], p = a.t / a.dur; samplePose(clip, B, p, this.a); const w = Math.min(1, a.t / .05) * (p > .9 ? 1 - (p - .9) / .1 : 1); for (const k of KEYS) o[k] = mix(o[k], this.a[k], w) }
     if (this.flinch > 0 && !this.act) { const f = this.flinch; o.tz += f * .4; o.hz += f * .3; o.px -= f * .12; o.aRz -= f * .4; o.aLz -= f * .3 }
     this.fall = clamp(this.fall + (dead ? dt * 1.9 : -dt * 3)); if (this.fall > 0) { const f = this.fall < .75 ? EASE.i(this.fall / .75) : 1 - Math.sin((this.fall - .75) * 12.5) * .06; for (const k of KEYS) o[k] *= 1 - f; o.rz = f * 1.5; o.py = .14 * f; o.aRz = f * 1.9; o.aRx = -f * .6; o.aLz = f * 1.6; o.aLx = f * .7; o.lL = f * .5; o.kL = -f * .8; o.hz = f * .15 }
