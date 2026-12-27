@@ -136,6 +136,10 @@ class View {
   }
   /* 보스 스킬 준비: 이름을 띄우고, 맞을 자리에 붉은 표시를 깐다 */
   bwind(u, k, to, t, dur) {
+    if (!u.boss) { // 일반 괴물: 이름은 작게, 맞을 자리만 붉게
+      this.dmg = this.dmg.filter(d => !(d.k === 'skill' && d.u === u)); this.dmg.push({ u, txt: k.n, t: -.35, k: 'skill', c: k.c }); const T = t + (k.fl || 0);
+      if (k.t === 'rand') this.rune(u.x, u.z, 1.1, k.c, T); else to.forEach(h => this.rune(h.x, h.z, k.t === 'zone' ? k.r * .75 : .7, '#ff4b3a', T)); this.puff(u.x, .1, u.z, 5, [this.dirt, k.c], { v: 1.4, up: 1 }); return;
+    }
     this.dmg = this.dmg.filter(d => !(d.k === 'skill' && d.u === u)); this.dmg.push({ u, txt: k.n, t: -.75, k: 'skill', c: k.c, big: 1 }); const T = t + (k.fl || 0), R = '#ff4b3a';
     if (k.t === 'self') this.rune(u.x, u.z, 1.8, k.c, dur * .8); else if (k.t === 'rand') this.rune(u.x, u.z, 1.6, k.c, T); else to.forEach(h => this.rune(h.x, h.z, k.t === 'zone' ? k.r * .85 : k.t === 'all' ? .8 : 1, R, T));
     this.puff(u.x, .1, u.z, 10, [this.dirt, k.c], { v: 1.8, up: 1.2 });
@@ -150,6 +154,12 @@ class View {
     const { k, u, to, i } = e, c = k.c, W = '#ffffff', a = to[0], P = (h, y = .7) => this.pos(h, y), each = f => to.forEach(f), mid = () => { const L = B.heroes.filter(h => !h.dead); return L.length ? L.reduce((s, h) => s + h.x, 0) / L.length : -1 };
     const boom = (x, z, r, cols, n = 26, j = .26) => { this.jolt(j, .05); this.flash(x, .6, z, r * 1.2, W); this.ring(x, z, r, c, .5); this.ring(x, z, r * .6, W, .3); this.puff(x, .3, z, n, cols, { v: 4, up: 4, s: .2, l: .75, sp: .35 }) };
     switch (k.id) {
+      case 'mhop': this.jolt(.12, .02); this.ring(a.x, a.z, 1.9, c, .4); this.ring(a.x, a.z, 1.1, W, .25); this.puff(a.x, .15, a.z, 18, [c, shade(c, 1.35), this.dirt], { v: 3.2, up: 3, s: .18 }); break;
+      case 'mrush': this.jolt(.14, .03); this.flash(...P(a), 1.5, W); this.puff(...P(a), 12, [c, W, this.dirt], { v: 3, up: 2.2, dx: -2 }); for (let j = 0; j < 5; j++) this.after(j * .03 + .01, () => this.puff(u.x + .6 - j * .3, .1, u.z, 3, [this.dirt, c], { v: 1.4, up: 1.6 })); break;
+      case 'mwave': for (let j = 0; j < 3; j++) each(h => this.after(j * .07 + .01, () => { const s = P(u, 1.2), q = P(h, .7), m = this.mesh(this.ringG, j % 2 ? W : c, .85); m.layers.set(2); m.rotation.y = 1.3; this.tween(.3, p => { m.position.set(mix(s[0], q[0], p), mix(s[1], q[1], p), mix(s[2], q[2], p) + .2); m.scale.setScalar(.25 + p * .6); m.material.opacity = .85 * (1 - p * p) }, null, m) })); each(h => this.after(k.fl, () => this.puff(...P(h, 1), 6, [c, W], { v: 1.6 }))); break;
+      case 'mspit': each((h, j) => this.orb([u.x - .5, 1.3, u.z], () => P(h, .7), k.fl, j % 2 ? '#a06bff' : '#8fe35a', .22, () => { this.puff(...P(h), 10, ['#8fe35a', c, '#a06bff'], { v: 2.2, up: 2 }); this.flash(...P(h), .9, '#b8ff8a') }, .9)); break;
+      case 'mhaunt': this.orb([u.x - .3 + Math.cos(i * 2.1) * .6, 1.7 + Math.sin(i * 2.1) * .4, u.z], () => P(a, .7), k.fl, i % 2 ? W : c, .24, () => { this.flash(...P(a), .9, c); this.puff(...P(a), 7, [c, W], { v: 2, g: -1 }) }, i % 2 ? .8 : -.3); break;
+      case 'mquake': this.jolt(.2, .04); this.ring(a.x, a.z, 2.4, c, .4); for (let j = 0; j < 7; j++) this.spike(a.x + Math.cos(j * .9) * 1.1, a.z + Math.sin(j * .9) * .9, rnd(.35, .8), j % 2 ? this.dirt : c, .6, .2); this.puff(a.x, .1, a.z, 14, [this.dirt, c, W], { v: 3, up: 2.6 }); break;
       case 'root': this.jolt(.24, .05); this.puff(u.x - .8, .1, u.z, 16, [this.dirt, c], { v: 3, up: 3 }); each(h => { for (let j = 0; j < 6; j++) this.spike(h.x + Math.cos(j * 1.05) * .55, h.z + Math.sin(j * 1.05) * .5, rnd(1, 1.8), j % 3 ? '#7a5236' : '#5fae4a', .95, .2); this.puff(h.x, .1, h.z, 9, [this.dirt, '#5fae4a'], { v: 2, up: 3.4 }) }); break;
       case 'leaf': case 'sand': { const S = k.id === 'sand', cols = S ? [c, '#fff0c0', '#d09a4a'] : ['#ff9a4a', '#e8683a', '#8fdc5a']; this.jolt(.09); this.ring(u.x, u.z, 2.6, cols[0], .35, .6); for (let j = 0; j < (S ? 30 : 22); j++) this.ps.length < this.N && this.ps.push({ x: u.x - rnd(0, 1.5), y: rnd(.3, 2.8), z: u.z + rnd(-1.5, 1.5), vx: rnd(-13, -8), vy: rnd(-1.5, 1.5), vz: rnd(-1, 1), l: .7, m: .7, s: S ? rnd(.08, .18) : rnd(.14, .24), g: 0, c: lin(cols[j % 3]), r: j }); each(h => { this.after(k.fl, () => this.puff(...P(h), 5, cols, { v: 2.4, dx: -2.5 })); if (S) this.ring(h.x, h.z, 1, c, .4, .4) }); break }
       case 'wood': this.pillar(u.x, u.z, c, 1.4, 1.2); for (let j = 0; j < 4; j++) this.after(j * .13 + .01, () => { this.ring(u.x, u.z, 2.4, j % 2 ? W : c, .6, .3 + j * .5); this.puff(u.x, .3, u.z, 14, [c, W, '#6fbf4a'], { v: 1.4, up: 3.2, g: -1.5, l: 1, s: .15, sp: .7 }) }); break;

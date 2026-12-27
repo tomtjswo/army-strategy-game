@@ -74,6 +74,8 @@ function jobS(k, i) {
 }
 /* 보스 스킬 24개 */
 const BS = {
+  mhop: () => { tone(190, .16, { type: 'triangle', v: .13, to: 70 }); boom(.16, .02, 1.8) }, mrush: () => { swish(.13, 0, 700); boom(.17, .04, 1.6) }, mwave: () => [0, .08, .16].forEach(a => tone(1900, .09, { type: 'triangle', v: .05, to: 900, at: a })),
+  mspit: l => { hiss(.12, { v: .11, f: 900, to: 2400, type: 'bandpass' }); tone(420, .12, { type: 'triangle', v: .08, to: 160, at: l }) }, mhaunt: (l, i) => tone(520 + i * 90, .3, { type: 'sine', v: .08, to: 260, vib: .08 }), mquake: () => { boom(.28, 0, 1.1); hiss(.3, { v: .1, f: 300 }) },
   root: l => { hiss(.35, { v: .2, f: 500, at: l }); [0, .07, .14].forEach(a => tone(130, .14, { type: 'triangle', v: .16, to: 260, at: l + a })) }, leaf: () => hiss(.32, { v: .18, f: 1800, to: 5200, q: 1.5, type: 'bandpass', a: .1 }), wood: () => { seq([48, 55, 60, 64], .14, .7, { type: 'triangle', v: .12 }); hiss(.8, { v: .07, f: 1200, a: .3 }) },
   rock: l => { swish(.14, 0, 500); boom(.46, l, .9) }, jump: l => { boom(.5, l, .7); hiss(.7, { v: .16, f: 260, at: l }) }, armor: () => { [0, .1, .2].forEach((a, i) => { boom(.16, a, 2); clang(.06, a, 300 + i * 60) }) },
   beam: l => { tone(1500, .2, { type: 'sawtooth', v: .07, to: 600 }); tone(1512, .2, { v: .04, to: 610 }) }, coin: l => { tone(1320, .07, { v: .05, at: l }); tone(1760, .2, { v: .05, at: l + .06 }) }, sand: () => hiss(.4, { v: .2, f: 2600, to: 1100, q: .9, type: 'bandpass', a: .12 }),

@@ -276,6 +276,7 @@ class Hero extends Unit {
 /* 괴물 */
 /* 보스 전용 동작. [시각(0~1), 자세] 를 잇는다. y 높이, x 앞뒤, ry 온몸 돌기, tz 숙이기(-), hz 고개, aR·aL 팔 들기, sp 팔 벌리기, fR·fL 팔꿈치, py 앉기, l 다리 벌리기, s 크기 */
 const MOVE = {
+  mQuake: [[0, {}], [.26, { tz: .3, aR: 2.8, aL: 2.8, fR: .3, fL: .3, hz: .3, py: -.1 }], [.44, { y: .55, tz: .35, aR: 3, aL: 3, fR: .2, fL: .2, l: .2 }], [.56, { y: 0, tz: -.85, aR: .8, aL: .8, py: -.2, l: .55, x: .25 }], [.78, { tz: -.75, aR: .7, aL: .7, py: -.17, l: .5, x: .2 }], [1, {}]],
   bRoar: [[0, {}], [.24, { tz: -.55, aR: .5, aL: .5, fR: 1.7, fL: 1.7, hz: -.5, py: -.14, l: .3 }], [.42, { tz: .4, aR: .7, aL: .7, sp: 1.25, fR: .3, fL: .3, hz: .6, l: .45, y: .05 }], [.82, { tz: .34, aR: .8, aL: .8, sp: 1.2, fR: .4, fL: .4, hz: .5, l: .45 }], [1, {}]],
   bRoot: [[0, {}], [.34, { tz: .4, aR: 2.9, aL: 2.9, fR: .3, fL: .3, hz: .2, y: .12 }], [.5, { tz: -.95, aR: .9, aL: .9, fR: .1, fL: .1, hz: .5, py: -.2, l: .5, x: .25 }], [.8, { tz: -.9, aR: .85, aL: .85, fR: .1, fL: .1, hz: .4, py: -.19, l: .5, x: .25 }], [1, {}]],
   bSpin: [[0, {}], [.2, { ry: -.9, sp: .5, aR: .4, aL: .4, py: -.12, tz: -.2 }], [.3, { ry: .6, sp: 1.45, fR: .1, fL: .1, py: -.08, l: .3 }], [.82, { ry: 18.2, sp: 1.45, fR: .1, fL: .1, py: -.08, l: .3 }], [.92, { ry: 18.85, sp: .5, py: -.1, l: .3 }], [1, { ry: 18.85 }]],
@@ -344,6 +345,15 @@ class Monster extends Unit {
       const up = a * 2.9 + s * .75, idle = k => .15 + k * w * .45 * r; const on = q => both || n === q; P.aR.rotation.z = on(0) ? idle(-1) * (1 - a - s) + up : idle(-1) - a * .3; P.aL.rotation.z = on(1) ? idle(1) * (1 - a - s) + up : idle(1) - a * .3; P.fR.rotation.z = on(0) ? .35 + a * .9 - s * .25 : .5; P.fL.rotation.z = on(1) ? .35 + a * .9 - s * .25 : .5; P.aR.rotation.x = P.aL.rotation.x = 0;
       if (this.king) { y = .2 + Math.sin(t * 1.8) * .07 - r * .05; P.cape.rotation.z = -.18 - r * .45 - s * .4 + Math.sin(t * 2.6) * .08 }
       if (mv) { const o = poseAt(this.act.k, clamp(this.act.t / this.act.dur)), k = o.w, tr = Math.sin(t * 46) * .025 * k, set = (g, q, v) => { g.rotation[q] = mix(g.rotation[q], v, k) }; x += o.x; y += o.y; B.rotation.y = o.ry; P.pel.position.y += o.py; const c = 1 + o.s; B.scale.set(c, c, c); set(P.tor, 'z', o.tz + tr); set(P.tor, 'y', o.ty); set(P.head, 'z', o.hz); set(P.head, 'y', -o.ty * .6); set(P.aR, 'z', o.aR + .1 + tr); set(P.aL, 'z', o.aL + .1 - tr); set(P.aR, 'x', -o.sp); set(P.aL, 'x', o.sp); set(P.fR, 'z', o.fR); set(P.fL, 'z', o.fL); set(P.lR, 'z', -o.l); set(P.lL, 'z', o.l); if (P.cape) P.cape.rotation.z -= .5 * k * Math.abs(o.tz) }
+    }
+    /* 일반 괴물 스킬: 평소 공격 자세 위에 더 크게 덧그린다 */
+    const M = this.act && /^m[A-Z]/.test(this.act.k) && !mv ? this.act.k : ''; if (M) {
+      const p = clamp(this.act.t / this.act.dur), c = this.act.c, w = clamp(p / c), o = clamp((p - c) / (1 - c)), back = 1 - EASE.s(o), arc = Math.sin(clamp((w - .4) / .6) * Math.PI);
+      if (M === 'mHop') { const q = w < .4 ? Math.sin(w / .4 * Math.PI * .5) * .42 : w < 1 ? -.28 * arc : .5 * back * (1 - o); B.scale.set(1 + q * .6, 1 - q, 1 + q * .6); y = arc * 1.7; x = (w < .4 ? 0 : EASE.s((w - .4) / .6)) * 1.1 * back; B.rotation.z = w < 1 && w > .4 ? -(w - .7) * 1.1 : 0 }
+      if (M === 'mRush') { const dash = EASE.i(clamp((w - .62) / .38)); x = (-.55 * Math.sin(clamp(w / .62) * Math.PI * .5) * (1 - dash) + 1.5 * dash) * back; const g = Math.sin(t * 30) * .9 * (w < .62 ? .35 : back); P.fR.rotation.z = g; P.fL.rotation.z = -g; P.bR.rotation.z = -g; P.bL.rotation.z = g; P.tor.rotation.z = (w < .62 ? .22 * w / .62 : -.3) * back; P.head.rotation.z = -.55 * w * back; y = dash * back * .12 }
+      if (M === 'mWave') { y = (.75 * EASE.s(w) + Math.sin(t * 40) * .03) * back; x = -.3 * w * back; B.rotation.z = (w < 1 ? .45 * w : -.35) * back; const k = 1 + (w < 1 ? .1 * w : .3) * back; B.scale.set(k, k, k); const f2 = Math.sin(t * 34) * .3 + .9 * w * back; P.wR.rotation.x = -f2; P.wL.rotation.x = f2 }
+      if (M === 'mSpit') { const sh2 = w < 1 ? w : 0; B.scale.set(1 + sh2 * .2, 1 - sh2 * .28, 1 + sh2 * .2); B.rotation.y = Math.sin(t * 26) * .12 * sh2; const k = 1 + (w < 1 ? w * .45 : -.15 * back); P.head.scale.set(k, k, k); P.head.rotation.z = (w < 1 ? .75 * w : -.8 * back); P.s1.rotation.z = (w < 1 ? .5 * w : -.45 * back); P.aR.rotation.z = P.aL.rotation.z = (w < 1 ? 1.8 * w : -.8 * back) }
+      if (M === 'mHaunt') { y = .55 * EASE.s(w) * back + Math.sin(t * 5) * .06; B.rotation.y = EASE.s(p) * Math.PI * 4; const k = 1 + .28 * w * back; B.scale.set(k, k, k); P.aR.rotation.z = P.aL.rotation.z = 2.4 * w * back; P.t1.rotation.z = P.t2.rotation.z = Math.sin(t * 12) * .3 }
     }
     B.position.set(x - f * .16, y, 0); B.rotation.z += f * .22;
   }
