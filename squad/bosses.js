@@ -49,7 +49,11 @@ const B = {
   '별의 심판자': { c: '#ffc8ff', rage: '별들이 심판자에게 모여든다!', sk: [
     { id: 'orbs', n: '별 구슬', m: 'bCast', t: 'rand', x: .34, ht: 6, gap: .13, fl: .42, c: '#d8a0ff', d: '쫓아가는 별 구슬 6개를 날려요' },
     { id: 'judge', n: '별의 벼락', m: 'bRaise', t: 'multi', ct: 1, x: 1.2, fl: .12, stun: .7, c: '#ffe8a0', d: '벼락을 내리꽂아 0.7초 기절시켜요' },
-    { id: 'sun', n: '별의 종말', m: 'bSun', t: 'all', x: 1.7, fl: .5, c: '#ff9af0', d: '커다란 별을 떨어뜨려요' }] }
+    { id: 'sun', n: '별의 종말', m: 'bSun', t: 'all', x: 1.7, fl: .5, c: '#ff9af0', d: '커다란 별을 떨어뜨려요' }] },
+  '탑의 주인': { c: '#ffe07a', rage: '탑의 주인이 왕관을 벗는다!', sk: [
+    { id: 'beam', n: '왕의 시선', m: 'bBeam', t: 'all', x: .36, ht: 4, gap: .2, fl: .05, c: '#ffe07a', d: '눈빛으로 네 번 태워요' },
+    { id: 'blink', n: '왕의 걸음', m: 'bBlink', t: 'blink', x: 1.35, fl: .2, c: '#fff6d8', d: '눈앞에 나타나 크게 베어요' },
+    { id: 'sun', n: '황금 태양', m: 'bSun', t: 'all', x: 1.75, fl: .5, c: '#ffc83a', d: '황금 태양을 떨어뜨려요' }] }
 };
 if (typeof module !== 'undefined') module.exports = B; else g.Bosses = B;
 })(typeof window === 'undefined' ? globalThis : window);

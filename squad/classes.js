@@ -189,8 +189,92 @@ const T = {
        ['운명의 수레바퀴', 42, '10초 동안 모두의 공격력 20%, 속도와 치명타 15% 증가, 스킬 대기 4초 감소', all('ultC', { atk: 20, spd: 15, cri: 15 }, 10, { rw: 4 }), '#ffcf5a', '!clock wings rise', 'judge'],
        ['별의 강림', 34, '가장 큰 별이 떨어져 모든 적을 1초 기절', { m: 'ultC', t: 'all', x: 9.8, stun: 1, fl: .4 }, '#ffe05a', '!dark drop:star col:big ring:4 stars', 'pillars']]] }]
 };
+/* 4차 전직. 직업마다 [이름, 주력기, 특수, 강한 스킬] 셋 (갈래 0, 1, 2) */
+const T4 = {
+  tank: [
+    ['신화의 방패', ['신화의 일격', 5, '빛나는 방패가 모든 적을 네 번 후려친다', { m: 'tankM', t: 'all', x: 1.2, ct: 4, gap: .13, fl: .06 }, '#bfe4ff', 'moon:3 spark', 'shield'],
+     ['영웅의 맹세', 42, '모두 5초 동안 피해 절반, 체력 25% 보호막', { m: 'tankCry', t: 'ally', who: 'all', guard: 5, sh: .25 }, '#ffe9a0', 'dome wings col', 'castle'],
+     ['하늘방패 낙하', 32, '하늘만 한 방패가 떨어져 모두 1.5초 기절', { m: 'ultM', t: 'all', x: 14, stun: 1.5, fl: .45 }, '#8fd0ff', '!dark !drop:shield ring:4 col:big spikes', 'slam']],
+    ['파멸의 투신', ['파멸 연타', 5, '모든 적을 다섯 번 부수고 준 피해의 5%만큼 회복', { m: 'tankM', t: 'all', x: 1, ct: 5, gap: .1, dr: .05 }, '#ff6a3a', 'slash:2 fire', 'seven'],
+     ['투신의 피', 42, '체력 40% 회복, 10초 동안 공격력 45%, 공격 속도 25% 증가', me('tankCry', { atk: 45, spd: 25 }, 10, { hp: .4, need: 'hurt' }), '#ff3a2a', 'fire col ring:3', 'dheart'],
+     ['세계 파쇄', 32, '전장을 네 번 쪼개 모든 적을 불태운다', { m: 'ultM', t: 'all', x: 3.5, ct: 4, gap: .22, burn: .3, bs: 4, fl: .3 }, '#ff8a2a', '!dark spikes:big fire slash:4 ring:4', 'barrage']],
+    ['대지의 신', ['태산 압박', 5, '산이 솟아 모든 적을 두 번 치고 1초 느리게 한다', { m: 'tankM', t: 'all', x: 1.9, ct: 2, gap: .2, slow: 1, fl: .05 }, '#e8b868', 'spikes:big ring:2', 'pillars'],
+     ['대지의 품', 42, '모두에게 최대 체력 35% 보호막, 8초 동안 방어력 40% 증가', all('tankCry', { def: 40 }, 8, { sh: .35 }), '#a8e07a', 'dome leaf col', 'scale'],
+     ['대륙 이동', 32, '땅이 뒤집혀 모든 적을 2초 기절', { m: 'ultM', t: 'all', x: 11.5, stun: 2, fl: .4 }, '#ffb45a', '!dark !drop:rock spikes:big ring:4', 'galaxy']]],
+  bow: [
+    ['천궁의 주인', ['천궁 연사', 5, '빛의 화살 여덟 대가 적 사이를 튕겨 다닌다', { m: 'bowM', t: 'chain', x: 1.25, ct: 8, gap: .06, fl: .1 }, '#fff0a8', 'arrow:1.6 spark', 'arrows'],
+     ['매의 신탁', 40, '10초 동안 모두의 공격력, 공격 속도, 치명타 20% 증가', all('bowB', { atk: 20, spd: 20, cri: 20 }, 10), '#ffd86a', 'wings halo rise', 'wing'],
+     ['만 개의 별화살', 32, '별화살이 모든 적에게 다섯 번 쏟아진다', { m: 'ultC', t: 'all', x: 2.75, ct: 5, gap: .16, fl: .2 }, '#ffe05a', '!dark !bird:sun arrow:2 rain:star ring:3', 'starfall']],
+    ['만독의 왕', ['만독 화살', 5, '맹독이 모든 적에게 퍼져 5초 동안 녹인다', { m: 'bowM', t: 'all', x: 1.5, burn: .75, bs: 5, fl: .15 }, '#c0f04a', 'arrow:1.4 poison', 'windarrow'],
+     ['독의 안개숲', 40, '모든 적이 9초 동안 받는 피해 20% 증가, 4초 느려짐', { m: 'bowB', t: 'all', x: 1.5, vul: 9, slow: 4 }, '#9ad84a', 'smoke poison vine', 'fogs'],
+     ['독왕의 강림', 32, '거대한 독룡이 모든 적을 세 번 덮친다', { m: 'ultC', t: 'all', x: 3.1, ct: 3, gap: .22, burn: 1.1, bs: 6, fl: .3 }, '#8ae03a', '!dark !dragon:dive poison:big ring:4', 'dragon']],
+    ['영원한 겨울', ['영원의 서리', 5, '서리 화살이 모든 적을 두 번 꿰뚫고 느리게 한다', { m: 'bowM', t: 'all', x: 1.75, ct: 2, gap: .15, slow: 2, fl: .14 }, '#c8f0ff', 'arrow:1.4 ice', 'crystal'],
+     ['얼음 여왕의 숨', 40, '모든 적을 2.5초 얼리고 6초 동안 받는 피해 20% 증가', { m: 'bowB', t: 'all', x: 2, stun: 2.5, vul: 6, fl: .2 }, '#e8fbff', '!dark snow ice ring:4', 'feather'],
+     ['빙하기의 도래', 32, '얼음 산맥이 솟아 모든 적을 네 번 부순다', { m: 'ultC', t: 'all', x: 3.2, ct: 4, gap: .2, slow: 5, fl: .3 }, '#a0e0ff', '!dark !drop:ice spikes:big snow ring:4', 'bigspear']]],
+  heal: [
+    ['성자', ['성자의 빛', 5, '성스러운 빛이 모든 적을 세 번 비춘다', { m: 'healM', t: 'all', x: .95, ct: 3, gap: .16, fl: .15, need: 'calm' }, '#fff6c8', 'col spark', 'pillars'],
+     ['부활의 기도', 42, '모두 체력 35% 회복, 8초 동안 매초 회복, 보호막 20%', all('healS', { hot: 2 }, 8, { hp: .35, sh: .2, need: 'hurt' }), '#ffe0f4', 'wings col dome', 'heart'],
+     ['천국의 문', 34, '하늘 문이 열려 모든 적을 1.5초 기절', { m: 'ultC', t: 'all', x: 12.5, stun: 1.5, fl: .4 }, '#ffffff', '!dark !sun:light col:big wings ring:4', 'judge']],
+    ['천벌의 대행자', ['천벌의 사슬', 5, '사슬이 적 여섯을 옮겨 가며 아군을 회복시킨다', { m: 'healM', t: 'chain', x: 1.6, ct: 6, gap: .08, hb: .35, fl: .03 }, '#ffec7a', 'bolt cross', 'zigzag'],
+     ['성전의 깃발', 40, '12초 동안 모두의 공격력 30%, 공격 속도 15% 증가', all('ultC', { atk: 30, spd: 15 }, 12), '#ffc84a', 'wings halo ring:3', 'banner'],
+     ['신의 심판대', 34, '빛의 망치가 모든 적을 네 번 내리치고 아군을 회복시킨다', { m: 'ultC', t: 'all', x: 3.6, ct: 4, gap: .2, hb: .5, fl: .35 }, '#ffd84a', '!dark !drop:hammer cross zap ring:3', 'hammer']],
+    ['세계수의 화신', ['새순의 노래', 5, '새순이 모든 적을 두 번 찌르고 아군을 회복시킨다', { m: 'healM', t: 'all', x: 1.25, ct: 2, gap: .18, hb: .35, fl: .1 }, '#a0f08a', 'vine leaf', 'sprout'],
+     ['세계수의 축복', 42, '모두 12초 동안 매초 회복, 공격력 20%, 방어력 25% 증가', all('ultC', { hot: 2, atk: 20, def: 25 }, 12), '#b8ffb0', 'col leaf wings', 'atom'],
+     ['숲의 대합창', 34, '거대한 숲이 모든 적을 여섯 번 조인다', { m: 'ultC', t: 'all', x: 2, ct: 6, gap: .18, stun: .6, fl: .1 }, '#6ad07a', '!dark !bird:wyv vine leaf ring:4', 'bird']]],
+  mage: [
+    ['우주의 현자', ['유성우', 5, '유성 일곱 개가 무작위로 쏟아진다', { m: 'mageM', t: 'rand', x: 1.6, ct: 7, gap: .08, fl: .25 }, '#c8b0ff', 'drop:sstar ring:2 stars', 'comet'],
+     ['우주의 진리', 40, '12초 동안 모두의 공격력 25%, 치명타 20% 증가', all('mageC', { atk: 25, cri: 20 }, 12), '#ffc0f4', '!galaxy halo stars', 'constel'],
+     ['빅뱅', 34, '우주가 한 점으로 모였다가 폭발한다', { m: 'ultC', t: 'all', x: 2.7, ct: 5, gap: .16, pull: 1, fl: .15 }, '#a07aff', '!dark !galaxy !sun:light stars ring:4', 'galaxy']],
+    ['뇌신', ['뇌신의 창', 5, '벼락 창이 적 일곱 번을 옮겨 가며 꿰뚫는다', { m: 'mageM', t: 'chain', x: 1.5, ct: 7, gap: .06, fl: .02 }, '#a8f0ff', 'bolt zap', 'tripoke'],
+     ['절대 빙결', 40, '모든 적을 3초 얼리고 5초 동안 받는 피해 20% 증가', { m: 'mageC', t: 'all', x: 2.5, stun: 3, vul: 5, fl: .2 }, '#e8fcff', '!dark ice snow ring:4', 'pause'],
+     ['신들의 폭풍', 34, '벼락이 모든 적을 여섯 번 내리친다', { m: 'ultC', t: 'all', x: 2.45, ct: 6, gap: .15, fl: .04 }, '#ffee6a', '!dark zap ice ring:4', 'thunder']],
+    ['멸망의 불꽃', ['멸망의 불씨', 5, '검은 불씨가 모든 적을 두 번 태운다', { m: 'mageM', t: 'all', x: 1.2, ct: 2, gap: .18, burn: .75, bs: 5, fl: .22 }, '#ff7a3a', 'orb:.3 fire smoke', 'fireballs'],
+     ['저주의 왕관', 40, '모든 적이 10초 동안 받는 피해 20% 증가, 6초 동안 중독', { m: 'mageC', t: 'all', x: 2, vul: 10, burn: .8, bs: 6 }, '#c04aff', 'eye poison smoke', 'skull'],
+     ['세계의 종말', 34, '불타는 태양이 떨어져 모든 것을 태운다', { m: 'ultC', t: 'all', x: 7.6, burn: 1.7, bs: 6, fl: .45 }, '#ff4a1a', '!dark !sun:light fire spikes:big poison:big ring:4', 'sunarrow']]],
+  rogue: [
+    ['그림자 황제', ['무영참', 5, '그림자가 모든 적을 네 번 스쳐 벤다', { m: 'rogueM', t: 'all', x: 1.1, ct: 4, gap: .08 }, '#d08aff', 'clone slash:2', 'twinblade'],
+     ['황제의 그림자', 36, '10초 동안 공격력 40%, 치명타 35% 증가, 4초 동안 피해 절반', me('rogueB', { atk: 40, cri: 35 }, 10, { guard: 4 }), '#9a5ae8', 'smoke wings halo', 'mask'],
+     ['영원한 밤', 30, '밤의 칼날이 모든 적을 다섯 번 가른다', { m: 'ultM', t: 'all', x: 2.9, ct: 5, gap: .15, fl: .1 }, '#a04aff', '!dark clone slash:4 ring:4', 'night']],
+    ['천 개의 달', ['월영 표창', 5, '표창 여덟 개가 적 사이를 튕긴다', { m: 'rogueM', t: 'chain', x: 1.15, ct: 8, gap: .06, fl: .1 }, '#eaf0ff', 'shur:1.4 spark', 'star'],
+     ['달의 장막', 36, '12초 동안 모두의 치명타 25%, 공격 속도 20% 증가', all('rogueB', { cri: 25, spd: 20 }, 12), '#fff4c8', '!sun:moon wings halo', 'moon'],
+     ['천월낙화', 30, '달 조각이 모든 적에게 여덟 번 쏟아진다', { m: 'ultM', t: 'all', x: 1.75, ct: 8, gap: .09, fl: .14 }, '#dfe8ff', '!dark !sun:moon shur:2 rain:star ring:3', 'barrage']],
+    ['진조', ['진조의 손톱', 5, '모든 적을 세 번 할퀴고 준 피해의 8%만큼 회복', { m: 'rogueM', t: 'all', x: 1.4, ct: 3, gap: .12, dr: .08 }, '#ff4a6a', 'slash:2 drain', 'claw'],
+     ['불멸의 피', 36, '체력 50% 회복, 10초 동안 공격력 30% 증가, 4초 동안 피해 절반', me('rogueB', { atk: 30 }, 10, { hp: .5, guard: 4, need: 'hurt' }), '#ff2a5a', 'col smoke ring:3', 'fang'],
+     ['피의 만찬', 30, '붉은 밤이 모든 적의 피를 네 번 빨아들인다', { m: 'ultM', t: 'all', x: 3.2, ct: 4, gap: .18, dr: .05, fl: .2 }, '#ff1a4a', '!dark !sun:moon orb:.3 slash:3 drain ring:4', 'shadows']]],
+  drag: [
+    ['용신', ['용신의 창', 5, '용의 창이 모든 적을 세 번 꿰뚫는다', { m: 'dragM', t: 'all', x: 1.35, ct: 3, gap: .14 }, '#ffd06a', 'poke bird:wyv', 'firespear'],
+     ['용신의 가호', 42, '모두 체력 20% 회복, 12초 동안 공격력 30%, 방어력 20% 증가', all('dragC', { atk: 30, def: 20 }, 12, { hp: .2 }), '#ff9a4a', 'wings col ring:3', 'scale'],
+     ['용신 강림', 34, '황금 용신이 전장을 다섯 번 휩쓴다', { m: 'ultM', t: 'all', x: 2.85, ct: 5, gap: .2, stun: .4, fl: .25 }, '#ffd84a', '!dark !dragon:king col ring:4 fire', 'dragon']],
+    ['별을 꿰는 창', ['성창 투척', 5, '별빛 창 다섯 자루를 가장 튼튼한 적에게 던진다', { m: 'dragM', t: 'strong', x: 1.75, ct: 5, gap: .08, fl: .12 }, '#c8f0ff', 'spear:1.4 stars', 'snipe'],
+     ['별자리의 인도', 42, '12초 동안 공격력 45%, 치명타 30% 증가', me('dragC', { atk: 45, cri: 30 }, 12), '#e0f0ff', 'stars wings col', 'constel'],
+     ['은하를 꿰는 창', 34, '은하를 꿰뚫은 창이 모든 적에게 떨어진다', { m: 'ultM', t: 'all', x: 15, fl: .4 }, '#a0d8ff', '!dark !galaxy !drop:spear zap ring:4 col:big', 'gsword']],
+    ['태초의 화룡', ['태초의 불', 5, '태초의 불길이 모든 적을 세 번 태운다', { m: 'dragM', t: 'all', x: 1, ct: 3, gap: .16, burn: .55, bs: 4 }, '#ff8a2a', 'breath fire', 'fireballs'],
+     ['화룡의 심장', 42, '모두 체력 20% 회복, 12초 동안 공격력 25%, 공격 속도 15% 증가', all('dragC', { atk: 25, spd: 15 }, 12, { hp: .2, need: 'hurt' }), '#ff5a3a', 'fire col wings', 'dheart'],
+     ['불바다', 34, '태초의 화룡이 전장을 다섯 번 불바다로 만든다', { m: 'ultM', t: 'all', x: 2.4, ct: 5, gap: .2, burn: 1, bs: 6, fl: .3 }, '#ff3a1a', '!dark !dragon:dive fire spikes:big ring:4', 'wave']]],
+  gun: [
+    ['총신', ['신의 연사', 5, '빛의 탄 여덟 발이 적 사이를 튕긴다', { m: 'gunM', t: 'chain', x: 1.35, ct: 8, gap: .06, fl: .05 }, '#fff0b0', 'bullet:2 spark', 'burst'],
+     ['백발백중', 40, '12초 동안 공격력 40%, 공격 속도 30%, 치명타 30% 증가', me('gunC', { atk: 40, spd: 30, cri: 30 }, 12), '#a8f0ff', 'halo wings ring:2', 'scope'],
+     ['천상 포격', 32, '하늘의 포문이 열려 모든 적을 여섯 번 친다', { m: 'gunJ', t: 'all', x: 2.6, ct: 6, gap: .15, fl: .14 }, '#ffb85a', '!dark bullet:3 col:big fire ring:4', 'cannon']],
+    ['전설의 총잡이', ['전설의 속사', 5, '모든 적에게 다섯 발씩 퍼붓는다', { m: 'gunM', t: 'all', x: .85, ct: 5, gap: .07, fl: .05 }, '#ffe88a', 'bullet:1.5 spark', 'spread'],
+     ['황야의 노래', 40, '12초 동안 모두의 공격 속도 25%, 치명타 20% 증가', all('gunC', { spd: 25, cri: 20 }, 12), '#ffb86a', 'smoke halo wings', 'haste'],
+     ['정오의 결투', 32, '해가 멈춘 순간 모든 적을 열 번 쏜다', { m: 'gunJ', t: 'all', x: 1.6, ct: 10, gap: .08, fl: .05 }, '#ffcf4a', '!dark !sun:light bullet:2.4 spark ring:3', 'magazine']],
+    ['별을 쏘는 자', ['초신성탄', 5, '별이 담긴 탄이 모든 적을 세 번 터뜨린다', { m: 'gunM', t: 'all', x: 1.3, ct: 3, gap: .12, fl: .12 }, '#e0b0ff', 'orb:.35 ring:1 stars', 'orbs'],
+     ['마탄의 계약', 40, '10초 동안 모두의 공격력 25% 증가, 보호막 20%', all('gunC', { atk: 25 }, 10, { sh: .2 }), '#c8a0ff', 'dome wings stars', 'shell'],
+     ['혜성 격발', 32, '혜성을 쏘아 모든 적을 세 번 덮치고 태운다', { m: 'ultC', t: 'all', x: 4.3, ct: 3, gap: .22, burn: .6, bs: 4, fl: .35 }, '#b87aff', '!dark !galaxy drop:star ray ring:4', 'moonblade']]],
+  chro: [
+    ['시간의 신', ['시간의 파편', 5, '시간 조각이 모든 적을 두 번 베고 느리게 한다', { m: 'chroM', t: 'all', x: 1.8, ct: 2, gap: .15, slow: 2, fl: .06 }, '#ffd0ec', 'moon:2 stars', 'timeblade'],
+     ['태초로의 회귀', 44, '모두 체력 25% 회복, 동료들의 스킬 대기 6초 감소', { m: 'ultC', t: 'ally', who: 'all', hp: .25, rw: 6, need: 'hurt' }, '#ffa0e0', '!clock wings col', 'rewind'],
+     ['시간의 종말', 34, '모든 시간이 멈추고 무너져 1.5초 기절', { m: 'ultC', t: 'all', x: 3.2, ct: 4, gap: .2, stun: 1.5, fl: .15 }, '#ff8ad8', '!dark !clock !galaxy moon:3 ring:4', 'eternity']],
+    ['공허의 군주', ['공허의 손아귀', 5, '공허가 모든 적을 세 번 움켜쥔다', { m: 'chroM', t: 'all', x: 1.3, ct: 3, gap: .13, slow: 1, fl: .06 }, '#b07aff', 'vine slash:2', 'claw'],
+     ['존재의 균열', 42, '모든 적이 2초 멈추고 9초 동안 받는 피해 20% 증가', { m: 'ultC', t: 'all', x: 2.5, stun: 2, vul: 9, fl: .2 }, '#d08aff', '!dark eye !galaxy ring:3', 'rift'],
+     ['무로의 귀환', 34, '공허가 모든 적을 일곱 번 지운다', { m: 'ultC', t: 'all', x: 2.1, ct: 7, gap: .15, pull: 1 }, '#7a3aff', '!dark !galaxy slash:3 spikes:big ring:4', 'spiral']],
+    ['운명의 신', ['운명의 별비', 5, '별비가 모든 적을 세 번 치고 다친 아군을 회복시킨다', { m: 'chroM', t: 'all', x: .95, ct: 3, gap: .15, hb: .2, fl: .2 }, '#fff0a0', 'rain:star stars', 'starfall'],
+     ['운명 다시 쓰기', 44, '12초 동안 모두의 공격력과 치명타 25% 증가, 스킬 대기 5초 감소', all('ultC', { atk: 25, cri: 25 }, 12, { rw: 5 }), '#ffdc6a', '!clock stars wings', 'hourglass'],
+     ['천체의 춤', 34, '모든 별이 다섯 번 쏟아진다', { m: 'ultC', t: 'all', x: 2.5, ct: 5, gap: .18, stun: .5, fl: .3 }, '#ffe88a', '!dark !galaxy drop:star rain:star col ring:4', 'gear']]]
+};
 const CLS = {};
 for (const r in T) {
+  J.NAME[r].push(T4[r][0][0]); T[r].forEach((c, q) => { c.n.push(T4[r][q + 1][0]); c.T.push(T4[r][q + 1].slice(1)) }); T4[r][0].slice(1).forEach((s, j) => J.put(r, 3, j, s, 0));
   CLS[r] = [{ n: J.NAME[r].slice(1), d: BASE[r][0], b: BASE[r][1], c: J.AURA[r] }, ...T[r].map(({ T, ...o }) => o)];
   T[r].forEach((c, q) => c.T.forEach((tr, i) => tr.forEach((s, j) => J.put(r, i, j, s, q + 1))));
 }

@@ -235,7 +235,7 @@ const learned = (S, r) => SLIST[r].filter(k => canUse(S, k));
 const passive = (S, r) => { const p = { au: {} }, ci = clsInfo(S, r); if (ci) for (const q in ci.ps || {}) p[q] = ci.ps[q]; learned(S, r).forEach(k => { for (const q in k.ps || {}) if (q === 'au') for (const a in k.ps.au) p.au[a] = (p.au[a] || 0) + k.ps.au[a]; else p[q] = (p[q] || 0) + k.ps[q] }); return p };
 function learn(S, r, had) { const n = learned(S, r).filter(k => !had.includes(k)); n.forEach(k => { if (!k.ps && S.sk[r].length < SMAX && !S.sk[r].includes(k.id)) S.sk[r].push(k.id) }); return n }
 /* 전직: 다음 차수(없으면 0), 도전할 수 있는지, 이름 */
-const nextJob = (S, r) => S.hs[r].job < 3 ? S.hs[r].job + 1 : 0, canTry = (S, r) => { const t = nextJob(S, r); return !!t && isOpen(S, r) && lvOf(S, r) >= JOB.CUT[t] }, jobName = (S, r) => JOB.nm(r, S.hs[r].job, S.hs[r].cl);
+const nextJob = (S, r) => S.hs[r].job < 4 ? S.hs[r].job + 1 : 0, canTry = (S, r) => { const t = nextJob(S, r); return !!t && isOpen(S, r) && lvOf(S, r) >= JOB.CUT[t] }, jobName = (S, r) => JOB.nm(r, S.hs[r].job, S.hs[r].cl);
 /* 전직시키고 새로 배운 스킬을 돌려준다. 주력기는 칸이 꽉 차 있으면 out 과 바꾸라고 알려 준다 */
 function promote(S, r, cl) { // 1차 전직 때 고른 갈래(cl)가 끝까지 간다
   if (!canTry(S, r)) return null; const had = learned(S, r); if (!S.hs[r].job) S.hs[r].cl = JOB.CLS[r][cl] ? cl : 0; S.hs[r].job++; const n = learn(S, r, had), m = n.find(k => k.main), a = S.sk[r];
@@ -499,9 +499,9 @@ class Battle {
 }
 
 /* 전직 시련: 탑에서 혼자 세 라운드. 보상도 벌도 없고, 이기면 전직한다. 세기는 그 차수의 레벨과 직업에 맞춘다 */
-/* 클래스마다 시련 난이도를 맞추는 배수: [2차, 3차] 의 [체력, 공격력] */
-const KPOW = { tank: [[[1.6, 0.91], [1.59, 1]], [[1.1, 1.15], [0.99, 1]]], heal: [[[1.89, 1.04], [1.96, 1.05]], [[0.93, 1.04], [0.98, 1.17]]], bow: [[[1.08, 1.1], [1.08, 1.11]], [[1.1, 1.18], [1.13, 1.4]]], mage: [[[1.11, 1.1], [1.12, 1.23]], [[1.09, 1.03], [1.11, 1.03]]], rogue: [[[0.98, 0.96], [1.15, 1.04]], [[1.27, 2.22], [1.02, 1.46]]], drag: [[[1.03, 1.06], [1.01, 1.02]], [[1.08, 1.11], [1.08, 1.02]]], gun: [[[1.04, 1.12], [1.14, 1.2]], [[0.99, 1.1], [1.12, 1.32]]], chro: [[[1.03, 1.06], [0.87, 0.82]], [[0.98, 1.48], [1.05, 1.41]]] };
-const TPOW = { tank: [[.6, 2.53], [.98, 2.46], [1.1, 4.23]], heal: [[.51, 2.6], [1.07, 3.1], [.75, 2.3]], bow: [[2.92, .58], [4.59, .72], [6.26, .6]], mage: [[2.52, .64], [4.5, .47], [4.23, .67]], rogue: [[6.51, 1.7], [8.2, 1.57], [11, 2.7]], drag: [[2.7, 1.7], [3.95, 2.2], [5.33, 1.5]], gun: [[2.28, .46], [3.49, .44], [8.98, .69]], chro: [[.61, .88], [2.93, 1.32], [4.24, 1.29]] }; // 차수마다 [체력, 공격력]
+/* 클래스마다 시련 난이도를 맞추는 배수: [2차, 3차, 4차] 의 [체력, 공격력] */
+const KPOW = { tank: [[[1.6, 0.91], [1.59, 1], [1.39, 1.04]], [[1.1, 1.15], [0.99, 1], [0.9, 1.22]]], heal: [[[1.89, 1.04], [1.96, 1.05], [1.54, 1.1]], [[0.93, 1.04], [0.98, 1.17], [0.78, 1.21]]], bow: [[[1.08, 1.1], [1.08, 1.11], [0.88, 1.27]], [[1.1, 1.18], [1.13, 1.4], [0.95, 1.31]]], mage: [[[1.11, 1.1], [1.12, 1.23], [0.95, 0.96]], [[1.09, 1.03], [1.11, 1.03], [0.9, 0.89]]], rogue: [[[0.98, 0.96], [1.15, 1.04], [0.92, 0.85]], [[1.27, 2.22], [1.02, 1.46], [0.92, 1.37]]], drag: [[[1.03, 1.06], [1.01, 1.02], [1.44, 0.84]], [[1.08, 1.11], [1.08, 1.02], [1.11, 0.78]]], gun: [[[1.04, 1.12], [1.14, 1.2], [1.04, 1.02]], [[0.99, 1.1], [1.12, 1.32], [0.72, 1.3]]], chro: [[[1.03, 1.06], [0.87, 0.82], [0.9, 0.93]], [[0.98, 1.48], [1.05, 1.41], [0.66, 1.7]]] };
+const TPOW = { tank: [[.6, 2.53], [.98, 2.46], [1.1, 4.23], [1.22, 3.1]], heal: [[.51, 2.6], [1.07, 3.1], [.75, 2.3], [0.78, 2.13]], bow: [[2.92, .58], [4.59, .72], [6.26, .6], [6.7, 0.99]], mage: [[2.52, .64], [4.5, .47], [4.23, .67], [6.93, 0.94]], rogue: [[6.51, 1.7], [8.2, 1.57], [11, 2.7], [11.13, 2.81]], drag: [[2.7, 1.7], [3.95, 2.2], [5.33, 1.5], [6.09, 2.58]], gun: [[2.28, .46], [3.49, .44], [8.98, .69], [10.84, 0.55]], chro: [[.61, .88], [2.93, 1.32], [4.24, 1.29], [5.22, 1.27]] }; // 차수마다 [체력, 공격력]
 class Trial extends Battle {
   constructor(S, r) { super(S, r); this.uid = 1e6; this.trial = { r, t: nextJob(S, r) }; this.waves = 3; this.limit = 120; this.land = 1e6 + this.trial.t; this.ev = []; this.heroes = formation([r]).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   start() { super.start(); this.ev[this.ev.length - 1].trial = this.trial }
@@ -547,7 +547,7 @@ function cleanItem(i, hint) {
   if (i.c) o.c = ops(i.c); return o.id ? o : null;
 }
 /* 전직 기록. 없으면 전직이 생기기 전의 저장이다 */
-const jobOf = h => { const lv = Math.floor(num(h.lv, 1, 9999, 1)); let j = Math.floor(num(h.job, 0, 3, 0)); while (j && lv < JOB.CUT[j]) j--; return { job: j, free: h.job === undefined ? lv : Math.floor(num(h.free, 0, 9999, 0)), ...(h.call ? { call: Math.floor(num(h.call, 0, 3, 0)) } : {}), ...(j && (h.cl === undefined || h.fr) ? { cl: Math.floor(num(h.cl, 0, 2, 0)), fr: 1 } : j ? { cl: Math.floor(num(h.cl, 0, 2, 0)) } : {}) } }; // 갈래가 생기기 전에 전직한 동료는 한 번 공짜로 바꾼다(fr)
+const jobOf = h => { const lv = Math.floor(num(h.lv, 1, 9999, 1)); let j = Math.floor(num(h.job, 0, 4, 0)); while (j && lv < JOB.CUT[j]) j--; return { job: j, free: h.job === undefined ? lv : Math.floor(num(h.free, 0, 9999, 0)), ...(h.call ? { call: Math.floor(num(h.call, 0, 4, 0)) } : {}), ...(j && (h.cl === undefined || h.fr) ? { cl: Math.floor(num(h.cl, 0, 2, 0)), fr: 1 } : j ? { cl: Math.floor(num(h.cl, 0, 2, 0)) } : {}) } }; // 갈래가 생기기 전에 전직한 동료는 한 번 공짜로 바꾼다(fr)
 function load(raw) {
   const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || d.v !== 1 || !d.eq) throw new Error('저장 형식이 아니에요');
   const S = fresh(), I = Math.floor;
