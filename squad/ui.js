@@ -2,10 +2,10 @@
 (function () {
 'use strict';
 const C = Core, $ = i => document.getElementById(i), KEY = 'block-squad-1';
-let S, B, V, tab = 'gear', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false;
+let S, B, V, tab = 'gear', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, halt = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false;
 
 /* 저장 */
-const save = () => { if (frozen) return; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true } catch (e) { saveOK = false } };
+const save = () => { if (frozen || halt) return; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true } catch (e) { saveOK = false } };
 const read = () => { let raw = null; try { raw = localStorage.getItem(KEY) } catch (e) { saveOK = false } if (!raw) return C.fresh(); try { return C.load(raw) } catch (e) { try { localStorage.setItem(KEY + '-broken', raw) } catch (_) { } return C.fresh() } };
 
 /* 소리: 짧은 합성음 */
@@ -69,7 +69,7 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
     return `<div class="set"><div class="line"><span>${saveOK ? '5초마다 자동으로 저장됩니다' : '<span class="dn1">이 브라우저는 저장을 막고 있어요. 저장 코드를 보관하세요</span>'}</span><button data-a="save">지금 저장</button></div>
 <label>소리<input type="checkbox" id="snd" ${S.set.snd ? 'checked' : ''}></label>
 <label>주울 때 자동 분해<select id="auto">${[[-1, '안 함'], [0, '일반'], [1, '고급 이하'], [2, '희귀 이하']].map(([v, n]) => `<option value="${v}" ${S.set.auto === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p style="color:var(--mute);font-size:13.5px">지금 낀 것보다 좋은 장비는 자동 분해하지 않아요.</p>
-<h2>버전</h2><div class="ver"><div><b>${PV}</b><span id="vmsg" role="status">${verMsg()}</span></div><div class="row">${APP ? `<button data-a="${verNew ? 'getnew' : 'vcheck'}" class="${verNew ? 'go' : ''}" ${verBusy ? 'disabled' : ''}>${verNew ? '새 버전 받기' : '최신인지 확인'}</button>` : ''}<button data-a="news" class="${seen !== PV ? 'pick' : ''}">${seen !== PV ? '새 패치 정보' : '패치 정보'}</button></div></div>${appBox()}<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
+<h2>버전</h2><div class="ver"><div><b>${PV}</b><span id="vmsg" role="status">${verMsg()}</span></div><div class="row">${APP ? `<button data-a="${verNew ? 'getnew' : 'vcheck'}" class="${verNew ? 'go' : ''}" ${verBusy ? 'disabled' : ''}>${verNew ? '새 버전 받기' : '최신인지 확인'}</button>` : ''}<button data-a="news" class="${seen !== PV ? 'pick' : ''}">${seen !== PV ? '새 패치 정보' : '패치 정보'}</button></div></div>${cloudBox()}${appBox()}<h2>저장 코드</h2><p style="color:var(--mute);font-size:14px">다른 기기로 옮기거나 백업할 때 쓰세요.</p><textarea id="code" aria-label="저장 코드" spellcheck="false" placeholder="여기에 코드를 붙여 넣고 불러오기"></textarea><div class="row"><button data-a="export">코드 만들기</button><button data-a="import">불러오기</button></div><p id="msg" role="status" style="min-height:22px"></p>
 <button data-a="reset" style="color:var(--bad)">처음부터 다시 하기</button></div>`;
   }
 };
@@ -171,6 +171,25 @@ async function ench() { if (busy) return; const it = C.find(S, fsel); if (!it ||
 const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
 let inst = null, newVer = false;
+/* 이어하기(cloud.js)와 게임을 잇는 부분 */
+const BKEY = KEY + '-backup', CL = window.Cloud && Cloud.on && APP ? Cloud : null, hasBk = () => { try { return !!localStorage.getItem(BKEY) } catch (e) { return false } };
+const backup = raw => { try { localStorage.setItem(BKEY, raw) } catch (e) { } };
+const sumUp = s => `레벨 ${s.lv}, 스테이지 ${C.stageName(s.stage)}`, when = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전' };
+let pick = null; const lockUI = (t, body, btns) => { halt = true; const m = $('lock'); m.hidden = false; m.innerHTML = `<div class="box" role="alertdialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2><div>${body}</div>${btns}</div>`; m.querySelector('button').focus() };
+const cloudH = {
+  v: PV, data: () => { S.t = Date.now(); return JSON.stringify(S) }, parse: raw => C.load(raw), redraw: () => { const e = $('csay'); if (tab === 'set' && !($('code') && $('code').value)) draw(); else if (e) e.textContent = CL.say },
+  isNew: () => S.lv === 1 && S.stage === 1 && !S.bag.length && !C.equipped(S).length, backup,
+  adopt: o => { backup(JSON.stringify(S)); $('modal').hidden = true; mcb = null; const t = o.t; begin(o); S.t = t; away(); save() },
+  choose: (o, at) => new Promise(y => { pick = y; lockUI('어느 저장으로 이어할까요?', '이 기기와 다른 기기에서 따로 진행했어요. 고르지 않은 저장은 이 기기에 하나 남겨 둬요.', `<button class="pick big" data-a="cpick" data-w="here">이 기기<small>${sumUp(S)}</small></button><button class="go big" data-a="cpick" data-w="server">서버에 있는 저장<small>${sumUp(o)}, ${when(at)}</small></button>`) }),
+  lockOther: () => lockUI('다른 기기에서 접속했어요', '그래서 이 기기는 연결이 끊겼어요. 여기서 접속하면 하던 데부터 이어지고, 다른 기기가 끊깁니다.', '<button class="pick" data-a="cresume">여기서 접속하기</button>'),
+  lockRetry: () => lockUI('서버에 닿지 않아요', '인터넷을 확인하고 다시 눌러 주세요.', '<button class="pick" data-a="cresume">다시 하기</button>'),
+  lockOld: () => lockUI('새 버전이 필요해요', '다른 기기가 새 버전으로 저장했어요. 이 기기도 새 버전으로 바꾸면 이어집니다.', '<button class="pick" data-a="getnew">새 버전으로 바꾸기</button>'),
+  unlock: () => { halt = false; pick = null; $('lock').hidden = true }
+};
+function cloudBox() {
+  if (!CL) return ''; const u = CL.user;
+  return `<h2>기기끼리 이어하기</h2><div class="appbox"><p id="csay" role="status">${CL.say || (u ? '' : '구글로 로그인하면 휴대폰과 PC에서 같은 저장으로 이어져요.')}</p>${u ? '<div class="row"><button data-a="csync">지금 맞추기</button><button data-a="clogout">로그아웃</button></div>' : `<button class="go" data-a="clogin" ${CL.ready ? '' : 'disabled'}>구글로 로그인</button>`}${hasBk() ? '<button data-a="cback">바뀌기 전 저장 되살리기</button>' : ''}</div>`;
+}
 function appBox() {
   if (!APP || solo() && !newVer) return '';
   const body = newVer ? '<p>새 버전을 받았어요. 저장한 뒤 바로 바꿉니다.</p><button class="go" data-a="update">새 버전으로 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : IOS ? '<p>사파리 아래쪽 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고르세요.<br>앱은 저장이 따로라서, 하던 게임은 아래 저장 코드로 옮기세요.</p>' : '<p>브라우저 메뉴에서 <b>앱 설치</b>나 <b>홈 화면에 추가</b>를 고르세요.</p>';
@@ -202,7 +221,10 @@ const ACTS = {
   save: () => { save(); draw(); msg(saveOK ? '저장했어요' : '저장하지 못했어요. 코드를 보관해 주세요') },
   export: () => { S.t = Date.now(); const c = $('code'); c.value = C.encode(S); c.select(); const p = navigator.clipboard && navigator.clipboard.writeText(c.value); p ? p.then(() => msg('코드를 복사했어요'), () => msg('위 코드를 직접 복사해 주세요')) : msg('위 코드를 직접 복사해 주세요') },
   import: () => { let n; try { n = C.decode($('code').value) } catch (e) { msg('코드를 읽지 못했어요. 빠진 글자가 없는지 확인해 주세요'); return } ask('이 저장으로 바꿀까요?', `레벨 ${n.lv}, 스테이지 ${C.stageName(n.stage)}. 지금 진행은 사라집니다.`, '불러오기', () => { n.t = Date.now(); begin(n); save() }) },
-  reset: () => ask('처음부터 다시 할까요?', '레벨, 장비, 재료가 모두 사라지고 되돌릴 수 없어요.', '모두 지우기', () => { begin(C.fresh()); save() }),
+  reset: () => ask('처음부터 다시 할까요?', `레벨, 장비, 재료가 모두 사라지고 되돌릴 수 없어요.${CL && CL.user ? ' 이어하기로 연결된 다른 기기에서도 사라집니다.' : ''}`, '모두 지우기', () => { begin(C.fresh()); save() }),
+  clogin: () => CL.login(), clogout: () => ask('로그아웃할까요?', '이 기기의 저장은 그대로 남고, 다른 기기와는 더 이어지지 않아요.', '로그아웃', () => CL.logout()), csync: () => CL.now(), cresume: () => { $('lock').querySelector('button').disabled = true; CL.resume() },
+  cpick: d => { const f = pick; pick = null; $('lock').querySelectorAll('button').forEach(b => b.disabled = true); f && f(d.w) },
+  cback: () => { let raw, n; try { raw = localStorage.getItem(BKEY); n = C.load(raw) } catch (e) { return ask('되살리기', '남겨 둔 저장을 읽지 못했어요.', '확인', () => { }, '') } ask('이 저장으로 바꿀까요?', `${sumUp(n)}. 지금 저장(${sumUp(S)})은 대신 남겨 둬요.`, '되살리기', () => { backup(JSON.stringify(S)); n.t = Date.now(); begin(n); save(); if (CL) CL.now() }) },
   mno: () => { $('modal').hidden = true }, myes: () => { $('modal').hidden = true; const f = mcb; mcb = null; f && f() }
 };
 document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'); if (t) { tab = t.dataset.t; swap = ''; info = ''; mapS = 0; news = false; if (tab === 'skill') { fresh = false; tabs() } cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
@@ -233,14 +255,17 @@ const fit = () => { const r = $('battle').getBoundingClientRect(); if (V && r.wi
 let last = 0, acc = 0, err = 0;
 function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 }
-  acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60 } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
+  if (halt) dt = 0; acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60 } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
   try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if ($('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k } } catch (x) { if (err++ < 3) console.error(x) }
   if (t - hudT > 200) { hudT = t; hud(); if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
 }
 S = read(); B = new C.Battle(S);
 try { V = new View($('gl'), $('ov'), S); new ResizeObserver(fit).observe($('battle')); fit() } catch (e) { V = null; console.error(e); $('banner').textContent = '3D 화면을 켤 수 없어요. 사냥은 계속됩니다'; $('banner').classList.add('on') }
-{ const t = S.t; begin(S); S.t = t; away() } setInterval(save, 5000); requestAnimationFrame(frame); newsDot();
+const bootT = S.t; { const t = S.t; begin(S); S.t = t; away() } setInterval(save, 5000); requestAnimationFrame(frame); newsDot();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').hidden && (info || cur || mapS || news)) ACTS.close(); else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click() } });
-let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); hid = 1 } else if (hid) { hid = 0; last = performance.now(); away() } }); addEventListener('pagehide', save);
+let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); hid = Date.now(); if (CL) CL.hide() } else if (hid) { const t = hid; hid = 0; last = performance.now(); if (!halt) away(); if (CL) CL.show(t) } }); addEventListener('pagehide', save);
+if (CL) CL.init(cloudH, bootT);
+/* 클로드의 게임에서 '앱으로 가져가기'를 누르면 주소 끝에 저장 코드가 붙어 온다 */
+{ const m = /^#save=(.+)$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname); let n = null; try { n = C.decode(decodeURIComponent(m[1])) } catch (e) { } if (n) ask('하던 저장을 가져올까요?', `가져올 저장: ${sumUp(n)}<br>지금 여기 저장: ${sumUp(S)}<br><br>지금 여기 저장은 하나 남겨 둬요.`, '가져오기', () => { backup(JSON.stringify(S)); n.t = Date.now(); begin(n); save(); if (CL) CL.now() }); else ask('가져오지 못했어요', '저장 코드에 빠진 글자가 있어요. 설정 탭에서 코드를 직접 붙여 넣어 주세요.', '확인', () => { }, '') } }
 window.__game = { get S() { return S }, get B() { return B }, get V() { return V }, begin, draw };
 })();
