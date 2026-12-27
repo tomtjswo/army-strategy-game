@@ -188,9 +188,26 @@ const UKEY = KEY + '-upd', verLook = () => { lookT = Date.now(); if (swReg && !n
   if (m && m[1] !== PV && tried !== m[1]) setTimeout(() => { if (!newVer) { newVer = true; newAt = Date.now(); localStorage.setItem(UKEY, m[1]) } }, 20000) }).catch(() => { }) };
 function swap2() {
   if (!newVer || document.hidden || Mini.win || booting && !oldLock) return; // 안 보이는 창이 바뀌면 다른 기기의 접속을 뺏는다
-  if (!oldLock && (halt || CL && CL.paused || busy || held || !$('modal').hidden || cur || info || mapS || news || $('code') && $('code').value || Date.now() - touchT < 3000)) return;
+  if (!oldLock && (halt || CL && CL.paused || busy || held || !$('modal').hidden || !$('inst').hidden || cur || info || mapS || news || $('code') && $('code').value || Date.now() - touchT < 3000)) return;
   if (!oldLock && (B.phase === 'end' && B.won || (B.phase !== 'march' || B.wave) && Date.now() - newAt < 45000)) return; // 깬 직후에는 아직 다음 스테이지로 안 넘어가 있어 기다린다
   try { const n = Date.now(); if (n - (+sessionStorage.getItem(UKEY) || 0) < 120000) return; sessionStorage.setItem(UKEY, n) } catch (e) { return } newVer = false; save(); location.reload();
+}
+/* 처음 온 브라우저에 띄우는 설치 안내. 휴대폰은 바로, PC는 설치할 수 있다는 신호가 왔을 때. 한 번 닫으면 다시 안 뜨고 설정 탭에서 볼 수 있다 */
+const UA = navigator.userAgent, AND = /Android/.test(UA), MOB = AND || IOS, KAKAO = /KAKAOTALK/i.test(UA), INAPP = KAKAO || /Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps/i.test(UA), GKEY = KEY + '-inst';
+const guided = () => { try { return !!localStorage.getItem(GKEY) } catch (e) { return true } };
+const ipic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IPIC = { share: ipic('<path d="M8 9H5v12h14V9h-3M12 15V2M8 6l4-4 4 4"/>'), add: ipic('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'), ok: ipic('<path d="M4 12l6 6L20 6"/>'), more: ipic('<path d="M12 5v.01M12 12v.01M12 19v.01"/>') };
+const steps = l => `<ol>${l.map(([p, t, n]) => `<li>${IPIC[p]}<div><b>${t}</b>${n ? `<small>${n}</small>` : ''}</div></li>`).join('')}</ol>`;
+function guide(done) {
+  const m = $('inst'); let body, btn = '';
+  if (done) body = '<p>설치했어요! 이제 새로 생긴 <b>블록 스쿼드</b> 아이콘으로 열어 주세요.</p>';
+  else if (INAPP) { const u = location.href.split('#')[0]; body = `<p>지금은 ${KAKAO ? '카카오톡' : '다른 앱'} 안에서 열려 있어서 설치할 수 없어요. ${IOS ? '사파리' : '크롬'}로 열어 주세요.</p>`; btn = `${KAKAO ? `<a class="pick" href="kakaotalk://web/openExternal?url=${encodeURIComponent(u)}">브라우저로 열기</a>` : ''}<button data-a="icopy">주소 복사하기</button>` }
+  else if (inst) { body = '<p>한 번 누르면 설치돼요. 전체 화면으로 열리고 인터넷 없이도 할 수 있어요.</p>'; btn = '<button class="pick" data-a="install">앱 설치</button>' }
+  else if (IOS) body = '<p>세 번만 누르면 앱처럼 쓸 수 있어요.</p>' + steps([['share', '공유 버튼을 눌러요', /CriOS|FxiOS|EdgiOS/.test(UA) || !/iPhone/.test(UA) ? '화면 위쪽 주소창 옆에 있어요' : '화면 아래쪽에 있어요. 안 보이면 점 세 개 버튼을 먼저 눌러요'], ['add', '홈 화면에 추가를 골라요', '목록을 위로 밀면 나와요'], ['ok', '오른쪽 위 추가를 눌러요', '홈 화면에 생긴 아이콘으로 열면 끝나요']]);
+  else if (AND) body = '<p>두 번만 누르면 앱처럼 쓸 수 있어요.</p>' + steps([['more', '브라우저 메뉴를 눌러요', '오른쪽 위나 아래쪽에 있어요'], ['add', '앱 설치나 홈 화면에 추가를 골라요', '']]);
+  else body = '<p>크롬이나 엣지에서 열면 주소창 오른쪽의 설치 버튼으로 설치할 수 있어요. 이미 설치했다면 앱 아이콘으로 열어 주세요.</p>';
+  m.innerHTML = `<div class="box" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ih"><header><img src="icon-192.png" alt=""><h2 id="ih">${done ? '설치 완료' : '블록 스쿼드 앱 설치'}</h2></header>${body}${btn}<button data-a="ilater">${done ? '여기서 계속하기' : '나중에 하기'}</button><p id="imsg" class="note" role="status">${done || INAPP ? '' : IOS ? '여기서 구글로 로그인해 두면 앱에서도 이어서 할 수 있어요' : '나중에 설정 탭에서도 설치할 수 있어요'}</p></div>`;
+  m.hidden = false; $('lock').inert = $('app').inert = true; (m.querySelector('.pick') || m.firstElementChild).focus({ preventScroll: true });
 }
 /* 이어하기(cloud.js)와 게임을 잇는 부분 */
 const BKEY = KEY + '-backup', CL = window.Cloud && Cloud.on && APP ? Cloud : null, hasBk = () => { try { return !!localStorage.getItem(BKEY) } catch (e) { return false } };
@@ -214,18 +231,20 @@ function cloudBox() {
 }
 function appBox() {
   if (!APP || solo() && !newVer) return '';
-  const body = newVer ? '<p>새 버전을 받았어요. 다음 스테이지로 넘어가면 저절로 바뀌어요.</p><button class="go" data-a="update">지금 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : IOS ? '<p>사파리 아래쪽 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고르세요.<br>앱은 저장이 따로라서, 하던 게임은 아래 저장 코드로 옮기세요.</p>' : '<p>브라우저 메뉴에서 <b>앱 설치</b>나 <b>홈 화면에 추가</b>를 고르세요.</p>';
+  const body = newVer ? '<p>새 버전을 받았어요. 다음 스테이지로 넘어가면 저절로 바뀌어요.</p><button class="go" data-a="update">지금 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : '<p>홈 화면에 두면 앱처럼 열려요.</p><button data-a="howto">설치 방법 보기</button>';
   return `<h2>앱</h2><div class="appbox">${body}</div>`;
 }
 if (APP) {
   const redraw = () => { if (tab === 'set' && !($('code') && $('code').value)) draw() };
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; redraw() }); addEventListener('appinstalled', () => { inst = null; redraw() });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; redraw(); if (!$('inst').hidden) guide(); else if (!busy && !MOB && !guided()) guide() }); addEventListener('appinstalled', () => { inst = null; redraw(); if (!$('inst').hidden) guide('done') });
   const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { newVer = true; newAt = Date.now(); log('새 버전을 받았어요. 곧 저절로 바뀌어요', 5000); redraw() } });
   addEventListener('pointerdown', () => { touchT = Date.now() }, true); setInterval(swap2, 1000); setInterval(verLook, 180000); addEventListener('online', verLook);
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(g => { swReg = g; if (oldLock) verLook(); document.addEventListener('visibilitychange', () => { if (!document.hidden) verLook() }) }).catch(e => console.warn('오프라인 저장을 켤 수 없어요', e));
 }
 const ACTS = {
-  install: () => { if (inst) { inst.prompt(); inst = null; draw() } }, update: () => { save(); location.reload() },
+  install: async () => { if (!inst) return; const p = inst; inst = null; try { await p.prompt(); await p.userChoice } catch (e) { } draw(); if (!$('inst').hidden && !/설치했어요/.test($('inst').textContent)) guide() }, howto: () => guide(),
+  ilater: () => { try { localStorage.setItem(GKEY, '1') } catch (e) { } const m = $('inst'); m.hidden = true; m.innerHTML = ''; $('lock').inert = false; $('app').inert = !!mapS; const b = $('lock').hidden ? null : $('lock').querySelector('button'); if (b) b.focus() },
+  icopy: async () => { let ok = true; try { await navigator.clipboard.writeText(location.href.split('#')[0]) } catch (e) { ok = false } const m = $('imsg'); if (m) m.textContent = ok ? '주소를 복사했어요' : '아래 주소를 길게 눌러 복사하세요: ' + location.href.split('#')[0] }, update: () => { save(); location.reload() },
   vcheck: verCheck, getnew: async () => { save(); try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update() } catch (e) { } location.reload() },
   stest: d => { SD.change('w', +d.w); SD.play('ok'); document.querySelectorAll('.stest button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === d.w)); [150, 600, 1050].forEach((t, i) => setTimeout(() => { snd(['ok', 'levelup', 'clear'].find((n, k) => k === i && SD.names().FX.includes(n)) || 'ok'); const m = $('smsg'); if (m) m.textContent = SD.state === 'running' ? `방식 ${SD.set.w + 1}로 시험 소리를 내고 있어요` : `소리가 막혀 있어요 (${SD.state})` }, t)) },
   mini: () => Mini.open(),
@@ -317,4 +336,5 @@ let hid = 0; document.addEventListener('visibilitychange', () => { if (asleep())
 /* 로그인해 둔 기기는 내 저장을 불러온 뒤 시작한다. 6초 안에 안 되면 이 기기의 저장으로 시작 */
 if (CL) { if (CL.known()) { lockUI('저장을 불러오는 중', '잠시만 기다려 주세요.', ''); booting = true; setTimeout(() => { if (booting) cloudH.unlock() }, 6000) } CL.init(cloudH, bootT) } else if (bring) cloudH.unlock();
 window.__game = { get S() { return S }, get B() { return B }, get V() { return V }, begin, draw };
+if (APP && MOB && !solo() && !guided()) guide();
 })();
