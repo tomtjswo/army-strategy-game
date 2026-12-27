@@ -19,7 +19,7 @@ const shd = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt
 const art = it => `<img src="${pic(it)}" alt="" draggable="false">`;
 const isUp = it => C.canWear(S, it, it.r) && C.score(it) > C.score(S.eq[it.r][it.s]) * 1.001;
 /* 장비 칸 네 귀퉁이에 작게: 왼쪽 위 누가 꼈는지(안 꼈으면 더 좋음·새것 표시), 오른쪽 위 장비 레벨, 왼쪽 아래 잠금·능력, 오른쪽 아래 강화 */
-const CODE = { tank: ['T', '#6aaeff'], bow: ['A', '#7ddc5a'], heal: ['H', '#ffe45a'], mage: ['M', '#c79bff'], rogue: ['S', '#ff7070'], drag: ['D', '#4fdccb'] };
+const CODE = { tank: ['T', '#6aaeff'], bow: ['A', '#7ddc5a'], heal: ['H', '#ffe45a'], mage: ['M', '#c79bff'], rogue: ['S', '#ff7070'], drag: ['D', '#4fdccb'], gun: ['G', '#ff9d3c'], chro: ['C', '#ff8fd0'] };
 const inside = (it, w, mark = '') => `${art(it)}${w ? `<i class="eb" style="background:${CODE[w][1]}">${CODE[w][0]}</i>` : mark}<i class="il${C.tierLv(it.t) > C.lvOf(S, it.r) ? ' hi' : ''}">${C.tierLv(it.t)}</i>${it.k || it.o.length ? `<i class="bl">${it.k ? '<svg viewBox="0 0 10 12"><path d="M2 5V2h1V1h4v1h1v3h2v7H0V5zm2 0h2V3H4z" fill="#fff6dc"/></svg>' : ''}${it.o.length ? '<q></q>' : ''}</i>` : ''}${it.p ? `<em>+${it.p}</em>` : ''}`;
 const cell = (it, act, o = '') => { const w = C.owner(S, it.id); return `<button class="it" style="--c:${C.RAR[it.q].c}" data-a="${act}" data-id="${it.id}" ${o} aria-label="${C.RAR[it.q].n} ${C.itemName(it)}, 레벨 ${C.tierLv(it.t)}${w ? `, ${C.ROLE[w].name} 착용 중` : ''}${it.k ? ', 잠금' : ''}">${inside(it, w, act === 'item' ? isUp(it) ? '<s class="up"></s>' : it.n ? '<s></s>' : '' : '')}</button>` };
 const deco = it => `<span class="it" style="--c:${C.RAR[it.q].c}">${inside(it, C.owner(S, it.id))}</span>`;
@@ -159,8 +159,6 @@ function tryJob(r) {
 }
 /* 무한의 탑: 지거나 그만할 때까지 오른다 */
 function goClimb() { if (B.trial || !C.towerOpen(S)) return; ACTS.close(); B0 = B; B = new C.Climb(S); acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log('무한의 탑! 질 때까지 올라가요', 5000); draw(); hud() }
-/* 같은 스테이지에서 질 때마다 쌓이는 투지 */
-const pc = v => +(v * 100).toFixed(1) + '%', gritTxt = () => `투지 +${pc(C.grit(S))}, 보상 +${pc(C.bonus(S))}`;
 let climbEnd = '';
 function endClimb(stop) {
   const b = B, up = S.tower - b.from, pw = C.towerUp(S) - Math.floor(b.from / 10); B = B0; B0 = null; $('quit').hidden = true; save(); if (up) CL && CL.soon(1); B.start(); SD.music(S.stage, false); draw(); hud();
@@ -368,8 +366,8 @@ function on(e) {
   if (e.e === 'drop') { const r = C.RAR[e.it.q]; log(e.w === 'scrap' ? `재료로 분해: ${C.itemName(e.it)}` : `획득: <span style="color:color-mix(in srgb,${r.c} 60%,#fff)">${C.ROLE[e.it.r].name} ${C.itemName(e.it)}</span>`, e.it.q > 1 ? 4000 : 0); dirty = true; }
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">${C.ROLE[e.r].name} Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">${C.ROLE[e.r].name} 레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); if (n.length && tab !== 'skill') { fresh = true; tabs() } } B.refresh(); dirty = true }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
-  if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a'); log(`깎은 만큼 보상! ${gritTxt()}`, 4000) }
-  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${C.lost(S) ? gritTxt() : nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
+  if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a'); log('깎은 체력만큼 보상을 받았어요', 4000) }
+  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
   if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
@@ -399,7 +397,7 @@ function begin(s) { S = s; B0 = null; $('quit').hidden = true; B = new C.Battle(
 const fit = () => { if (Mini.win) return; const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
 let last = 0, acc = 0, err = 0;
 let turn = 0; const next = () => { const n = ++turn; (Mini.win || window).requestAnimationFrame(() => { if (n === turn) frame() }) }; // 작은 창이 떠 있으면 그 창의 박자로 돈다(원래 창은 가려지면 멈추므로)
-let spd = 1, tapN = 0, tapT = 0; const setSpd = d => { spd = d === 2 ? 4 : 1; $('spd').hidden = !d; $('spd').setAttribute('aria-pressed', d === 2); try { d ? localStorage.setItem(KEY + '-spd', d) : localStorage.removeItem(KEY + '-spd') } catch (e) { } };
+let spd = 1, tapN = 0, tapT = 0; const setSpd = d => { spd = d === 2 ? 8 : 1; $('spd').hidden = !d; $('spd').setAttribute('aria-pressed', d === 2); try { d ? localStorage.setItem(KEY + '-spd', d) : localStorage.removeItem(KEY + '-spd') } catch (e) { } };
 try { setSpd(+localStorage.getItem(KEY + '-spd') || 0) } catch (e) { }
 document.querySelector('#hud .res').addEventListener('click', () => { const t = performance.now(); tapN = t - tapT < 600 ? tapN + 1 : 1; tapT = t; if (tapN > 3) { tapN = 0; setSpd($('spd').hidden ? 2 : 0) } });
 function frame() {

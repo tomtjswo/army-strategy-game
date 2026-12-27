@@ -4,16 +4,18 @@
 const SK = typeof module !== 'undefined' ? require('./skills.js') : g.Skills, { SKILL, SLIST, SMAX } = SK;
 const JOB = typeof module !== 'undefined' ? require('./jobs.js') : g.Jobs;
 const BOSS = typeof module !== 'undefined' ? require('./bosses.js') : g.Bosses;
-const ROLES = ['tank', 'bow', 'heal', 'mage', 'rogue', 'drag'], ROLE4 = ['tank', 'heal', 'bow', 'mage']; // ROLE4: 네 명이던 때의 순서. 옛 저장을 읽을 때만 쓴다
+const ROLES = ['tank', 'bow', 'heal', 'mage', 'rogue', 'drag', 'gun', 'chro'], ROLE4 = ['tank', 'heal', 'bow', 'mage']; // ROLE4: 네 명이던 때의 순서. 옛 저장을 읽을 때만 쓴다
 /* 함께하는 스테이지, 한 번에 나가는 인원, 쉬는 동안의 경험치와 장비 드랍 비율 */
-const OPEN = { tank: 1, bow: 1, heal: 11, mage: 21, rogue: 36, drag: 51 }, SQUAD = 4, REST = .25, RDROP = .5, MELEE = { tank: 1, rogue: 1, drag: 1 };
+const OPEN = { tank: 1, bow: 1, heal: 13, mage: 26, rogue: 41, drag: 56, gun: 71, chro: 91 }, OPEN0 = { heal: 11, mage: 21, rogue: 36, drag: 51 }, SQUAD = 4, REST = .25, RDROP = .5, MELEE = { tank: 1, rogue: 1, drag: 1 };
 const ROLE = {
   tank: { name: '탱커', wpn: '검과 방패', atk: .75, hp: 2.3, def: 2.2, range: 1.5, cd: 1.1, pas: '맨 앞에서 적을 붙잡아요' },
   heal: { name: '힐러', wpn: '치유봉', atk: .7, hp: 1.15, def: 1, range: 7, cd: 1.3, pas: '다친 아군을 치료해요' },
   bow: { name: '궁수', wpn: '활', atk: 1.2, hp: .95, def: .8, range: 7.2, cd: .75, pas: '멀리서 빠르게 쏴요' },
   mage: { name: '마법사', wpn: '마법봉', atk: 1.35, hp: .85, def: .7, range: 7.1, cd: 1.6, pas: '모인 적을 한꺼번에 쳐요' },
-  rogue: { name: '암살자', wpn: '쌍단검', atk: 1.3, hp: 1.35, def: 1.15, range: 1.4, cd: .7, cri: 15, exe: .35, pas: '치명타 확률 15% 추가. 체력이 35% 아래인 적에게 피해 1.6배' },
-  drag: { name: '용기사', wpn: '용창', atk: 1.4, hp: 2, def: 1.8, range: 2.2, cd: 1, aura: 12, pas: '앞에 선 적을 함께 꿰뚫어요. 살아 있는 동안 모두의 공격력 12% 증가' }
+  rogue: { name: '암살자', wpn: '쌍단검', atk: 1.75, hp: 1.75, def: 1.4, range: 1.4, cd: .7, cri: 15, exe: .35, pas: '치명타 확률 15% 추가. 체력이 35% 아래인 적에게 피해 1.6배' },
+  drag: { name: '용기사', wpn: '용창', atk: 1.8, hp: 2.2, def: 2, range: 2.2, cd: 1, aura: 15, pas: '앞에 선 적을 함께 꿰뚫어요. 살아 있는 동안 모두의 공격력 15% 증가' },
+  gun: { name: '총잡이', wpn: '장총', atk: 1.6, hp: 1.1, def: .9, range: 7.4, cd: 1.3, prc: .6, pas: '총알이 뒤에 선 적까지 꿰뚫어요. 한 발 한 발이 아주 세요' },
+  chro: { name: '시간술사', wpn: '시계 지팡이', atk: 1.65, hp: 1.25, def: 1, range: 7, cd: 1.35, haste: 25, slo: 40, pas: '살아 있는 동안 동료들의 스킬이 25% 빨리 돌아와요. 기본 공격이 적을 자주 느리게 해요' }
 };
 const SLOTS = ['weapon', 'helm', 'armor', 'ring'];
 const SLOT = { weapon: '무기', helm: '투구', armor: '갑옷', ring: '장신구' };
@@ -29,9 +31,11 @@ const NOUN = {
   bow: { weapon: ['단궁', '곡궁', '칼날활', '날개활'], helm: ['깃털모자', '추적자 두건', '바람 머리띠', '사슴뿔 관'], armor: ['사냥 조끼', '추적자 옷', '바람 옷', '매 깃털옷'], ring: ['화살통', '쌍둥이 화살통', '덩굴 화살통', '매발톱 화살통'] },
   mage: { weapon: ['마법봉', '초승달 지팡이', '결정 지팡이', '세별 지팡이'], helm: ['고깔모자', '별 모자', '현자 두건', '마도 왕관'], armor: ['로브', '띠무늬 로브', '현자 로브', '마도 로브'], ring: ['보주', '쌍둥이 보주', '마도서', '별 고리'] },
   rogue: { weapon: ['단검', '쌍칼날', '초승 낫', '톱니 비수'], helm: ['복면', '까마귀 두건', '여우 가면', '그림자 관'], armor: ['가죽옷', '밤도둑 옷', '비늘 야행복', '그림자 옷'], ring: ['목도리', '쌍갈래 목도리', '박쥐 망토', '표창 띠'] },
-  drag: { weapon: ['장창', '미늘창', '삼지창', '용아창'], helm: ['용기사 투구', '용뿔 투구', '용머리 투구', '비룡 관'], armor: ['비늘 흉갑', '용린갑', '용골 갑옷', '용왕 갑주'], ring: ['어린 용날개', '비룡 날개', '화룡 날개', '용의 꼬리'] }
+  drag: { weapon: ['장창', '미늘창', '삼지창', '용아창'], helm: ['용기사 투구', '용뿔 투구', '용머리 투구', '비룡 관'], armor: ['비늘 흉갑', '용린갑', '용골 갑옷', '용왕 갑주'], ring: ['어린 용날개', '비룡 날개', '화룡 날개', '용의 꼬리'] },
+  gun: { weapon: ['장총', '나팔총', '쌍열총', '톱니포'], helm: ['챙모자', '삼각모', '고글 두건', '강철 모자'], armor: ['총잡이 조끼', '긴 외투', '화약 외투', '철갑 외투'], ring: ['탄띠', '화약통', '보급 배낭', '증기 배낭'] },
+  chro: { weapon: ['시계 지팡이', '모래시계 지팡이', '톱니 지팡이', '추 지팡이'], helm: ['점술 모자', '시계 관', '톱니 두건', '성반 관'], armor: ['수습 예복', '태엽 예복', '시간 예복', '영원 예복'], ring: ['회중시계', '모래시계', '톱니바퀴', '쌍둥이 시계'] }
 };
-const EPI = ['', '정교한 ', '빛나는 ', '영웅의 '], LEG = { tank: '불멸의 ', heal: '여신의 ', bow: '폭풍의 ', mage: '대현자의 ', rogue: '그림자왕의 ', drag: '용왕의 ' };
+const EPI = ['', '정교한 ', '빛나는 ', '영웅의 '], LEG = { tank: '불멸의 ', heal: '여신의 ', bow: '폭풍의 ', mage: '대현자의 ', rogue: '그림자왕의 ', drag: '용왕의 ', gun: '천둥의 ', chro: '영원의 ' };
 /* 직업마다 다른 기본 능력치. 합친 가치는 부위별로 비슷하다. */
 const BASE = {
   tank: { weapon: { atk: 7.4, def: 1.2 }, helm: { hp: 45, def: 1.6 }, armor: { hp: 70, def: 3.8 }, ring: { atk: 1, hp: 40, def: 1.6 } },
@@ -39,10 +43,12 @@ const BASE = {
   bow: { weapon: { atk: 8 }, helm: { atk: 1.5, hp: 36, def: 1 }, armor: { atk: 1.8, hp: 62, def: 2.6 }, ring: { atk: 4.8, hp: 18 } },
   mage: { weapon: { atk: 8.2 }, helm: { atk: 2.1, hp: 31, def: .9 }, armor: { atk: 2.5, hp: 59, def: 2.2 }, ring: { atk: 5.1, hp: 14 } },
   rogue: { weapon: { atk: 8.3 }, helm: { atk: 1.8, hp: 34, def: 1 }, armor: { atk: 2.2, hp: 62, def: 2.3 }, ring: { atk: 5, hp: 16 } },
-  drag: { weapon: { atk: 7.8, hp: 8 }, helm: { hp: 46, def: 1.5 }, armor: { atk: 1, hp: 68, def: 3.3 }, ring: { atk: 3.2, hp: 32, def: .6 } }
+  drag: { weapon: { atk: 7.8, hp: 8 }, helm: { hp: 46, def: 1.5 }, armor: { atk: 1, hp: 68, def: 3.3 }, ring: { atk: 3.2, hp: 32, def: .6 } },
+  gun: { weapon: { atk: 8.4 }, helm: { atk: 1.8, hp: 34, def: 1 }, armor: { atk: 2.2, hp: 61, def: 2.4 }, ring: { atk: 5, hp: 16 } },
+  chro: { weapon: { atk: 7.8, hp: 6 }, helm: { atk: 1.2, hp: 38, def: 1 }, armor: { atk: 1.4, hp: 68, def: 2.5 }, ring: { atk: 4, hp: 26 } }
 };
 /* 희귀 이상에 붙는 고유 효과 */
-const INN = { tank: { weapon: 'ls', helm: 'hp', armor: 'def', ring: 'cdr' }, heal: { weapon: 'cdr', helm: 'hp', armor: 'def', ring: 'spd' }, bow: { weapon: 'cri', helm: 'spd', armor: 'atk', ring: 'crd' }, mage: { weapon: 'crd', helm: 'cdr', armor: 'hp', ring: 'atk' }, rogue: { weapon: 'cri', helm: 'spd', armor: 'ls', ring: 'crd' }, drag: { weapon: 'atk', helm: 'def', armor: 'hp', ring: 'cdr' } };
+const INN = { tank: { weapon: 'ls', helm: 'hp', armor: 'def', ring: 'cdr' }, heal: { weapon: 'cdr', helm: 'hp', armor: 'def', ring: 'spd' }, bow: { weapon: 'cri', helm: 'spd', armor: 'atk', ring: 'crd' }, mage: { weapon: 'crd', helm: 'cdr', armor: 'hp', ring: 'atk' }, rogue: { weapon: 'cri', helm: 'spd', armor: 'ls', ring: 'crd' }, drag: { weapon: 'atk', helm: 'def', armor: 'hp', ring: 'cdr' }, gun: { weapon: 'crd', helm: 'cri', armor: 'hp', ring: 'atk' }, chro: { weapon: 'cdr', helm: 'spd', armor: 'hp', ring: 'cri' } };
 const INM = [0, 0, .4, .7, 1.1];
 const OPT = {
   atk: ['공격력', 15], hp: ['체력', 15], def: ['방어력', 20], cri: ['치명타 확률', 8], crd: ['치명타 피해', 30],
@@ -82,10 +88,10 @@ function fresh() {
   const eq = {}; ROLES.forEach(r => { eq[r] = {}; SLOTS.forEach(s => eq[r][s] = null) });
   const sk = {}; ROLES.forEach(r => sk[r] = [SLIST[r][0].id]);
   const hs = {}; ROLES.forEach(r => hs[r] = { lv: 1, exp: 0, job: 0, free: 0 });
-  return { v: 1, bal: 3, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
+  return { v: 1, bal: 4, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, snd: 1, shadow: 1 } };
 }
-/* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다 */
-const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
+/* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다. kept: 합류가 늦춰지기 전에 이미 함께하던 동료 */
+const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r) || !!S.kept && S.kept.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
 /* 넣기·빼기. at: 꽉 찼을 때 대신 뺄 캐릭터 */
 function setSquad(S, r, at) {
   if (!isOpen(S, r)) return false; const i = S.sq.indexOf(r); if (i >= 0) { if (S.sq.length < 2) return false; S.sq.splice(i, 1); return true }
@@ -206,7 +212,7 @@ function easeFor(S) {
   const sum = () => S.sq.reduce((a, r) => { const h = heroStats(S, r); return [a[0] + h.atk, a[1] + h.hp] }, [0, 0]); let o; GR = OLDG; try { o = sum() } finally { GR = NEWG }
   const n = sum(), g = Battle.stat(S.stage, 0, 0).hp / 36 / oldG(S.stage), f = i => Math.max(.02, Math.min(1, n[i] / o[i] / g)); return { s: S.stage, h: f(0), a: f(1) };
 }
-const needExp = l => Math.round(1.45 * (l + 2) * (10 + 1.5 * Math.pow(l, 1.75)) * (1.35 + 1.25 * Math.exp(-l / 14)));
+const needExp = l => Math.round(1.75 * (l + 2) * (10 + 1.5 * Math.pow(l, 1.75)) * (1.35 + 1.25 * Math.exp(-l / 14)));
 /* 배운 스킬은 빈 칸이 있으면 저절로 들어간다 */
 /* 스킬은 레벨과 전직 차수를 모두 채워야 배운다. free: 전직이 생기기 전에 이미 도달한 레벨까지의 기본 스킬은 그대로 쓴다 */
 const canUse = (S, k) => k.lv <= lvOf(S, k.job) && (k.jt <= S.hs[k.job].job || k.fx !== 'job' && k.lv <= S.hs[k.job].free);
@@ -225,8 +231,8 @@ function setSkill(S, id, at) { // 넣기·빼기. at 이 있으면 그 칸과 �
   const k = SKILL[id]; if (!k || k.ps || !canUse(S, k)) return false; const a = S.sk[k.job], i = a.indexOf(id);
   if (i >= 0) { a.splice(i, 1); return true } if (at >= 0 && at < a.length) a[at] = id; else if (a.length < SMAX) a.push(id); else return false; return true;
 }
-/* 뒤처진 캐릭터 보정: 가장 높은 레벨보다 한 레벨 낮을 때마다 3%, 최대 60% 더 받는다 */
-const catchUp = (S, r) => Math.min(.6, .03 * Math.max(0, Math.max(...ROLES.map(q => S.hs[q].lv)) - S.hs[r].lv));
+/* 뒤처진 캐릭터 보정: 가장 높은 레벨보다 한 레벨 낮을 때마다 15%, 최대 500% 더 받는다 */
+const catchUp = (S, r) => Math.min(5, .15 * Math.max(0, Math.max(...ROLES.map(q => S.hs[q].lv)) - S.hs[r].lv));
 /* e: 전투에 나간 캐릭터가 받는 경험치(싸우다 쓰러져도 똑같이 받는다). 쉬는 캐릭터는 4분의 1. 레벨이 사냥터보다 높으면 저마다 덜 받는다 */
 function addExp(S, e, stage = S.stage) {
   const ups = []; opened(S).forEach(r => {
@@ -269,7 +275,7 @@ const MSK = {
 };
 const MFIRST = [1, 1.6], MNEXT = [6, 2.5], MGAP = .8; // 첫 스킬까지, 다음 스킬까지 [최소, 더해지는 무작위] 초, 다른 괴물과의 간격
 /* 자리: 앞줄부터 순서대로 선다. MPOS 는 근접 캐릭터가 서는 곳(앞에서부터), LINE 은 화면에서 보이는 가로 자리 */
-const POS = { heal: [-3.3, .1], bow: [-1.7, -1.8], mage: [-1.6, 1.8] }, MPOS = [[.9, 0], [.2, 1.3], [-1.2, -1.3]], LINE = [1, -.65, -1.8, -3.05], ORDER = ['tank', 'rogue', 'drag', 'heal', 'bow', 'mage'];
+const POS = { heal: [-3.3, .1], bow: [-1.7, -1.8], mage: [-1.6, 1.8], gun: [-2.3, -1.4], chro: [-2.4, 1.5] }, MPOS = [[.9, 0], [.2, 1.3], [-1.2, -1.3]], LINE = [1, -.65, -1.8, -3.05], ORDER = ['tank', 'rogue', 'drag', 'heal', 'chro', 'gun', 'bow', 'mage'];
 const formation = sq => { let m = 0; return ORDER.filter(r => sq.includes(r)).map((r, i) => { const [x, z] = MELEE[r] ? MPOS[m++] : i ? POS[r] : MPOS[0]; return { r, px: x, pz: z, sf: LINE[i] - x - (MELEE[r] && i ? .45 : 0) } }) };
 /* 동작 시간표: [전체 길이(초), 타격·발사 순간(0~1)]. 화면 동작과 피해가 같은 표를 쓴다. */
 const ACT = {
@@ -278,6 +284,7 @@ const ACT = {
   tankS: [1.05, .56], healS: [1.2, .5], bowS: [1.2, .5], mageS: [1.35, .52],
   tankB: [.8, .5], tankSpin: [1.05, .25], tankCry: [1, .45], tankDash: [.85, .5], tankX: [.95, .5], tankT: [.8, .5],
   healP: [.95, .5], bowP: [1, .62], bowR: [1.35, .22], bowB: [.9, .45], mageP: [1, .56], mageC: [1.15, .48],
+  gun: [.85, .45], gunP: [1.05, .55], gunM: [.95, .3], gunJ: [1.3, .5], gunC: [.95, .45], chro: [.9, .55], chroT: [1.2, .5], chroM: [.85, .4],
   tankM: [.75, .3], rogueM: [.7, .25], dragM: [.8, .3], bowM: [.75, .35], healM: [.8, .45], mageM: [.8, .4], ultM: [1.4, .55], ultC: [1.5, .5],
   melee: [.8, .52], shoot: [.8, .52],
   bRoar: [1.4, .42], bRoot: [1.4, .5], bSpin: [1.8, .3], bRaise: [1.7, .5], bThrow: [1.5, .58], bJump: [1.6, .62], bGuard: [1.3, .5],
@@ -286,10 +293,10 @@ const ACT = {
 };
 /* 난이도 곡선. k: [스테이지, 세기] 사이를 부드럽게 잇는다(여기에 스테이지마다 5%가 더 붙는다). boss: 보스의 체력·공격력 배수.
    a: 공격력에만 더 곱하는 값. th: 지역마다 괴물 조합이 달라 생기는 차이를 메운다. wave: 라운드마다의 세기.
-   투지: 같은 스테이지에서 질 때마다 공격력·체력이 grit[0] 씩, 최대 grit[1] 까지. 재도전 보상은 bonus[0] 씩, 최대 bonus[1] 까지 더 받는다. 깨면 사라진다 */
-const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.92], [30, 2.88], [45, 2.55], [60, 2.2], [80, 2.3], [100, 2.35], [130, 1.95], [200, .75]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [7, 2], grit: [.015, 1.5], bonus: [.06, .6] };
+   재도전 보상: 같은 스테이지에서 질 때마다 bonus[0] 씩, 최대 bonus[1] 까지 더 받는다. 깨면 사라진다. 진 횟수는 S.grit 에 센다 */
+const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.95], [30, 2.95], [45, 2.65], [60, 2.2], [80, 2.15], [100, 2], [130, 1.55], [200, .55]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [5.6, 1.7], bonus: [.06, .6] };
 const shape = (s, K = CURVE.k) => { let i = 0; while (i < K.length - 2 && s >= K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return x * Math.pow(y / x, (s - a) / (b - a)) };
-const lost = S => S.grit && S.grit.s === S.stage ? S.grit.n : 0, grit = S => Math.min(CURVE.grit[1], CURVE.grit[0] * lost(S)), bonus = S => Math.min(CURVE.bonus[1], CURVE.bonus[0] * lost(S));
+const lost = S => S.grit && S.grit.s === S.stage ? S.grit.n : 0, bonus = S => Math.min(CURVE.bonus[1], CURVE.bonus[0] * lost(S));
 const WAVES = 4, LIMIT = 100, GAP = 1.5, BGAP = [4.2, 3.4]; // 보스 스킬 사이 쉬는 시간: 평소, 분노
 class Battle {
   constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.tries = 0; this.scroll = 0; this.waves = WAVES; this.limit = LIMIT; this.squad() }
@@ -298,7 +305,7 @@ class Battle {
   zero() { this.dm = { t: 0, h: {}, heal: {} } }
   squad() { this.zero(); this.heroes = formation(this.S.sq).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
-    this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); if (!this.trial) { const g = 1 + grit(this.S); h.st.atk *= g; h.st.hp *= g } h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0; h.stun = 0; h.slow = 0; h.burn = null; h.lst = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
+    this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0; h.stun = 0; h.slow = 0; h.burn = null; h.lst = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
   }
   start() { this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
@@ -328,7 +335,7 @@ class Battle {
   aid(h, k) {
     const al = this.heroes.filter(a => !a.dead); let to = k.who === 'me' ? [h] : k.who === 'low' ? [al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b)] : k.who === 'dead' ? this.heroes.filter(a => a.dead).slice(0, 1) : al;
     this.ev.push({ e: 'fx', k, u: h, to: to.slice(), x: h.x, z: h.z });
-    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; this.rise(a) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100), h.r); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; f.by = h.r; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } });
+    to.forEach(a => { if (k.rev && a.dead) { a.dead = 0; a.hp = a.max * k.rev; a.busy = 0; a.guard = 0; a.sh = 0; a.bf = []; this.rise(a) } if (k.heal || k.hp) this.heal(a, (h.st.atk * h.b.atk * (k.heal || 0) + a.max * (k.hp || 0)) * (1 + (h.st.ps.hl || 0) / 100), h.r); if (k.sh) { a.sh = Math.max(a.sh, a.max * k.sh); a.sht = 8 } if (k.guard) a.guard = k.guard; if (k.bf) { const f = Object.assign({ id: k.id, t: k.bt }, k.bf); if (f.hot) f.hot = h.st.atk * .55 * f.hot + a.max * .012; f.by = h.r; a.bf = a.bf.filter(o => o.id !== k.id).concat(f) } if (k.rw && a !== h) for (const id in a.cds) a.cds[id] -= k.rw });
   }
   blow(h, k, at, live) {
     if (k.guard) h.guard = k.guard; if (k.tr) live().forEach(m => { m.tg = h; m.lock = k.tr }); const seen = [];
@@ -369,7 +376,7 @@ class Battle {
   after() { if (this.won) { this.S.stage++; delete this.S.grit } this.start() }
   /* 기본 공격 한 대와 거기에 붙는 패시브 */
   basic(h, t) {
-    const p = h.st.ps; this.strike(h, t, 1); if (p.sp) this.mon.forEach(m => { if (m !== t && !m.dead && Math.hypot(m.x - t.x, m.z - t.z) < 2) this.strike(h, m, p.sp) });
+    const p = h.st.ps; this.strike(h, t, 1); if (ROLE[h.r].slo && rnd() * 100 < ROLE[h.r].slo) t.slow = Math.max(t.slow || 0, 1.5); if (ROLE[h.r].prc) this.mon.forEach(m => { if (m !== t && !m.dead && m.x > t.x - .3 && Math.abs(m.z - t.z) < 1.5) this.strike(h, m, ROLE[h.r].prc) }); if (p.sp) this.mon.forEach(m => { if (m !== t && !m.dead && Math.hypot(m.x - t.x, m.z - t.z) < 2) this.strike(h, m, p.sp) });
     if (p.dbl && rnd() * 100 < p.dbl) this.later(.12, () => { if (!t.dead && !h.dead) this.strike(h, t, 1) }); if (t.dead) return;
     if (p.slo && rnd() * 100 < p.slo) t.slow = Math.max(t.slow || 0, 2); if (p.brn && !(t.burn && t.burn.d > h.st.atk * p.brn)) t.burn = { t: 3, d: h.st.atk * h.b.atk * p.brn, k: .5, src: h, by: 'burn' };
   }
@@ -411,7 +418,7 @@ class Battle {
     this.dm.t += dt; this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
     const tank = this.heroes[0], near = u => en.reduce((b, m) => !b || Math.hypot(m.x - u.x, m.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? m : b, null);
     for (const h of al) {
-      const R = ROLE[h.r]; this.buffs(h, dt); if (h.burn) { const b = h.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += 1; this.hurt(h, b.d, b.src) } if (b.t <= 0) h.burn = null; if (h.dead) continue } if (h.slow > 0) h.slow -= dt; const spd = h.st.spd * h.b.spd * (h.slow > 0 ? .65 : 1); h.cd -= dt * spd; h.gap -= dt; for (const id in h.cds) h.cds[id] -= dt; if (h.guard > 0) h.guard -= dt; if (h.stun > 0) { h.stun -= dt; continue } const t = near(h); if (!t) break;
+      const R = ROLE[h.r]; this.buffs(h, dt); if (h.burn) { const b = h.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += 1; this.hurt(h, b.d, b.src) } if (b.t <= 0) h.burn = null; if (h.dead) continue } if (h.slow > 0) h.slow -= dt; const spd = h.st.spd * h.b.spd * (h.slow > 0 ? .65 : 1); h.cd -= dt * spd; h.gap -= dt; { const q = dt * (1 + (al.some(a => a !== h && ROLE[a.r].haste) ? ROLE.chro.haste / 100 : 0)); for (const id in h.cds) h.cds[id] -= q } if (h.guard > 0) h.guard -= dt; if (h.stun > 0) { h.stun -= dt; continue } const t = near(h); if (!t) break;
       const d = Math.hypot(t.x - h.x, t.z - h.z), reach = R.range + (t.rank === 2 ? .9 : 0);
       if (h.busy > 0) { h.busy -= dt; continue }
       if (h.gap <= 0 && t.x < 5.8) { const k = this.ready(h); if (k && !(MELEE[h.r] && (k.t === 'self' || k.t === 'near' || k.t === 'line') && d > reach + .4)) { this.cast(h, k); continue } }
@@ -423,7 +430,7 @@ class Battle {
         if (h.r === 'tank') this.act(h, 'tank', () => { this.basic(h, t); if (!t.lock) t.tg = h }, spd);
         else if (h.r === 'rogue') this.act(h, 'rogue', () => this.basic(h, t), spd);
         else if (h.r === 'drag') this.act(h, 'drag', () => { this.basic(h, t); this.mon.forEach(m => { if (m !== t && !m.dead && m.x > h.x && m.x < h.x + 4.6 && Math.abs(m.z - t.z) < 1.3) this.strike(h, m, .6) }) }, spd);
-        else this.act(h, h.r, () => this.shot(h, t, { bow: 'arrow', mage: 'orb', heal: 'holy' }[h.r], h.r === 'bow' ? .16 : .26, () => { this.basic(h, t); if (h.r === 'mage') this.mon.forEach(m => { if (m !== t && Math.hypot(m.x - t.x, m.z - t.z) < 1.7) this.strike(h, m, .5) }) }), spd);
+        else this.act(h, h.r, () => this.shot(h, t, { bow: 'arrow', mage: 'orb', heal: 'holy', gun: 'bullet', chro: 'tick' }[h.r], h.r === 'bow' ? .16 : h.r === 'gun' ? .07 : .26, () => { this.basic(h, t); if (h.r === 'mage') this.mon.forEach(m => { if (m !== t && Math.hypot(m.x - t.x, m.z - t.z) < 1.7) this.strike(h, m, .5) }) }), spd);
       }
     }
     this.mgap = (this.mgap || 0) - dt;
@@ -447,14 +454,14 @@ class Battle {
     }
     if (this.heroes.every(h => h.dead) || this.time > this.limit) { this.won = false; this.tries++; if (!this.trial) { this.mon.forEach(m => { if (!m.dead && m.hp < m.max) reward(S, S.stage, m.rank, this.ev, (1 - m.hp / m.max) * .999) }); S.grit = { s: S.stage, n: lost(S) + 1 } } this.phase = 'end'; this.pt = 2.4; this.ev.push({ e: 'fail', late: this.time > this.limit }) }
     else if (this.mon.every(m => m.dead)) {
-      this.fx = []; if (this.wave < this.waves) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.tries = 0; this.phase = 'end'; this.pt = 2.7; this.ev.push({ e: 'clear', stage: S.stage }); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.hp = h.max * .5; if (h.x < h.px - 1.5) { h.x = Math.max(h.x, h.px - 7); h.back = 1 } } h.bf = []; h.busy = 0; if (!h.back) this.ev.push({ e: 'act', u: h, k: { tank: 'tankCry', heal: 'healS', bow: 'bowB', mage: 'mageC', rogue: 'rogueB', drag: 'dragC' }[h.r], dur: 1.35, c: .45, n: 0 }) }) }
+      this.fx = []; if (this.wave < this.waves) { this.phase = 'march'; this.pt = 1.2 } else { this.won = true; this.tries = 0; this.phase = 'end'; this.pt = 2.7; this.ev.push({ e: 'clear', stage: S.stage }); this.heroes.forEach(h => { if (h.dead) { h.dead = 0; h.hp = h.max * .5; if (h.x < h.px - 1.5) { h.x = Math.max(h.x, h.px - 7); h.back = 1 } } h.bf = []; h.busy = 0; if (!h.back) this.ev.push({ e: 'act', u: h, k: { tank: 'tankCry', heal: 'healS', bow: 'bowB', mage: 'mageC', rogue: 'rogueB', drag: 'dragC', gun: 'gunC', chro: 'chroT' }[h.r], dur: 1.35, c: .45, n: 0 }) }) }
     }
   }
   go(u, x, z, s) { const dx = x - u.x, dz = z - u.z, l = Math.hypot(dx, dz); if (l <= s) { u.x = x; u.z = z } else { u.x += dx / l * s; u.z += dz / l * s } }
 }
 
 /* 전직 시련: 탑에서 혼자 세 라운드. 보상도 벌도 없고, 이기면 전직한다. 세기는 그 차수의 레벨과 직업에 맞춘다 */
-const TPOW = { tank: [[.63, 2.38], [.83, 2.7], [1.03, 2.75]], heal: [[.41, 2.4], [.84, 2.1], [1.04, 2.5]], bow: [[3.5, .6], [5.1, .72], [2.5, .47]], mage: [[2.93, .56], [5.37, .55], [4.56, .53]], rogue: [[3.32, .81], [8.2, 1.33], [8.36, 1.82]], drag: [[2.41, 1.46], [3.26, 1.92], [4.1, 2.25]] }; // 차수마다 [체력, 공격력]
+const TPOW = { tank: [[.6, 2.53], [.98, 2.46], [1.1, 4.23]], heal: [[.51, 2.6], [1.07, 3.1], [.75, 2.3]], bow: [[2.92, .58], [4.59, .72], [6.26, .6]], mage: [[2.52, .64], [4.5, .47], [4.23, .67]], rogue: [[6.51, 1.7], [8.2, 1.57], [11, 2.7]], drag: [[2.7, 1.7], [3.95, 2.2], [5.33, 1.5]], gun: [[2.28, .46], [3.49, .44], [8.98, .69]], chro: [[.61, .88], [2.93, 1.32], [4.24, 1.29]] }; // 차수마다 [체력, 공격력]
 class Trial extends Battle {
   constructor(S, r) { super(S, r); this.uid = 1e6; this.trial = { r, t: nextJob(S, r) }; this.waves = 3; this.limit = 120; this.land = 1e6 + this.trial.t; this.ev = []; this.heroes = formation([r]).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   start() { super.start(); this.ev[this.ev.length - 1].trial = this.trial }
@@ -507,6 +514,7 @@ function load(raw) {
   S.stage = I(num(d.stage, 1, 9999, 1));
   if (d.hs) { S.all4 = d.all4 ? 1 : 0; ROLES.forEach(r => { const h = d.hs[r] || {}; S.hs[r] = { lv: I(num(h.lv, 1, 9999, 1)), exp: num(h.exp, 0, 1e15, 0), ...jobOf(h) } }) }
   else { S.all4 = 1; ROLE4.forEach(r => S.hs[r] = { lv: I(num(d.lv, 1, 9999, 1)), exp: num(d.exp, 0, 1e15, 0), job: 0, free: I(num(d.lv, 1, 9999, 1)) }); S.sq = ROLE4.slice() } // 2.2까지의 저장: 네 명이 같은 레벨에서 이어 간다
+  { const k = !(d.bal >= 4) ? Object.keys(OPEN0).filter(r => S.stage >= OPEN0[r]) : Array.isArray(d.kept) ? d.kept.filter(r => OPEN0[r]) : []; if (k.length) S.kept = k }
   if (d.hs && Array.isArray(d.sq)) { const q = [...new Set(d.sq)].filter(r => ROLES.includes(r) && isOpen(S, r)).slice(0, SQUAD); if (q.length) S.sq = q }
   S.met = d.hs ? (Array.isArray(d.met) ? d.met.filter(r => ROLES.includes(r)) : S.met) : ROLE4.slice(); // 합류를 이미 알린 동료
   S.lv = Math.max(...ROLES.map(r => S.hs[r].lv)); S.tower = I(num(d.tower, 0, 9999, 0)); S.twn = d.twn ? 1 : 0;
@@ -517,7 +525,7 @@ function load(raw) {
   ROLES.forEach(r => { const a = d.sk && d.sk[r]; S.sk[r] = Array.isArray(a) ? [...new Set(a)].filter(k => SKILL[k] && !SKILL[k].ps && SKILL[k].job === r && canUse(S, SKILL[k])).slice(0, SMAX) : []; if (!Array.isArray(a) || a.some(k => SKILL[k] && SKILL[k].ps)) learned(S, r).filter(k => !k.ps && !S.sk[r].includes(k.id)).sort((x, y) => y.lv - x.lv).forEach(k => { if (S.sk[r].length < SMAX) S.sk[r].push(k.id) }) }); // 패시브로 바뀐 스킬이 끼워져 있던 저장은 빈 칸을 배운 스킬로 채운다
   const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
   if (d.grit && typeof d.grit === 'object') S.grit = { s: I(num(d.grit.s, 1, 9999, 1)), n: I(num(d.grit.n, 0, 9999, 0)) };
-  if (d.bal === 2 || d.bal === 3) { const z = d.ez; if (z && typeof z === 'object') S.ez = { s: I(num(z.s, 1, 9999, 1)), h: num(z.h, .02, 1, 1), a: num(z.a, .02, 1, 1) }; if (d.bal === 2 && S.stage > 30) { const e = ease(S, S.stage); S.ez = { s: S.stage, h: e[0] * SOFT, a: e[1] * SOFT } } } else S.ez = easeFor(S); // 2.20까지의 저장: 보통 스테이지가 세진 만큼 덜어 주고 100 스테이지에 걸쳐 돌아온다
+  if (d.bal >= 2 && d.bal <= 4) { const z = d.ez; if (z && typeof z === 'object') S.ez = { s: I(num(z.s, 1, 9999, 1)), h: num(z.h, .02, 1, 1), a: num(z.a, .02, 1, 1) }; if (d.bal === 2 && S.stage > 30) { const e = ease(S, S.stage); S.ez = { s: S.stage, h: e[0] * SOFT, a: e[1] * SOFT } } } else S.ez = easeFor(S); // 2.20까지의 저장: 보통 스테이지가 세진 만큼 덜어 주고 100 스테이지에 걸쳐 돌아온다
   return S;
 }
 const encode = S => 'BLOCK1.' + btoa(JSON.stringify(S));
@@ -527,6 +535,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { CURVE, lost, grit, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { CURVE, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
