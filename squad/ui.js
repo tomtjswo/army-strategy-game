@@ -388,7 +388,7 @@ function on(e) {
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
   if (e.e === 'roar' && e.rage) banner(e.txt, '#ff8a7a', 1500);
   if (e.e === 'start' && Date.now() - lookT > 60000) verLook();
-  if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.cur > 7) SD.music(e.stage || S.stage, false);
+  if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.cur > 11) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
 let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=hero]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower() } };

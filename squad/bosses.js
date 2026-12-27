@@ -37,6 +37,22 @@ const B = {
     { id: 'saw', n: '톱니 투척', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#ffc878', d: '커다란 톱니바퀴를 던져 네 명까지 갈라요' },
     { id: 'steam', n: '증기 분사', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .07, c: '#fff0e0', d: '뜨거운 증기로 모두를 세 번 치고 화상을 입혀요' },
     { id: 'core', n: '과열 폭발', m: 'bSun', t: 'all', x: .88, fl: .1, stun: .5, c: '#ff8a3a', d: '몸속 화로를 터뜨려 모두를 치고 0.5초 기절시켜요' }] },
+  '심해 군주': { c: '#7ae0ff', rage: '심해 군주가 바다를 뒤집는다!', sk: [
+    { id: 'orbs', n: '진주 포격', m: 'bCast', t: 'rand', x: .46, ht: 6, gap: .13, fl: .42, c: '#c8f0ff', d: '쫓아가는 진주 6개를 날려요' },
+    { id: 'gale', n: '소용돌이', m: 'bSpin', t: 'all', x: .23, ht: 4, gap: .25, fl: .08, slow: 2.5, c: '#5ac8ff', d: '물살로 모두를 네 번 치고 2.5초 동안 느리게 해요' },
+    { id: 'breath', n: '먹물 해일', m: 'bBreath', t: 'all', x: .3, ht: 3, gap: .28, fl: .15, slow: 3, c: '#6a5ae0', d: '검푸른 물결로 모두를 세 번 덮쳐 3초 동안 느리게 해요' }] },
+  '과자 여왕': { c: '#ffb0dc', rage: '과자 여왕이 단단히 화났다!', sk: [
+    { id: 'saw', n: '도넛 던지기', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#ff9ac8', d: '커다란 도넛을 굴려 네 명까지 쳐요' },
+    { id: 'wood', n: '달콤한 간식', m: 'bRaise', t: 'self', heal: .06, guard: 2.5, c: '#ffc8e8', d: '간식을 먹어 체력을 6% 되찾고 잠시 단단해져요' },
+    { id: 'storm', n: '별사탕 소나기', m: 'bRoar', t: 'rand', x: .42, ht: 9, gap: .13, fl: .1, c: '#ffe0f4', d: '별사탕 아홉 개를 아무 데나 퍼부어요' }] },
+  '호박 대왕': { c: '#ffb04a', rage: '호박 대왕의 눈에 불이 켜졌다!', sk: [
+    { id: 'bomb', n: '호박 폭탄', m: 'bRoar', t: 'rand', x: .5, ht: 6, gap: .16, fl: .5, c: '#ff9a3a', d: '불붙은 호박 6개를 아무 데나 떨어뜨려요' },
+    { id: 'blink', n: '유령 걸음', m: 'bBlink', t: 'blink', x: 1.25, fl: .2, c: '#9affb0', d: '맨 뒤 병사 앞에 나타나 크게 베고 돌아와요' },
+    { id: 'sun', n: '핏빛 보름달', m: 'bSun', t: 'all', x: .85, fl: .5, stun: .5, c: '#ff5a3a', d: '붉은 달을 떨어뜨려 모두를 치고 0.5초 기절시켜요' }] },
+  '태고의 용왕': { c: '#c8ff6a', rage: '태고의 용왕이 깨어났다!', sk: [
+    { id: 'jump', n: '대지 짓밟기', m: 'bJump', t: 'all', x: .58, c: '#d8c07a', d: '높이 뛰어올라 땅을 울려 모두를 쳐요' },
+    { id: 'steam', n: '태고의 숨결', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .09, c: '#ff9a4a', d: '불타는 숨으로 모두를 세 번 치고 화상을 입혀요' },
+    { id: 'erupt', n: '용맥 폭발', m: 'bRoot', t: 'multi', ct: 4, x: .56, fl: .15, burn: .12, c: '#ff6a2a', d: '모두의 발밑에서 불기둥이 솟아 3초 동안 타올라요' }] },
   /* 전직 시련의 탑 */
   '시련의 문지기': { c: '#bcd0f0', rage: '문지기가 힘을 드러낸다!', sk: [
     { id: 'rock', n: '돌덩이 던지기', m: 'bThrow', t: 'zone', r: 1.9, x: 1.2, fl: .42, c: '#d8e0f0', d: '큰 돌을 던져요' },
