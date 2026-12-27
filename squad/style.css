@@ -250,3 +250,9 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 @media(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.who button,.who button:disabled{min-height:30px;padding:1px}.who img{width:24px;height:24px;grid-row:1}.who span{align-self:center;font-size:12px;letter-spacing:-.6px}}
 .dm button{grid-template-columns:30px 58px minmax(0,1fr) 42px 82px;gap:6px}@media(max-width:374px){.dm button{grid-template-columns:28px 52px minmax(0,1fr) 38px 70px;gap:4px}}
 @media(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.who button,.who button:disabled{column-gap:0}.who img{width:20px;height:20px}.who span{font-size:11.500px;letter-spacing:-1px}}
+/* 클래스 고르기 */
+.cls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.cls button{display:grid;justify-items:center;gap:1px;padding:5px 2px 7px;height:auto;min-width:0}.cls button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c)}.cls img{width:92px;max-width:100%;height:auto;image-rendering:pixelated}.cls b{font-size:14px;white-space:nowrap;letter-spacing:-.4px}.cls small{font-size:12px;font-weight:400;color:var(--mute)}
+.clsd{background:var(--tile);padding:9px 12px;border-left:4px solid var(--c);display:grid;gap:3px}.clsd p{font-size:13.500px;color:var(--mute);margin:0}.cost{text-align:center;font-size:14px;color:var(--pick);margin:0}.cost.no{color:#ff9a8a}.cost small{color:var(--mute);font-size:12.500px}
+.jline b,.cls b{white-space:normal;word-break:keep-all;line-height:1.2}
+.acts.stick{position:sticky;bottom:calc(-12px - var(--sb));background:var(--bg);padding:8px 0 calc(12px + var(--sb));margin-bottom:calc(-12px - var(--sb));z-index:1}@media(max-width:374px){.jup.many img{width:70px;height:70px}}
+@media(max-width:374px){.dm button{grid-template-columns:28px 52px minmax(0,1fr) 42px 70px;gap:3px}}

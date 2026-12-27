@@ -4,7 +4,7 @@
 (function (g) {
 'use strict';
 const SK = typeof module !== 'undefined' ? require('./skills.js') : g.Skills;
-const CUT = [0, 15, 30, 50], BONUS = [0, 8, 16, 25]; // 전직할 때마다 공격력·체력이 오르는 비율(%)
+const SWAP = [0, 1, 3, 4], CUT = [0, 15, 30, 50], BONUS = [0, 8, 16, 25]; // 전직할 때마다 공격력·체력이 오르는 비율(%)
 const NAME = { tank: ['탱커', '방패기사', '성기사', '수호신'], bow: ['궁수', '명사수', '바람사수', '신궁'], heal: ['힐러', '사제', '대주교', '빛의 사도'], mage: ['마법사', '원소술사', '대마도사', '별의 현자'], rogue: ['암살자', '그림자칼', '달그림자', '밤의 군주'], drag: ['용기사', '창기병', '비룡기사', '용왕'], gun: ['총잡이', '저격수', '포격수', '천둥 총왕'], chro: ['시간술사', '시계지기', '시공술사', '영원의 지배자'] };
 /* [이름, 대기, 설명, 규칙, 색, 효과, 그림] */
 const T = {
@@ -115,10 +115,12 @@ const G = {
   firespear: '1 13 2 2 2,3 11 2 2 2,5 9 2 2 2,7 6 3 3 3,9 3 4 4 0,12 1 3 3 1,6 2 2 3 0,11 9 3 2 0', dheart: '2 4 4 5 0,10 4 4 5 0,4 3 8 8 0,6 11 4 3 0,6 5 4 4 1,7 6 2 2 3,1 1 2 3 2,13 1 2 3 2', dragon: '3 4 9 5 0,11 6 4 3 0,4 1 2 3 1,8 1 2 3 1,9 5 2 2 3,5 9 8 2 2,3 11 9 3 0,13 9 1 2 3'
 };
 const LV = [[15, 17, 20], [30, 33, 37], [50, 54, 59]];
-for (const r in T) T[r].forEach((tr, i) => tr.forEach(([n, cd, d, o, c, v, ic], j) => {
-  const id = r[0] + (i + 1) + 'abc'[j], k = { id, n, lv: LV[i][j], cd, d, ...o, fx: 'job', c, v, job: r, jt: i + 1, main: j === 0 ? 1 : 0, kind: ['주력기', '특수', '강한 스킬'][j] };
-  SK.SKILL[id] = k; SK.SLIST[r].push(k); SK.SICON[id] = G[ic];
-}));
+/* 스킬 하나를 표에 올린다. cl 은 갈래(classes.js), 기본 갈래는 0 */
+const put = (r, i, j, [n, cd, d, o, c, v, ic], cl) => {
+  const id = r[0] + (i + 1) + 'abc'[j] + (cl || ''), k = { id, n, lv: LV[i][j], cd, d, ...o, fx: 'job', c, v, job: r, jt: i + 1, cl, main: j === 0 ? 1 : 0, kind: ['주력기', '특수', '강한 스킬'][j] };
+  if (!G[ic]) throw new Error('그림 없음 ' + ic); SK.SKILL[id] = k; SK.SLIST[r].push(k); SK.SICON[id] = G[ic];
+};
+for (const r in T) T[r].forEach((tr, i) => tr.forEach((s, j) => put(r, i, j, s, 0)));
 for (const id in SK.SKILL) { const k = SK.SKILL[id]; if (k.jt === undefined) k.jt = k.lv < CUT[1] ? 0 : k.lv < CUT[2] ? 1 : 2 } // 높은 레벨의 기본 스킬도 그 차수로 전직해야 배운다
 for (const r in SK.SLIST) SK.SLIST[r].sort((a, b) => a.jt - b.jt || a.lv - b.lv);
 
@@ -128,6 +130,6 @@ const TRIAL = [null,
   { n: '가운데 층', land: '거울의 방', mon: [['거울 병정', 'golem', '#9fc8e8'], ['거울 유령', 'ghost', '#d8ecff']], boss: ['거울의 기사', 'golem', '#8fb4e0'] },
   { n: '꼭대기 층', land: '별의 방', mon: [['별 지킴이', 'golem', '#8a6ad8'], ['별 유령', 'ghost', '#ffd0f8']], boss: ['별의 심판자', 'golem', '#6a4ac0'] }];
 const AURA = { tank: '#ffe28a', bow: '#ffb83a', heal: '#ffc8e8', mage: '#b8a0ff', rogue: '#ff4a6a', drag: '#ff9a3a', gun: '#ffd84a', chro: '#ff9ad5' };
-const api = { AURA, CUT, BONUS, NAME, TRIAL };
+const api = { SWAP, AURA, CUT, BONUS, NAME, TRIAL, put };
 if (typeof module !== 'undefined') module.exports = api; else g.Jobs = api;
 })(typeof window === 'undefined' ? globalThis : window);
