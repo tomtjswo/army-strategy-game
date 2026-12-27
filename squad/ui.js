@@ -181,14 +181,15 @@ async function ench() { if (busy) return; const it = C.find(S, fsel); if (!it ||
 /* 앱 설치: 매니페스트가 있는 주소에서만 켜진다. 새 버전은 앱을 켤 때 저절로 받고, 켜 둔 채면 버튼으로 바꾼다 */
 const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
-let inst = null, newVer = false, oldLock = false, newAt = 0, touchT = 0, swReg = null;
-/* 새 버전은 저절로: 켜 둔 채로도 10분마다, 다시 볼 때마다 확인한다. 받아지면 스테이지가 끝날 때(늦어도 45초) 저장하고 바꾼다.
+let lookT = 0, inst = null, newVer = false, oldLock = false, newAt = 0, touchT = 0, swReg = null;
+/* 새 버전은 저절로: 켜 둔 채로도 3분마다, 스테이지가 바뀔 때(1분에 한 번까지), 다시 볼 때마다 확인한다. 받아지면 다음 스테이지로 넘어간 직후(길어지면 45초쯤 뒤) 저장하고 바꾼다.
    강화 중이거나 창을 보는 중이면 기다리고, 다른 기기가 접속해 멈춘 상태에서는 바꾸지 않는다(다시 접속해 버리므로) */
-const UKEY = KEY + '-upd', verLook = () => { if (swReg && !newVer && navigator.onLine !== false) swReg.update().catch(() => { }) };
+const UKEY = KEY + '-upd', verLook = () => { lookT = Date.now(); if (swReg && !newVer && navigator.onLine !== false) swReg.update().then(() => fetch('patch.js?t=' + Date.now(), { cache: 'no-store' })).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/v: '([\d.]+)'/), tried = localStorage.getItem(UKEY); // 받아 둔 것을 놓쳤을 때: 서버 버전과 다르면 한 번만 다시 연다
+  if (m && m[1] !== PV && tried !== m[1]) setTimeout(() => { if (!newVer) { newVer = true; newAt = Date.now(); localStorage.setItem(UKEY, m[1]) } }, 20000) }).catch(() => { }) };
 function swap2() {
   if (!newVer || document.hidden || booting && !oldLock) return; // 안 보이는 창이 바뀌면 다른 기기의 접속을 뺏는다
   if (!oldLock && (halt || CL && CL.paused || busy || held || !$('modal').hidden || cur || info || mapS || news || $('code') && $('code').value || Date.now() - touchT < 3000)) return;
-  if (!oldLock && B.phase !== 'end' && Date.now() - newAt < 45000) return;
+  if (!oldLock && (B.phase === 'end' && B.won || (B.phase !== 'march' || B.wave) && Date.now() - newAt < 45000)) return; // 깬 직후에는 아직 다음 스테이지로 안 넘어가 있어 기다린다
   try { const n = Date.now(); if (n - (+sessionStorage.getItem(UKEY) || 0) < 120000) return; sessionStorage.setItem(UKEY, n) } catch (e) { return } newVer = false; save(); location.reload();
 }
 /* 이어하기(cloud.js)와 게임을 잇는 부분 */
@@ -204,7 +205,7 @@ const cloudH = {
   lockOther: () => lockUI('다른 기기에서 접속했어요', '그래서 이 기기는 연결이 끊겼어요. 여기서 접속하면 하던 데부터 이어지고, 다른 기기가 끊깁니다.', '<button class="pick" data-a="cresume">여기서 접속하기</button>'),
   lockRetry: () => lockUI('서버에 닿지 않아요', '인터넷을 확인하고 다시 눌러 주세요.', '<button class="pick" data-a="cresume">다시 하기</button>'),
   lockOld: () => { oldLock = true; verLook(); lockUI('새 버전이 필요해요', '다른 기기가 새 버전으로 저장했어요. 새 버전을 받는 중이에요. 저절로 안 바뀌면 아래를 눌러 주세요.', '<button class="pick" data-a="getnew">새 버전으로 바꾸기</button>') },
-  unlock: () => { halt = false; pick = null; $('lock').hidden = true; if (bring) { const f = bring; bring = null; f() } },
+  unlock: () => { halt = false; booting = false; pick = null; $('lock').hidden = true; if (bring) { const f = bring; bring = null; f() } },
   askLogin: () => { let no; try { no = localStorage.getItem(NKEY) } catch (e) { } if (!no) lockUI('블록 스쿼드', '구글로 로그인하면 내 저장을 불러와 어느 기기에서든 이어서 할 수 있어요.<p id="lsay" role="status" class="dn1"></p>', '<button class="pick" data-a="clogin">구글로 로그인</button><button data-a="cskip">로그인 없이 하기</button>') }
 };
 function cloudBox() {
@@ -213,14 +214,14 @@ function cloudBox() {
 }
 function appBox() {
   if (!APP || solo() && !newVer) return '';
-  const body = newVer ? '<p>새 버전을 받았어요. 이 스테이지가 끝나면 저절로 바뀌어요.</p><button class="go" data-a="update">지금 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : IOS ? '<p>사파리 아래쪽 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고르세요.<br>앱은 저장이 따로라서, 하던 게임은 아래 저장 코드로 옮기세요.</p>' : '<p>브라우저 메뉴에서 <b>앱 설치</b>나 <b>홈 화면에 추가</b>를 고르세요.</p>';
+  const body = newVer ? '<p>새 버전을 받았어요. 다음 스테이지로 넘어가면 저절로 바뀌어요.</p><button class="go" data-a="update">지금 바꾸기</button>' : inst ? '<p>홈 화면에 두고 인터넷 없이도 할 수 있어요.</p><button class="go" data-a="install">앱 설치</button>' : IOS ? '<p>사파리 아래쪽 공유 버튼을 누르고 <b>홈 화면에 추가</b>를 고르세요.<br>앱은 저장이 따로라서, 하던 게임은 아래 저장 코드로 옮기세요.</p>' : '<p>브라우저 메뉴에서 <b>앱 설치</b>나 <b>홈 화면에 추가</b>를 고르세요.</p>';
   return `<h2>앱</h2><div class="appbox">${body}</div>`;
 }
 if (APP) {
   const redraw = () => { if (tab === 'set' && !($('code') && $('code').value)) draw() };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; redraw() }); addEventListener('appinstalled', () => { inst = null; redraw() });
   const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { newVer = true; newAt = Date.now(); log('새 버전을 받았어요. 곧 저절로 바뀌어요', 5000); redraw() } });
-  addEventListener('pointerdown', () => { touchT = Date.now() }, true); setInterval(swap2, 1000); setInterval(verLook, 600000); addEventListener('online', verLook);
+  addEventListener('pointerdown', () => { touchT = Date.now() }, true); setInterval(swap2, 1000); setInterval(verLook, 180000); addEventListener('online', verLook);
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(g => { swReg = g; if (oldLock) verLook(); document.addEventListener('visibilitychange', () => { if (!document.hidden) verLook() }) }).catch(e => console.warn('오프라인 저장을 켤 수 없어요', e));
 }
 const ACTS = {
@@ -270,6 +271,7 @@ function on(e) {
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
   if (e.e === 'roar' && e.rage) banner(e.txt, '#ff8a7a', 1500);
+  if (e.e === 'start' && Date.now() - lookT > 60000) verLook();
   if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.cur > 7) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
