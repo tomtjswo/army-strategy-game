@@ -141,13 +141,17 @@ function intro(back) {
 // 웹 주소로 열었을 때만 된다. 아티팩트 안에는 manifest가 없어서 버튼도 안 보인다
 const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, INAPP = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(UA), MOB = IOS || /Android/.test(UA);
-let inst = null; const appBtn = () => { $('tapp').hidden = !APP || solo(); if (mode === 'title' && view) size() };
+// 메인 화면에 늘 보이는 짧은 안내. 처음 온 사람은 버튼을 안 눌러도 순서를 알 수 있다
+const PIC = { tap: '<path d="M9 21l-4-6 2-1.500 2 2V6.500a1.700 1.700 0 0 1 3.400 0V12l5 1.200a2.500 2.500 0 0 1 2 2.800l-.6 5z"/>', share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M8 10H5v11h14V10h-3"/>', menu: '<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="4"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 20h16"/>', ok: '<path d="M4 13l5.500 5.500L20 7"/>' };
+const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다른 브라우저로 열기'], ['plus', '홈 화면에 추가']] : inst ? [['tap', '위 버튼 누르기'], ['down', '설치 누르기'], ['ok', '아이콘으로 열기']] : IOS ? [['share', '공유 버튼'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : MOB ? [['menu', '브라우저 메뉴'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : [['web', '크롬에서 열기'], ['down', '주소창 설치 아이콘'], ['ok', '설치 누르기']];
+  $('easy').hidden = $('tapp').hidden || !!store.get('bistro-easy'); $('easy').innerHTML = `<b>홈 화면에 추가하는 법</b><button id="ex" aria-label="안내 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><ol>${l.map(([p, t]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[p]}</svg><span>${t}</span></li>`).join('')}</ol>`; on('ex', () => { store.set('bistro-easy', '1'); appBtn() }) };
+let inst = null; const appBtn = () => { $('tapp').hidden = !APP || solo(); easy(); if (mode === 'title' && view) size() };
 if (APP) {
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; appBtn() }); addEventListener('appinstalled', () => { inst = null; toast('홈 화면에 추가했어요! 이제 아이콘으로 열어 보세요', 4000) });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; appBtn() }); addEventListener('appinstalled', () => { inst = null; appBtn(); toast('홈 화면에 추가했어요! 이제 아이콘으로 열어 보세요', 4000) });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.storage?.persist?.().catch(() => {});
 }
 async function install() {
-  if (inst) { const e = inst; inst = null; e.prompt(); await e.userChoice.catch(() => 0); return }
+  if (inst) { const e = inst; inst = null; e.prompt(); await e.userChoice.catch(() => 0); appBtn(); return }
   const step = INAPP ? ['지금은 다른 앱 안에서 열려 있어요', `오른쪽 아래나 위의 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러요`, `${IOS ? 'Safari' : 'Chrome'}에서 열리면 이 버튼을 다시 눌러요`]
     : IOS ? ['아래쪽이나 위쪽의 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 눌러요. 안 보이면 점 세 개 버튼 안에 있어요', '목록을 내려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝이에요']
     : MOB ? ['브라우저의 <b>메뉴 버튼</b>(점 세 개나 줄 세 개)을 눌러요', '<b>홈 화면에 추가</b>나 <b>앱 설치</b>를 눌러요', '<b>추가</b>나 <b>설치</b>를 누르면 끝이에요']
