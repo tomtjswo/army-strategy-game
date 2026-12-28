@@ -240,7 +240,9 @@ const canUse = (S, k) => (k.cl === undefined || k.cl === clsOf(S, k.job)) && k.l
 const learned = (S, r) => SLIST[r].filter(k => canUse(S, k));
 /* 배운 패시브의 효과를 모두 더한다 */
 const passive = (S, r) => { const p = { au: {} }, ci = clsInfo(S, r); if (ci) for (const q in ci.ps || {}) p[q] = ci.ps[q]; learned(S, r).forEach(k => { for (const q in k.ps || {}) if (q === 'au') for (const a in k.ps.au) p.au[a] = (p.au[a] || 0) + k.ps.au[a]; else p[q] = (p[q] || 0) + k.ps[q] }); return p };
-function learn(S, r, had) { const n = learned(S, r).filter(k => !had.includes(k)); n.forEach(k => { if (!k.ps && S.sk[r].length < SMAX && !S.sk[r].includes(k.id)) S.sk[r].push(k.id) }); return n }
+/* 주력기는 캐릭터마다 하나만 낀다. mainAt: 지금 낀 주력기의 칸(없으면 -1) */
+const mainAt = (S, r) => S.sk[r].findIndex(id => SKILL[id].main);
+function learn(S, r, had) { const n = learned(S, r).filter(k => !had.includes(k)); n.forEach(k => { if (!k.ps && S.sk[r].length < SMAX && !S.sk[r].includes(k.id) && !(k.main && mainAt(S, r) >= 0)) S.sk[r].push(k.id) }); return n }
 /* 전직: 다음 차수(없으면 0), 도전할 수 있는지, 이름 */
 const nextJob = (S, r) => S.hs[r].job < 4 ? S.hs[r].job + 1 : 0, canTry = (S, r) => { const t = nextJob(S, r); return !!t && isOpen(S, r) && lvOf(S, r) >= JOB.CUT[t] }, jobName = (S, r) => JOB.nm(r, S.hs[r].job, S.hs[r].cl);
 /* 전직시키고 새로 배운 스킬을 돌려준다. 주력기는 칸이 꽉 차 있으면 out 과 바꾸라고 알려 준다 */
@@ -256,7 +258,7 @@ function swapClass(S, r, cl) {
 }
 function setSkill(S, id, at) { // 넣기·빼기. at 이 있으면 그 칸과 바꾼다
   const k = SKILL[id]; if (!k || k.ps || !canUse(S, k)) return false; const a = S.sk[k.job], i = a.indexOf(id);
-  if (i >= 0) { a.splice(i, 1); return true } if (at >= 0 && at < a.length) a[at] = id; else if (a.length < SMAX) a.push(id); else return false; return true;
+  if (i >= 0) { a.splice(i, 1); return true } const m = k.main ? mainAt(S, k.job) : -1; if (m >= 0) a[m] = id; else if (at >= 0 && at < a.length) a[at] = id; else if (a.length < SMAX) a.push(id); else return false; return true;
 }
 /* 뒤처진 캐릭터 보정: 가장 높은 레벨보다 한 레벨 낮을 때마다 12%, 최대 400% 더 받는다 */
 const catchUp = (S, r) => Math.min(4, .12 * Math.max(0, Math.max(...ROLES.map(q => S.hs[q].lv)) - S.hs[r].lv));
@@ -601,6 +603,10 @@ function load(raw) {
   ROLES.forEach(r => SLOTS.forEach(s => { const it = ok(d.eq[r] && d.eq[r][s], r); S.eq[r][s] = it && it.s === s && it.r === r ? it : null }));
   S.bag = (Array.isArray(d.bag) ? d.bag : []).map(i => ok(i)).filter(Boolean).slice(0, BAG); S.nid = Math.max(I(num(d.nid, 1, 1e12, 1)), ...[0, ...seen].map(x => x + 1));
   ROLES.forEach(r => { const a = d.sk && d.sk[r]; S.sk[r] = Array.isArray(a) ? [...new Set(a)].filter(k => SKILL[k] && !SKILL[k].ps && SKILL[k].job === r && canUse(S, SKILL[k])).slice(0, SMAX) : []; if (!Array.isArray(a) || a.some(k => SKILL[k] && SKILL[k].ps)) learned(S, r).filter(k => !k.ps && !S.sk[r].includes(k.id)).sort((x, y) => y.lv - x.lv).forEach(k => { if (S.sk[r].length < SMAX) S.sk[r].push(k.id) }) }); // 패시브로 바뀐 스킬이 끼워져 있던 저장은 빈 칸을 배운 스킬로 채운다
+  ROLES.forEach(r => { // 주력기를 여럿 끼운 저장: 가장 높은 것만 남기고, 그 칸은 배운 다른 스킬로 채운다
+    const a = S.sk[r], ms = a.filter(id => SKILL[id].main); if (ms.length < 2) return; const best = ms.reduce((x, y) => SKILL[y].lv > SKILL[x].lv ? y : x), L = learned(S, r).filter(k => !k.ps && !k.main && !a.includes(k.id)).sort((x, y) => y.lv - x.lv);
+    S.sk[r] = a.map(id => SKILL[id].main && id !== best ? (L.shift() || {}).id : id).filter(Boolean);
+  });
   const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), gear: t.gear ? 1 : 0, safe: t.safe ? 1 : 0, snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
   if (d.grit && typeof d.grit === 'object') S.grit = { s: I(num(d.grit.s, 1, 9999, 1)), n: I(num(d.grit.n, 0, 9999, 0)) };
   if (d.bal >= 2 && d.bal <= 4) { const z = d.ez; if (z && typeof z === 'object') S.ez = { s: I(num(z.s, 1, 9999, 1)), h: num(z.h, .02, 1, 1), a: num(z.a, .02, 1, 1) }; if (d.bal === 2 && S.stage > 30) { const e = ease(S, S.stage); S.ez = { s: S.stage, h: e[0] * SOFT, a: e[1] * SOFT } } } else S.ez = easeFor(S); // 2.20까지의 저장: 보통 스테이지가 세진 만큼 덜어 주고 100 스테이지에 걸쳐 돌아온다
@@ -613,6 +619,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
