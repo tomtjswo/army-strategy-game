@@ -337,11 +337,10 @@ class Battle {
   constructor(S) { this.S = S; this.ev = []; this.uid = 1; this.tries = 0; this.scroll = 0; this.waves = WAVES; this.limit = LIMIT; this.squad() }
   /* 스쿼드가 바뀌면 다시 줄을 세우고 그 스테이지를 처음부터 */
   /* 피해 기록: t 싸운 시간(초), h[직업][무엇] 실제로 깎은 체력. atk 기본 공격, burn 패시브 지속 피해, 그 밖은 스킬. heal[직업] 회복량. 저장하지 않는다 */
-  /* 피해 기록. dm: 지금 스쿼드가 싸운 전부, rd: 이번 라운드, lr: 지난 라운드 */
-  zero() { this.dm = { t: 0, h: {}, heal: {} }; this.rd = this.blank(); this.lr = this.blank() }
+  /* 피해 기록. dm: 지금 스쿼드가 싸운 전부, rs: 최근 스테이지 셋(깬 판과 진 판 모두, 맨 앞이 지금 판) */
+  zero() { this.dm = { t: 0, h: {}, heal: {} }; this.rs = [this.blank()] }
   blank() { return { t: 0, h: {}, heal: {}, hs: {} } }
-  /* 스킬별 비율을 볼 기록: 이번 라운드에 아직 한 일이 없으면 지난 라운드 */
-  round(r) { return this.rd.h[r] || this.rd.heal[r] ? this.rd : this.lr }
+  recent(r) { const o = { t: 0, h: {}, heal: 0, hs: {} }; this.rs.forEach(m => { o.t += m.t; o.heal += m.heal[r] || 0; ['h', 'hs'].forEach(q => { for (const k in m[q][r]) o[q][k] = (o[q][k] || 0) + m[q][r][k] }) }); return o }
   squad() { this.zero(); this.heroes = formation(this.S.sq, this.S).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
     this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0; h.stun = 0; h.slow = 0; h.burn = null; h.lst = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
@@ -350,7 +349,7 @@ class Battle {
   place() { const f = formation(this.heroes.map(h => h.r), this.S); this.heroes = f.map(p => Object.assign(this.heroes.find(h => h.r === p.r), p)) }
   /* 뒷줄이 앞으로 나올 수 있는 거리: 바로 앞 동료보다 많이 나오면 화면에서 겹치고 순서가 뒤집힌다 */
   step(h) { const i = this.heroes.indexOf(h), a = this.heroes.slice(0, i).reverse().find(u => !u.dead && !u.near); return a ? Math.min(1.5, Math.max(0, a.x - a.px) + .5) : 1.5 }
-  start() { this.place(); this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
+  start() { if (this.rs[0].t) this.rs = [this.blank(), ...this.rs].slice(0, 3); this.place(); this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
   static stat(s, rank, ranged, S) { const e = ease(S, s), G = 1.05 * Math.pow(1.05, s - 1) * shape(s) * CURVE.th[tierOf(s) % CURVE.th.length], q = 1 - CURVE.late * Math.min(1, Math.max(0, s - 100) / 70), B = [CURVE.boss[0] * q, CURVE.boss[1] * q], far = !ranged ? [1, 1] : rank === 1 ? [.92, .95] : [.8, .85]; return { hp: 36 * G * e[0] * [1, 4.2, B[0]][rank] * far[0], atk: 12.5 * G * e[1] * shape(s, CURVE.a) * [1, 1.7, B[1]][rank] * far[1], def: 3 * G * e[0] } }
   spawn() {
@@ -404,7 +403,7 @@ class Battle {
     if (t.dead) return; const def = t.side ? t.def : t.st.def * t.b.def; if (t.vul > 0) raw *= 1.2; let d = raw * (.9 + rnd() * .2); d = d * d / (d + def); if (t.guard > 0) d *= .5; d = Math.max(1, d); if (t.sh > 0) { const q = Math.min(t.sh, d); t.sh -= q; d -= q; if (d < 1) { this.ev.push({ e: 'block', u: t }); return } }
     if (!t.side) d *= 1 - ((t.st.ps.cut || 0) + (t.b.cut || 0)) / 100; if (t.rank === 2 && src && !src.side) d *= 1 + (src.st.ps.bos || 0) / 100;
     if (t.side && src && !src.side) d *= src.st.eg[t.rank ? 0 : 1];
-    if (t.side && src && !src.side) for (const m of [this.dm, this.rd]) { const o = m.h[src.r] = m.h[src.r] || {}; o[by] = (o[by] || 0) + Math.min(d, t.hp) }
+    if (t.side && src && !src.side) for (const m of [this.dm, this.rs[0]]) { const o = m.h[src.r] = m.h[src.r] || {}; o[by] = (o[by] || 0) + Math.min(d, t.hp) }
     t.hp -= d; this.ev.push({ e: 'hit', u: t, d, crit, src });
     if (src && !src.side && src.st.ls && !src.dead) src.hp = Math.min(src.max, src.hp + d * src.st.ls);
     if (t.hp <= 0 && !t.side && t.st.ps.last && !t.lst) { t.lst = 1; t.hp = t.max * t.st.ps.last / 100; t.guard = Math.max(t.guard, 1); this.ev.push({ e: 'heal', u: t, d: t.hp }) }
@@ -463,7 +462,7 @@ class Battle {
   }
   /* 되살아난 병사의 자리: 뒤에 두고 왔으면 제자리로 온다 */
   rise(a) { if (a.x < a.px - 1.5) { a.x = a.px; a.z = a.pz } else a.x = Math.min(a.x, 0) }
-  heal(t, v, by, id) { if (t.dead || t.hp >= t.max) return; const d = Math.min(v, t.max - t.hp); if (by) for (const m of [this.dm, this.rd]) m.heal[by] = (m.heal[by] || 0) + d; if (by && id) { const o = this.rd.hs[by] = this.rd.hs[by] || {}; o[id] = (o[id] || 0) + d } t.hp += d; if (d > t.max * .02) this.ev.push({ e: 'heal', u: t, d }) }
+  heal(t, v, by, id) { if (t.dead || t.hp >= t.max) return; const d = Math.min(v, t.max - t.hp); if (by) for (const m of [this.dm, this.rs[0]]) m.heal[by] = (m.heal[by] || 0) + d; if (by && id) { const o = this.rs[0].hs[by] = this.rs[0].hs[by] || {}; o[id] = (o[id] || 0) + d } t.hp += d; if (d > t.max * .02) this.ev.push({ e: 'heal', u: t, d }) }
   /* 동작 시작을 알리고, 타격 순간에 f 실행 (그 전에 쓰러지면 취소) */
   act(u, k, f, sp = 1, x) { const [d, c] = ACT[k], dur = d / sp; u.busy = dur; u.combo = (u.combo || 0) + 1; this.ev.push({ e: 'act', u, k, dur, c, n: u.combo, x }); const q = u.sq; this.later(dur * c, () => { if (!u.dead && u.sq === q) f() }) }
   shot(a, b, k, fl, f, c) { this.ev.push({ e: 'shot', a, b, k, fl, c }); this.later(fl, f) }
@@ -474,10 +473,10 @@ class Battle {
     { const due = []; this.fx = this.fx.filter(f => (f.t -= dt) > 0 || (due.push(f), false)); due.forEach(f => f.f()) }
     if (this.phase === 'march') {
       this.pt -= dt; const enter = !this.wave; if (enter) { this.intro += dt; if (this.intro < .45) return } this.scroll += dt * 4.2; this.heroes.forEach(h => { if (!h.dead) { h.moving = 1; this.go(h, h.px, h.pz, (enter ? 5.4 : 3) * dt) } else h.x -= 4.2 * dt }); // 쓰러진 병사는 땅과 함께 뒤에 남는다
-      if (this.pt <= 0) { if (this.rd.t) { this.lr = this.rd; this.rd = this.blank() } this.wave++; this.spawn(); this.phase = 'fight'; { const q = Math.max(0, ...this.heroes.map(h => h.dead ? 0 : h.st.ps.rsh || 0)) / 100; if (q) this.heroes.forEach(h => { if (!h.dead) { h.sh = Math.max(h.sh, h.max * q); h.sht = 8 } }) } this.ev.push({ e: 'wave', n: this.wave }) } return;
+      if (this.pt <= 0) { this.wave++; this.spawn(); this.phase = 'fight'; { const q = Math.max(0, ...this.heroes.map(h => h.dead ? 0 : h.st.ps.rsh || 0)) / 100; if (q) this.heroes.forEach(h => { if (!h.dead) { h.sh = Math.max(h.sh, h.max * q); h.sht = 8 } }) } this.ev.push({ e: 'wave', n: this.wave }) } return;
     }
     if (this.phase === 'end') { this.pt -= dt; if (this.won) this.heroes.forEach(h => { if (this.pt < 1.25) { h.x += 7.5 * dt; h.moving = 1; h.back = 0 } else if (h.back && h.x < h.px) { this.go(h, h.px, h.pz, 6.5 * dt); h.moving = 1 } }); if (this.pt <= 0) this.after(); return }
-    this.dm.t += dt; this.rd.t += dt; this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
+    this.dm.t += dt; this.rs[0].t += dt; this.time += dt; const al = this.heroes.filter(h => !h.dead); this.mon = this.mon.filter(m => !m.dead); const en = this.mon;
     const tank = this.heroes[0], near = u => en.reduce((b, m) => !b || Math.hypot(m.x - u.x, m.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? m : b, null);
     for (const h of al) {
       const R = ROLE[h.r]; this.buffs(h, dt); if (h.burn) { const b = h.burn; b.t -= dt; if ((b.k -= dt) <= 0) { b.k += 1; this.hurt(h, b.d, b.src) } if (b.t <= 0) h.burn = null; if (h.dead) continue } if (h.slow > 0) h.slow -= dt; const spd = h.st.spd * h.b.spd * (h.slow > 0 ? .65 : 1); h.cd -= dt * spd; h.gap -= dt; { const q = dt * (1 + (al.some(a => a !== h && ROLE[a.r].haste) ? ROLE.chro.haste / 100 : 0)); for (const id in h.cds) h.cds[id] -= q } if (h.guard > 0) h.guard -= dt; if (h.stun > 0) { h.stun -= dt; continue } const t = near(h); if (!t) break;
