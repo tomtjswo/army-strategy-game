@@ -66,6 +66,8 @@ const FURN = {
   cab: () => [...base('#efdcc0'), [rbox(.4, .5, .02, .01), '#dcc4a2', -.22, .36, .455], [rbox(.4, .5, .02, .01), '#dcc4a2', .22, .36, .455]],
   counter: () => [[rbox(1, .7, .6, .02), '#f9efe0', 0, .35, 0], [rbox(1.01, .08, .74, .03), '#c9824a', 0, .74, 0], [rbox(1, .12, .02, .005), '#e2573f', 0, .54, .3]],
   washer: () => [[rbox(.6, .32, .5, .05), '#eef3f6', 0, .16, 0], [rbox(.44, .18, .02, .01), '#5bb7d8', 0, .17, .25]],
+  bin: () => [[cyl(.24, .19, .52, 16), '#4f7f8f', 0, .28, 0], [cyl(.27, .27, .06, 16), '#6ba0b0', 0, .56, 0], [cyl(.2, .2, .02, 14), '#2c3f47', 0, .59, 0], [rbox(.2, .16, .02, .01), '#ffffff', 0, .3, .225]],
+  litter: () => [[sph(.1, 7), '#f2ead8', -.1, .07, .1], [sph(.08, 7), '#ffffff', -.35, .06, -.05], [rbox(.16, .04, .1, .02), '#e2473c', -.28, .03, .24, 0, .6, 0], [sph(.07, 7), '#ffc21f', -.02, .05, .32, 0, 0, 0, [1.6, .5, .8]], [sph(.14, 8), '#6d6a78', .02, .08, -.22, 0, 0, 0, [1.2, .8, 1]], [rbox(.12, .03, .14, .01), '#8ecbe0', -.5, .02, .16, 0, 1.1, 0], [cyl(.12, .09, .03, 12), '#fff3dc', -.45, .03, -.24]],
   timer: () => [[cyl(.36, .36, .14, 24), '#e2473c', 0, .42, 0, PI / 2 - .3], [cyl(.29, .29, .15, 24), '#fffaf0', 0, .425, .01, PI / 2 - .3], [rbox(.04, .2, .03, .01), '#3a2a26', 0, .52, .11, -.3], [rbox(.14, .04, .03, .01), '#3a2a26', .06, .43, .1, -.3], [sph(.1, 8), '#ffc933', -.24, .78, -.08], [sph(.1, 8), '#ffc933', .24, .78, -.08]],
   fire: () => [[sph(.3, 14), '#ff6a2b', 0, .32, 0], [cyl(0, .26, .5, 14), '#ff6a2b', 0, .68, 0], [cyl(0, .13, .34, 10), '#ff8b3a', -.2, .55, .05, 0, 0, .25], [sph(.19, 12), '#ffd23e', 0, .28, .16], [cyl(0, .16, .32, 12), '#ffd23e', 0, .5, .15]],
   tree: () => [[cyl(.12, .16, .6, 8), '#8d5c3a', 0, .3, 0], [sph(.62, 12), '#6fbe58', 0, 1, 0], [sph(.42, 10), '#8ad06a', .22, 1.38, .12], [sph(.36, 10), '#5eae4c', -.36, .85, .22]],
@@ -144,6 +146,7 @@ class View {
     for (const x of [L.door - .78, L.door + .78]) put(mesh([[rbox(.2, 1.15, .22, .05), c.trim, 0, .57, 0], [sph(.14, 10), '#fff0b0', 0, 1.24, 0]]), x, D - .4);
     // 주방
     put(furn('fridge'), L.fridge, 0); for (const x of L.boards) put(furn('board'), x, 0); for (const x of L.sinks) put(furn('sink'), x, 0); for (const v of L.stoves) put(furn(v.kind), v.x, 0); for (const x of L.free) put(furn('cab'), x, 0); for (const x of L.counter) put(furn('counter'), x, 3); if (s.up.washer) put(furn('washer'), L.sinks[L.sinks.length - 1] - 1 >= 0 && L.free.length ? L.free[L.free.length - 1] : L.sinks[0], -.1, .79, 0, .8);
+    this.bin = put(furn('bin'), L.bin[0] + .22, L.bin[1] - .1); this.litter = put(furn('litter'), L.bin[0] - .1, L.bin[1] + .1, .01); this.litter.visible = false;
     // 홀
     for (const t of L.tables) put(tableMesh(t, dv), t.x, t.z);
     if (dv >= 1) { put(furn('plant'), W - .72, D - .8, 0, 0, .9); put(furn('plant'), -.3, D - .8, 0, 1, .9) } if (dv >= 3) for (let i = 0; i < L.rows; i++) for (const x of [-.52, W - .48]) put(mesh([[sph(.13, 10), '#ffdf8a', 0, 0, 0], [rbox(.1, .16, .1, .02), '#b8863a', 0, .14, 0]], false), x, 5 + i * 2, 1.1);
@@ -175,18 +178,19 @@ class View {
   sync(day, dt, now) {
     for (const p of this.people.values()) p.seen = false; for (const m of this.items.values()) m.userData.seen = false;
     for (const a of day.actors) { const p = this.who(a.id, a.p.look, a.boss ? 'boss' : a.p.mgr ? 'mgr' : 'staff'), f = a.face && a.job && !a.path.length; p.setCarry(a.carry, a.carry2); p.pose(dt, { x: a.x, z: a.z, ang: f ? Math.atan2(a.face[0] - a.x, a.face[1] - a.z) : a.moving ? a.dir : a.job ? p.ang : 0, move: a.moving && a.path.length, work: a.work > 0 && !a.carry || a.work > 0 && a.job && a.job.type === 'cook' }) }
-    for (const q of day.parties) q.guests.forEach((g, i) => { const p = this.who(g.id, g.look, 'guest'), t = q.table; p.setCarry(null); p.pose(dt, { x: g.sit ? t.x + (i ? .92 : -.92) : g.x, z: g.z, ang: g.sit ? (i ? -PI / 2 : PI / 2) : g.moving ? g.dir : 0, move: g.moving, sit: g.sit, eat: q.state === 'eat', mad: q.pat < .25 || q.mad }); if (g.served && q.state !== 'leave') this.item('g' + g.id, q.state === 'eat' && q.eat < 2 ? 'dirty' : g.dish, t.x + (i ? .27 : -.27), .6, t.z, .85) });
+    for (const q of day.parties) q.guests.forEach((g, i) => { const p = this.who(g.id, g.look, 'guest'), t = q.table; p.setCarry(null); p.pose(dt, { x: g.sit ? t.x + (i ? .92 : -.92) : g.x, z: g.z, ang: g.sit ? (i ? -PI / 2 : PI / 2) : g.moving ? g.dir : 0, move: g.moving, sit: g.sit, eat: q.state === 'eat', work: q.state === 'rude', mad: q.pat < .25 || q.mad || q.state === 'rude' }); if (q.state === 'rude' && Math.random() < dt * 4) this.puff(g.x, 1.3, g.z, '#e2473c'); if (g.served && q.state !== 'leave') this.item('g' + g.id, q.state === 'eat' && q.eat < 2 ? 'dirty' : g.dish, t.x + (i ? .27 : -.27), .6, t.z, .85) });
     for (const t of day.tables) if (t.dirty && !t.party) for (let i = 0; i < t.dirty; i++) this.item('d' + t.i + i, 'dirty', t.x + (i ? .26 : -.26), .6, t.z + (i ? .1 : -.06), .8);
     for (const k of day.tickets) if (k.state === 'counter') this.item('c' + k.id, k.dish, day.slotX(k.slot), .78, 3);
     for (const v of day.stoves) if (v.item) { const b = v.item.state === 'burnt', y = v.kind === 'pot' ? .96 : v.kind === 'oven' ? .72 : .84, m = this.item('s' + v.i, v.item.dish, v.x, y, v.kind === 'oven' ? .5 : 0, .85); if (Math.random() < dt * (b ? 9 : v.item.state === 'ready' ? 6 + v.item.danger * 8 : 3)) this.puff(v.x, 1.15, 0, b || v.item.danger > .6 ? '#5a5350' : '#ffffff') }
     const n = Math.min(6, day.dirty); for (let i = 0; i < n; i++) this.item('w' + i, 'dirty', day.sinks[0].x + (i % 2 ? .1 : -.08), .8 + i * .075, .05, .75);
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } for (const [k, m] of this.items) if (!m.userData.seen) { this.dyn.remove(m); this.items.delete(k) }
-    this.light(day.t / SIM.DAY_T); this.stepFx(dt);
+    this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
   }
   idle(s, dt) { // 장사 전: 사장과 알바가 가게에 서 있다
     const L = this.L; for (const p of this.people.values()) p.seen = false; [{ id: 'boss', look: s.boss.look, k: 'boss' }, ...s.staff.map(p => ({ id: p.id, look: p.look, k: p.mgr ? 'mgr' : 'staff' }))].forEach((a, i) => { const p = this.who(a.id, a.look, a.k); p.setCarry(null); const n = s.staff.length + 1, x = (L.W - 1) / 2 + (i - (n - 1) / 2) * Math.min(1, (L.W - 1) / n); p.pose(dt, { x, z: 4, ang: 0 }) });
-    for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.light(.12); this.stepFx(dt);
+    for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.tip(false, dt); this.light(.12); this.stepFx(dt);
   }
+  tip(on, dt) { const b = this.bin, t = on ? PI / 2 - .1 : 0; b.rotation.z += (t - b.rotation.z) * Math.min(1, dt * 9); b.position.y = Math.abs(Math.sin(b.rotation.z)) * .24; this.litter.visible = on }
   light(t) { const e = clamp((t - .62) / .38, 0, 1); this.sun.color.set('#fff4de').lerp(col.set('#ff9a5c'), e); this.sun.intensity = .42 - e * .14; this.hemi.color.set('#ffffff').lerp(col.set('#c3b4f2'), e * .75); this.hemi.intensity = .6 - e * .05 }
   puff(x, y, z, c) { const m = new T.Mesh(geo.puff || (geo.puff = new T.SphereGeometry(.1, 7, 5)), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55 })); m.position.set(x + (Math.random() - .5) * .3, y, z + (Math.random() - .5) * .3); this.dyn.add(m); this.fx.push({ m, t: 0, T: 1.1 }) }
   stepFx(dt) { this.fx = this.fx.filter(f => { f.t += dt; const k = f.t / f.T; f.m.position.y += dt * .7; f.m.scale.setScalar(.6 + k * 1.5); f.m.material.opacity = .5 * (1 - k); if (k >= 1) { this.dyn.remove(f.m); f.m.material.dispose() } return k < 1 }) }
