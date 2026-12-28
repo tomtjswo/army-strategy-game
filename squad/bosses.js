@@ -69,6 +69,22 @@ const B = {
     { id: 'judge', n: '하늘의 심판', m: 'bRaise', t: 'multi', ct: 4, x: .58, fl: .3, c: '#fff0a0', d: '빛기둥으로 네 명까지 내리쳐요' },
     { id: 'wood', n: '생명의 빛', m: 'bRaise', t: 'self', heal: .06, guard: 2.5, c: '#c8ffd0', d: '체력을 6% 되찾고 잠시 단단해져요' },
     { id: 'orbs', n: '창조의 별', m: 'bCast', t: 'rand', x: .46, ht: 7, gap: .13, fl: .42, c: '#e0c0ff', d: '쫓아가는 별 7개를 날려요' }] },
+  '요정 여왕': { c: '#e0a0ff', rage: '요정 여왕의 날개가 활짝 펴진다!', sk: [
+    { id: 'gale', n: '날개 돌풍', m: 'bSpin', t: 'all', x: .23, ht: 4, gap: .25, fl: .08, slow: 2.5, c: '#a0ffd8', d: '날개 바람으로 모두를 네 번 치고 2.5초 동안 느리게 해요' },
+    { id: 'root', n: '가시덩굴', m: 'bRoot', t: 'multi', ct: 4, x: .56, fl: .15, stun: .5, c: '#5ad07a', d: '네 명까지 발밑에서 가시덩굴이 솟아 0.5초 묶어요' },
+    { id: 'orbs', n: '요정 불빛', m: 'bCast', t: 'rand', x: .46, ht: 7, gap: .13, fl: .42, c: '#ffc8f4', d: '쫓아가는 빛 7개를 날려요' }] },
+  '해골 선장': { c: '#7affd0', rage: '해골 선장이 총공격을 외친다!', sk: [
+    { id: 'bomb', n: '함포 사격', m: 'bRoar', t: 'rand', x: .5, ht: 6, gap: .16, fl: .5, c: '#ff9a4a', d: '포탄 6개를 아무 데나 떨어뜨려요' },
+    { id: 'blink', n: '저주받은 칼', m: 'bBlink', t: 'blink', x: 1.25, fl: .2, c: '#7affd0', d: '맨 뒤 병사 앞에 나타나 크게 베고 돌아와요' },
+    { id: 'coin', n: '금화 폭우', m: 'bRaise', t: 'rand', x: .44, ht: 8, gap: .13, fl: .35, c: '#ffd84a', d: '금화 여덟 무더기를 아무 데나 쏟아요' }] },
+  '기계 황제': { c: '#3af0e8', rage: '기계 황제가 최대 출력으로 돌아간다!', sk: [
+    { id: 'beam', n: '섬멸 광선', m: 'bBeam', t: 'all', x: .62, fl: .25, c: '#ff4ac0', d: '한 줄기 광선으로 모두를 꿰뚫어요' },
+    { id: 'armor', n: '방어막 가동', m: 'bRaise', t: 'self', heal: .05, guard: 3, c: '#3af0e8', d: '체력을 5% 되찾고 3초 동안 단단해져요' },
+    { id: 'storm', n: '전류 방출', m: 'bRoar', t: 'rand', x: .42, ht: 9, gap: .13, fl: .1, c: '#ffe86a', d: '번개 아홉 줄기를 아무 데나 내리쳐요' }] },
+  '금서의 마왕': { c: '#d08aff', rage: '금서의 마지막 장이 펼쳐진다!', sk: [
+    { id: 'saw', n: '책장 칼날', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#f4e0b0', d: '날카로운 책장을 날려 네 명까지 베어요' },
+    { id: 'breath', n: '잉크 해일', m: 'bBreath', t: 'all', x: .3, ht: 3, gap: .28, fl: .15, slow: 3, c: '#5a5ae0', d: '검은 잉크로 모두를 세 번 덮쳐 3초 동안 느리게 해요' },
+    { id: 'sun', n: '이야기의 끝', m: 'bSun', t: 'all', x: .86, fl: .5, stun: .5, c: '#c05aff', d: '검은 달을 떨어뜨려 모두를 치고 0.5초 기절시켜요' }] },
   /* 전직 시련의 탑 */
   '시련의 문지기': { c: '#bcd0f0', rage: '문지기가 힘을 드러낸다!', sk: [
     { id: 'rock', n: '돌덩이 던지기', m: 'bThrow', t: 'zone', r: 1.9, x: 1.2, fl: .42, c: '#d8e0f0', d: '큰 돌을 던져요' },
