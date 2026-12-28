@@ -136,9 +136,11 @@ const owner = (S, id) => ROLES.find(r => SLOTS.some(s => S.eq[r][s] && S.eq[r][s
 function gain(S, m) { S.stones += m.stones; S.dust += m.dust }
 /* 알아서 챙기기(set.gear): 더 좋은 장비는 바로 끼우고, 남는 장비는 분해한다.
    잠근 것, 영웅·전설, 레벨이 모자라 아직 못 끼는 더 좋은 장비는 남긴다 */
-/* a 가 b 보다 좋은가: 레벨과 등급이 모두 같거나 높고 하나라도 높으면 강화와 상관없이 a. 서로 엇갈리면 능력치 합으로 */
+/* a 가 b 보다 좋은가: 레벨과 등급이 모두 같거나 높고 하나라도 높으면 강화와 상관없이 a.
+   등급이 낮은 a 는 한 등급 아래이면서 10레벨 이상 높고 능력치도 나을 때만. 두 등급 이상 낮으면 레벨이 아무리 높아도 안 바꾼다.
+   등급이 높고 레벨이 낮은 a 는 능력치로 */
 const over = (a, b) => a.t >= b.t && a.q >= b.q && (a.t > b.t || a.q > b.q);
-const better = (a, b) => !b || over(a, b) || !over(b, a) && score(a) > score(b);
+const better = (a, b) => !b || over(a, b) || !over(b, a) && (a.q >= b.q || b.q - a.q === 1 && a.t - b.t >= 2) && score(a) > score(b);
 const spare = (S, i) => !i.k && i.q < 3 && !!S.eq[i.r][i.s] && !better(i, S.eq[i.r][i.s]);
 function tidy(S) { const n = autoEquip(S), m = dismantle(S, S.bag.filter(i => spare(S, i)).map(i => i.id)); return { n, k: m.n } }
 /* 가방에 넣기. 자동 분해 등급이거나 가방이 꽉 차면 재료로 바뀐다. */
@@ -172,13 +174,12 @@ function equip(S, id, r) {
 function autoEquip(S) {
   let n = 0;
   SLOTS.forEach(s => {
-    ROLES.map(r => [r]).forEach(gr => {
-      const ok = i => i.s === s && i.r === gr[0] && tierLv(i.t) <= lvOf(S, gr[0]);
-      const before = gr.map(r => S.eq[r][s]).filter(Boolean);
-      const w = before.concat(S.bag.filter(ok)), all = w.filter(i => !w.some(o => over(o, i))).sort((a, b) => score(b) - score(a)), top = all.slice(0, gr.length);
-      S.bag = S.bag.filter(i => !top.includes(i));
-      before.forEach(i => { if (!top.includes(i)) S.bag.push(i) });
-      gr.forEach((r, i) => { const it = top[i] || null; if (it && !before.includes(it)) n++; if (it) it.n = 0; S.eq[r][s] = it });
+    ROLES.forEach(r => {
+      const old = S.eq[r][s], w = S.bag.filter(i => i.s === s && i.r === r && tierLv(i.t) <= lvOf(S, r)).concat(old || []);
+      const all = w.filter(i => !w.some(o => over(o, i))).sort((a, b) => score(b) - score(a));
+      let it = old; for (let k = 0; k < 50; k++) { const b = all.find(i => i !== it && better(i, it)); if (!b) break; it = b }
+      if (it === old) return;
+      S.bag = S.bag.filter(i => i !== it); if (old) S.bag.push(old); it.n = 0; S.eq[r][s] = it; n++;
     });
   });
   return n;
