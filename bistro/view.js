@@ -275,6 +275,11 @@ class Person {
       case 'plate': return { a: [-1.5 + s(t * 5) * .12, -1.7 + s(t * 7) * .3], b: .16, y: s(t * 3.5) * .08 };
       case 'phone': return { p: [0, .62, .36], r: [-.7, 0, 0], a: [-1.35, -1.35], b: .14, y: 0 };
       case 'smoke': { const h = Math.max(0, Math.min(1, s(t * 1.1) * 2 + .4)); return { p: [.17 - h * .11, .5 + h * .28, .34 + h * .03], r: [0, 0, 0], a: [-.1, -.7 - h * 1.35], b: -h * .04, y: 0 } }
+      case 'hooray': return { a: [-2.75 + s(t * 11) * .25, -2.75 - s(t * 11) * .25], b: -.06, y: 0 };
+      case 'vow': return { a: [.3, -2.75 + s(t * 2.2) * .06], b: -.08, y: s(t * 1.6) * .05 };
+      case 'fist': return { a: [-1.75 + Math.max(0, s(t * 6)) * -.35, -1.75 + Math.max(0, s(t * 6)) * -.35], b: .04, y: 0 };
+      case 'heart': return { a: [.1, -1.75], b: .02, y: s(t * 1.8) * .05 };
+      case 'think': return { a: [-.9, -2.05], b: .05, y: s(t * 1.7) * .06 };
       case 'wave': return { a: [-.2, -2.7 + s(t * 9) * .35], b: 0, y: s(t * 4) * .06 };
     }
     return null;
@@ -396,7 +401,7 @@ class View {
   /* 카메라: 가게 전체가 pad 안쪽에 꼭 차게 */
   resize(w, h, pad) { this.w = w; this.h = h; this.pad = pad; this.r.setPixelRatio(Math.min(this.dpr(), this.q || 2)); this.r.setSize(w, h, false); this.fit(); this.close() }
   dpr() { return Math.max(devicePixelRatio || 1, this.fine || 1) } // fine: 모니터가 성겨도 이만큼은 촘촘하게 그린다
-  quality(q, shadow) { this.q = q; this.lite = q < 1.2 && this.dpr() > q || !shadow; if (this.city) this.city.max = this.lite ? 8 : 14; this.sun.castShadow = shadow; this.fr = 0; if (this.w) { this.r.setPixelRatio(Math.min(this.dpr(), q)); this.r.setSize(this.w, this.h, false) } }
+  quality(q, shadow) { this.q = q; this.lite = q < 1.2 && this.dpr() > q || !shadow; if (this.city && !this.empty) this.city.max = this.lite ? 8 : 14; this.sun.castShadow = shadow; this.fr = 0; if (this.w) { this.r.setPixelRatio(Math.min(this.dpr(), q)); this.r.setSize(this.w, this.h, false) } }
   fit() { // 장사할 때는 문 앞 줄까지 넣는다. 보는 방향이 어디든 가게가 화면에 꼭 차게 거리와 중심을 찾는다
     if (!this.L || !this.w) return; const ph = this.w < 600 && this.h > this.w, t0 = (ph ? 36 : (this.w - this.pad[1] - this.pad[3]) / (this.h - this.pad[0] - this.pad[2]) > 1.35 ? 41 : 54) * PI / 180, y0 = ph ? 0 : -.1; if (this.tilt === this.tilt0) this.tilt = t0; if (this.yaw === this.yaw0) this.yaw = y0; this.tilt0 = t0; this.yaw0 = y0; // 폰은 정면에서 낮게, 옆으로 넓은 화면은 눕혀 봐야 가게가 크게 찬다
     const { W, D, F: FF } = this.L, [t, r, b, l] = this.pad, w = Math.max(80, this.w - l - r), h = Math.max(80, this.h - t - b), c = this.cam, F = Math.tan(c.fov * PI / 360), tx = F * w / h, S = Math.sin(this.tilt), K = Math.cos(this.tilt), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), P = [];
@@ -440,6 +445,7 @@ class View {
     const L = this.L; for (const p of this.people.values()) p.seen = false; [{ id: 'boss', look: s.boss.look, k: 'boss', v: { k: s.wear } }, ...s.staff.map(p => ({ id: p.id, look: p.look, k: p.mgr ? 'mgr' : p.chief ? 'chief' : 'staff' }))].forEach((a, i) => { const p = this.who(a.id, a.look, a.k, a.v); p.setCarry(null); const [x, z] = SIM.standAt(L, i, s.staff.length + 1); p.pose(dt, { x, z, ang: Math.sin(i * 2.3) * .4 }) });
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.tip(false, dt); this.light(.12); this.stepFx(dt);
   }
+  street(on) { const c = this.city; if (this.empty === !on) return; this.empty = !on; c.max = on ? this.lite ? 8 : 14 : 0; for (const m of c.cars) m.m.visible = on; for (const p of c.pets) p.m.visible = on } // 이야기 중에는 거리를 비운다
   tip(on, dt) { const b = this.bin, t = on ? PI / 2 - .1 : 0; b.rotation.z += (t - b.rotation.z) * Math.min(1, dt * 9); b.position.y = Math.abs(Math.sin(b.rotation.z)) * .24; this.litter.visible = on }
   light(t) { const e = clamp((t - .62) / .38, 0, 1); this.sun.color.set('#fff4de').lerp(col.set('#ff9a5c'), e); this.sun.intensity = .42 - e * .14; this.hemi.color.set('#ffffff').lerp(col.set('#c3b4f2'), e * .75); this.hemi.intensity = .6 - e * .05; GLOW.emissiveIntensity = e * .75; this.sc.background.set('#cfe2ea').lerp(col.set(e > .6 ? '#8d83b5' : '#f3c3a0'), e * .8); if (this.sc.fog) this.sc.fog.color.copy(this.sc.background) }
   outside() { const o = []; for (const p of this.people.values()) if (p.g.position.z > this.L.D - .2) o.push(p.g.position); return o } // 가게 앞에 나와 있는 사람은 행인이 비켜 간다
