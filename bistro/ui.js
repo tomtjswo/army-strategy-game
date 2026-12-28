@@ -128,7 +128,7 @@ function extra() { const g = s.goal, l = day.led, n = S.goalNow(g, l), ok = g.n 
 $('cheer').onclick = () => { if (!day) return; if (day.cheer()) { SFX.play('cheer'); toast(`모두 힘내서 ${Math.round(day.cheerT)}초 동안 훨씬 빨리 일해요!`) } else toast('응원은 하루에 한 번만 할 수 있어요') };
 function crew(force) { const h = day.actors.map(a => (a.job ? (day.helping(a) ? '돕기: ' : '') + day.doing(a) : a.boss ? '눌러서 시켜요' : '할 일 찾는 중').replace(/^.*$/, t => day.mind(a) || t) + (a.boss && a.q.length ? ` +${a.q.length}` : '')); const k = h.join(); if (!force && k === ch) return; ch = k;
   if (force) $('crew').classList.toggle('two', day.actors.length < 3), $('crew').innerHTML = day.actors.map(a => `<div class="cr ${a.boss ? 'boss' : ''}"><img src="${a.boss ? view.face(a.p.look, 'boss', s.wear) : face(a.p)}" alt=""><span>${a.boss ? '사장님' : a.p.name + (a.p.role !== 'all' ? ` (${S.ROLE[a.p.role]})` : '')}<small></small></span></div>`).join(''); [...$('crew').querySelectorAll('small')].forEach((e, i) => { e.textContent = h[i]; e.closest('.cr').classList.toggle('help', day.helping(day.actors[i])) }) }
-const ctl = () => { $('pause').textContent = paused ? '계속' : '멈춤'; $('pause').classList.toggle('on', paused); $('spd').hidden = !s.up.fast; $('spd').textContent = speed + '배속' };
+const ctl = () => { $('ctl').hidden = $('spd').hidden = !s.up.fast; $('spd').textContent = speed + '배속' };
 const fastest = () => 1 + (s.up.fast || 0); // 배속은 후반에 사야 쓸 수 있다
 const SAY = { stove: '비어 있는 조리대가 없어요', plate: '깨끗한 그릇이 없어요. 설거지부터!', taken: '알바가 벌써 하고 있어요', full: '할 일이 너무 많이 밀렸어요', mine: '지금 하고 있어요' };
 function order(k) { if (!day || !k) return; const r = day.command(k); if (r === 'ok') { SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); toast(SAY[r]) } }
@@ -214,10 +214,6 @@ let tut = null; // { l: 남은 단계, i, el }
 function guide() { if (tut || s.day < 2) return; const ks = Object.keys(TUT).filter(k => !s.tut[k] && (k === 'shop' || s.open[k])); if (!ks.length) return; const l = ks.flatMap(k => TUT[k]()); for (const k of ks) s.tut[k] = 1; save(); tut = { l, i: 0 }; step() }
 function step() { const [t, , txt] = tut.l[tut.i], end = tut.i === tut.l.length - 1; if (tab !== t) { tab = t; seen = {}; page() } $('coach').hidden = $('spot').hidden = false;
   $('coach').innerHTML = `<p>${txt}</p><div>${end ? '' : '<button id="tx">그만 보기</button>'}<span>${tut.i + 1}/${tut.l.length}</span><button id="tn" class="buy">${end ? '알겠어요' : '다음'}</button></div>`; on('tn', () => { SFX.play('tap'); ++tut.i < tut.l.length ? step() : unguide() }); on('tx', () => { SFX.play('tap'); unguide() }); aim(1) }
-// 다른 데 갔다 오면 멈춰 있다. 어디를 눌러야 이어지는지 짚어 준다
-let away = false; function unback() { if (away) { away = false; $('coach').hidden = $('spot').hidden = true } }
-function back() { away = true; const c = $('coach'), q = $('spot'), o = $('pause').getBoundingClientRect(); c.hidden = q.hidden = false; c.innerHTML = `<p>자리를 비운 동안 장사를 멈춰 뒀어요.<br>오른쪽 아래 <b>계속</b>을 누르면 이어서 해요.</p><div><button id="tn" class="buy">계속하기</button></div>`; on('tn', () => $('pause').click());
-  Object.assign(q.style, { left: o.left - 5 + 'px', top: o.top - 5 + 'px', width: o.width + 10 + 'px', height: o.height + 10 + 'px' }); c.className = 'ca'; Object.assign(c.style, { left: innerWidth - c.offsetWidth - 10 + 'px', top: Math.max(10, o.top - c.offsetHeight - 20) + 'px' }); c.style.setProperty('--a', S.clamp(o.left + o.width / 2 - c.offsetLeft, 24, c.offsetWidth - 24) + 'px') }
 function unguide() { tut = null; $('coach').hidden = $('spot').hidden = true }
 function aim(first) { // 짚어 줄 칸을 따라다닌다. 물건을 사서 화면이 다시 그려져도 맞게 찾는다
   if (!tut) return; const q = tut.l[tut.i], e = document.querySelector(q[1]), b = e && (e.closest('.row,.it') || e); if (!b || tab !== q[0]) { $('spot').hidden = true; if (!first) return } if (!b) return;
@@ -243,10 +239,10 @@ const PIC = { tap: '<path d="M9 21l-4-6 2-1.500 2 2V6.500a1.700 1.700 0 0 1 3.40
 const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다른 브라우저로 열기'], ['plus', '홈 화면에 추가']] : inst ? [['tap', '위 버튼 누르기'], ['down', '설치 누르기'], ['ok', '아이콘으로 열기']] : IOS ? [['share', '공유 버튼'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : MOB ? [['menu', '브라우저 메뉴'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : [['web', '크롬에서 열기'], ['down', '주소창 설치 아이콘'], ['ok', '설치 누르기']];
   $('easy').hidden = $('tapp').hidden || !!store.get('bistro-easy'); $('easy').innerHTML = `<b>홈 화면에 추가하는 법</b><button id="ex" aria-label="안내 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><ol>${l.map(([p, t]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[p]}</svg><span>${t}</span></li>`).join('')}</ol>`; on('ex', () => { store.set('bistro-easy', '1'); appBtn() }) };
 // 웹 주소는 ?v=, 미리보기 링크는 data-v에 버전이 적혀 있다
-const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0;
+const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0; const news = () => { $('newp').hidden = !(newV > VER) || mode !== 'play' };
 // 메인 화면이면 바로 새로 연다. 같은 버전으로 두 번은 안 해서 끝없이 다시 열리는 일이 없다
 function autoUp() { let k; try { k = +sessionStorage.getItem('bistro-up') } catch (e) { k = newV } if (!newV || mode !== 'title' || !$('modal').hidden || k === newV) return false; try { sessionStorage.setItem('bistro-up', newV) } catch (e) { return false } location.reload(); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['폰에서 가게가 조금 더 크게 보여요', '"제가 먼저 왔어요" 대사를 없앴어요']], ['지난번에 바뀐 것', ['구글로 로그인하면 아이디마다 가게가 저장돼요', '다른 기기에서도 이어서 할 수 있어요', '기다리는 손님 표시가 작아졌어요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['폰에서 가게를 정면에서 더 크게 보여요', '게임 중에도 패치를 확인하고 바로 받을 수 있어요', '멈춤 버튼을 없앴어요. 다른 데 갔다 오면 저절로 이어져요']], ['지난번에 바뀐 것', ['구글로 로그인하면 아이디마다 가게가 저장돼요', '"제가 먼저 왔어요" 대사를 없앴어요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
@@ -259,9 +255,9 @@ function patch(back) {
 let inst = null; const appBtn = () => { $('tapp').hidden = !APP || INNER || solo(); $('tver').innerHTML = verBtns(); $('tpat').hidden = false; $('tpat').textContent = `버전 ${VER}, 패치 확인`; easy(); if (mode === 'title' && view) size() };
 if (APP) {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; appBtn() }); addEventListener('appinstalled', () => { inst = null; appBtn(); toast('홈 화면에 추가했어요! 이제 아이콘으로 열어 보세요', 4000) });
-  // 켜 둔 채로 며칠을 써도 새 버전을 놓치지 않게 한다. 다시 돌아올 때와 10분마다 확인한다
-  const look = () => latest().then(n => { if (!(n > VER)) return; const first = !newV; newV = n; if (!autoUp() && first && mode === 'play' && !day) page(1) });
-  look(); setInterval(look, 6e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) look() });
+  // 켜 둔 채로 며칠을 써도 새 버전을 놓치지 않게 한다. 다시 돌아올 때와 3분마다 확인한다
+  const look = () => latest().then(n => { if (!(n > VER)) return; const first = newV !== n; newV = n; news(); if (autoUp() || !first || mode !== 'play') return; toast('새 패치가 나왔어요! 위쪽의 새 패치 버튼을 누르면 바로 받아요', 5000); if (!day) page(1) });
+  look(); setInterval(look, 18e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) look() });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.storage?.persist?.().catch(() => {});
 }
 async function install() {
@@ -278,8 +274,8 @@ const modal = h => { $('modal').innerHTML = h; $('modal').hidden = false; $('mod
 const box = (t, h) => `<div role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}</div>`, on = (id, f) => { const e = $(id); if (e) e.onclick = () => { SFX.wake(); SFX.play('tap'); f(e) } };
 function menu() {
   const was = paused; paused = true; if (day) ctl();
-  modal(box('잠깐 쉬어요', `<p>${s.name}, ${s.day}일차. ${slot}번 칸에 ${day ? '오늘 아침까지 저장돼 있어요.' : '저장했어요.'}</p><button class="cta" id="m1">계속하기</button><button class="cta alt" id="m2">설정</button><button class="cta alt" id="m3">하는 법</button><button class="cta alt" id="m4">저장 코드 복사</button><button class="cta alt" id="m5">메인 화면으로</button>${day ? '<p class="note">장사 중에 나가면 오늘은 아침부터 다시 해요.</p>' : ''}`)); save();
-  on('m1', () => { shut(); paused = was; if (day) ctl() }); on('m2', () => settings(() => { paused = was; menu() })); on('m3', () => intro(() => { paused = was; menu() })); on('m4', () => codeOut(day ? dawn : s, () => { paused = was; menu() })); on('m5', title);
+  modal(box('잠깐 쉬어요', `<p>${s.name}, ${s.day}일차. ${slot}번 칸에 ${day ? '오늘 아침까지 저장돼 있어요.' : '저장했어요.'}</p><button class="cta" id="m1">계속하기</button><button class="cta ${newV > VER ? 'gold' : 'alt'}" id="m6">${newV > VER ? `새 패치 받기 (버전 ${newV})` : `패치 확인 (지금 버전 ${VER})`}</button><button class="cta alt" id="m2">설정</button><button class="cta alt" id="m3">하는 법</button><button class="cta alt" id="m4">저장 코드 복사</button><button class="cta alt" id="m5">메인 화면으로</button>${day ? '<p class="note">장사 중에 나가면 오늘은 아침부터 다시 해요.</p>' : ''}`)); save();
+  on('m1', () => { shut(); paused = was; if (day) ctl() }); on('m2', () => settings(() => { paused = was; menu() })); on('m3', () => intro(() => { paused = was; menu() })); on('m4', () => codeOut(day ? dawn : s, () => { paused = was; menu() })); on('m5', title); on('m6', () => patch(() => { paused = was; menu() }));
 }
 function settings(back) {
   const sl = (k, n) => `<label class="sl"><span>${n}</span><input type="range" id="v-${k}" min="0" max="100" step="5" value="${Math.round(set[k] * 100)}"><b id="n-${k}">${Math.round(set[k] * 100)}</b></label>`, sw = (k, n, d) => `<button class="sw ${set[k] ? 'on' : ''}" id="s-${k}" role="switch" aria-checked="${set[k]}"><span>${n}<small>${d}</small></span><i></i></button>`;
@@ -317,7 +313,7 @@ const CH = { same: (a, b) => bare(JSON.stringify(a)) === bare(JSON.stringify(b))
 /* 메인 화면: 뒤에서는 시범 가게가 진짜로 장사한다 */
 const DEMO = () => { const o = S.fresh(), st = [1, 2, 3, 6, 8][Math.random() * 5 | 0]; o.day = [3, 10, 17, 24][Math.random() * 4 | 0]; o.lv = 2; o.tables = 6; o.rating = 4.6; o.up.deco = 4; o.up.plate = 6; o.up.fire = 2; o.style = st; o.st = { pot: 2, grill: 2, fry: 1, oven: 0 }; for (const d of ['tteok', 'gimbap', 'rice', 'egg', 'jjigae', 'udon', 'curry', 'tonkatsu', 'pajeon']) o.menu[d] = 1; for (const [r, i] of [['kitchen', 1], ['hall', 2], ['all', 3]]) o.staff.push(S.mkStaff({ id: 'demo' + i, cook: 6, speed: 5, hand: 6, role: r, pay: 1, days: 9 })); return o };
 function title() {
-  unguide(); mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
+  $('newp').hidden = true;  unguide(); mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
   front(); if (autoUp()) return; s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function front() { // 메인 화면의 버튼들
@@ -345,9 +341,9 @@ function line(h) { const W = 320, H = 70, X = i => 8 + i * (W - 16) / Math.max(1
 $('gear').onclick = () => { SFX.play('tap'); if (mode === 'play' && $('modal').hidden) menu() };
 $('tabs').onclick = $('sub').onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g, t = g ? g === 'crew' && !s.open.crew && s.open.me ? 'me' : Object.keys(GRP[g])[0] : b.dataset.t; unguide(); tab = t; seen = {}; page(); SFX.play('tab') };
 $('page').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); ACT[a](...r) };
-$('open').onclick = start; $('pause').onclick = () => { paused = !paused; ctl(); if (!paused) unback() }; $('spd').onclick = () => { speed = speed % fastest() + 1; set.speed = speed; applySet(); ctl() };
+$('open').onclick = start; $('spd').onclick = () => { speed = speed % fastest() + 1; set.speed = speed; applySet(); ctl() };
 addEventListener('pointerdown', () => SFX.wake(), true);
-addEventListener('keydown', e => { if (!day) return; if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('pause').click() } if (e.code === 'Escape' && $('modal').hidden) { menu(); return } if (e.key >= 1 && e.key <= fastest()) { speed = +e.key; ctl() } });
+addEventListener('keydown', e => { if (!day) return; if (e.code === 'Escape' && $('modal').hidden) { menu(); return } if (e.key >= 1 && e.key <= fastest()) { speed = +e.key; ctl() } });
 { const cv = $('gl'), pt = new Map(); let mv = 0, pd = 0;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 1) mv = 0; else { mv = 99; const [a, b] = [...pt.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]) } });
   cv.addEventListener('pointermove', e => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; mv += Math.abs(dx) + Math.abs(dy); p[0] = e.clientX; p[1] = e.clientY;
@@ -360,8 +356,8 @@ function tapFloor(px, py) { // 물건을 눌러도 되고, 빈 바닥을 누르�
 
 function size() { if (!view) return;
   const w = innerWidth, h = innerHeight, side = w >= 760 && w > h; if ((view.near = mode === 'title' ? 0 : $('prep').hidden ? 2 : 1, mode === 'title')) { const m = $('tm').offsetHeight, l = $('logo').offsetHeight; return view.resize(w, h, side ? [20, 20, 20, Math.min(460, w * .42)] : [l + 24, 6, m + 34, 6]) }
-  const p = !$('prep').hidden, t = $('hud').offsetHeight; view.resize(w, h, [t + (p ? 6 : h < 480 ? 54 : 74), p && side ? 404 : 4, p ? (side ? 10 : $('prep').offsetHeight + 4) : $('work').offsetHeight + 6, 4]) }
-addEventListener('resize', () => { size(); if (away) back() }); document.addEventListener('visibilitychange', () => { if (document.hidden && day && !paused && $('modal').hidden) { paused = true; ctl(); back() } }); // 다른 데 보는 동안 장사가 흘러가지 않게
+  const p = !$('prep').hidden, t = $('hud').offsetHeight; news(); $('newp').style.top = p && side ? '' : t + (p ? 8 : h < 480 ? 62 : 80) + 'px'; $('newp').style.left = '10px'; if (p && side) $('newp').style.top = t + 8 + 'px'; view.resize(w, h, [t + (p ? 6 : h < 480 ? 54 : 74), p && side ? 404 : 4, p ? (side ? 10 : $('prep').offsetHeight + 4) : $('work').offsetHeight + 6, 4]) }
+$('newp').onclick = () => { if (!$('modal').hidden) return; SFX.play('tap'); patch(shut) }; addEventListener('resize', size); // 다른 데 보는 동안에는 화면이 안 그려져 장사도 멈추고, 돌아오면 저절로 이어진다
 
 let last = 0, slowN = 0, frN = 0, frT = 0, q0 = null, rushT = 0; function frame(now) {
   requestAnimationFrame(frame); if (now - last < 10.5) return; const raw = now - last, dt = Math.min(.1, raw / 1000 || 0); last = now;
