@@ -33,7 +33,7 @@ window.SFX = (() => {
     const ch = C[u.ch[(i >> 3) % 8]], l = u.lead[i % 64]; tone(K, hz(ch[u.arp[i % 4]]), 0, e * 1.8, .1, 'triangle'); if (i % 4 === 0) tone(K, hz(ch[0] - 24 + (i % 8 ? 7 : 0)), 0, e * 3, .2, 'triangle'); if (l) { tone(K, hz(l), 0, e * 2.4, .15); tone(K, hz(l + 12), 0, e * .8, .035) } if (u.hat && (i % 2 || u.hat > 1)) hiss(K, 0, .04, .14, 7000);
   }
   // 아이폰은 옆의 무음 스위치가 켜져 있으면 게임 소리를 막는다. 음악 앱처럼 나오게 한다
-  let stuck = 0, tryT = -1e9, late = null, hush = null;
+  let born = 0, still = 0, clock = -1, late = null, hush = null;
   function loud() {
     if (navigator.audioSession) { try { navigator.audioSession.type = 'playback' } catch (e) {} return }
     if (hush || !(/iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return;
@@ -42,17 +42,24 @@ window.SFX = (() => {
   }
   let c, fx, bg, timer, song = null, pos = 0, next = 0, vol = { sfx: .7, bgm: .4 }; const last = {}, curve = v => v * v * 1.1, soft = v => v ** 1.4 * .5; // 음악은 끝까지 올려도 찢어지지 않게
   function wire(ctx) { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .15; lim.connect(ctx.destination); const a = ctx.createGain(), b = ctx.createGain(); a.gain.value = curve(vol.sfx); b.gain.value = soft(vol.bgm); a.connect(lim); b.connect(lim); return [a, b] }
-  function pump() { if (!c || c.state !== 'running' || !song || document.hidden || !vol.bgm) { if (c) next = c.currentTime + .1; return } const u = TUNE[song], e = 30 / u.bpm; if (next < c.currentTime) next = c.currentTime + .05; while (next < c.currentTime + .35) { beat({ c, o: bg, t: next, g: BG }, u, pos++, e); next += e } }
+  function pump() { if (c && c.state === 'running' && !document.hidden) { still = c.currentTime === clock ? still + 1 : 0; clock = c.currentTime } if (!c || c.state !== 'running' || !song || document.hidden || !vol.bgm) { if (c) next = c.currentTime + .1; return } const u = TUNE[song], e = 30 / u.bpm; if (next < c.currentTime) next = c.currentTime + .05; while (next < c.currentTime + .35) { beat({ c, o: bg, t: next, g: BG }, u, pos++, e); next += e } }
   return {
     NAME, names: Object.keys(S), tunes: Object.keys(TUNE),
-    // 폰은 손가락을 뗄 때만 소리를 켜게 해 준다. 전화나 다른 앱 때문에 끊긴 소리도 여기서 되살린다
-    wake() { try {
-      if (navigator.userActivation && !navigator.userActivation.isActive) return;
-      if (c && (c.state === 'closed' || c.state !== 'running' && stuck > 2)) { try { c.close() } catch (e) {} c = null } // 여러 번 눌러도 안 켜지면 새로 만든다
-      if (!c) { stuck = 0; loud(); c = new (window.AudioContext || window.webkitAudioContext)(); [fx, bg] = wire(c); const m = c; c.onstatechange = () => { if (m === c && c.state === 'running') { stuck = 0; if (late && performance.now() - late[1] < 700) this.play(late[0]); late = null } }; clearInterval(timer); timer = setInterval(pump, 100) }
+    // 폰은 손가락을 떼거나 눌렀을 때만 소리를 켜게 해 준다. 막힌 채로 만들어진 것은 되살아나지 않을 수 있어서, 누를 때 안 켜져 있으면 바로 새로 만든다
+    wake(e) { try {
+      const real = !e || ['click', 'touchend', 'keydown'].includes(e.type) || e.pointerType === 'mouse'; if (!real) return; const now = performance.now();
+      const dead = c && (c.state === 'closed' || c.state !== 'running' && now - born > 800 || still > 12);
+      if (!c || dead && (!e || e.type !== 'touchend')) this.make();
       if (hush && hush.paused) hush.play().catch(() => {});
-      if (c.state !== 'running') { if (performance.now() - tryT > 500) { stuck++; tryT = performance.now() } const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); c.resume()?.catch?.(() => {}) }
-    } catch (e) {} },
+      if (c.state !== 'running') { const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); c.resume()?.catch?.(() => {}) }
+    } catch (x) {} },
+    first() { try { if (!c || c.state !== 'running') { this.make(); this.wake() } } catch (x) {} }, // 시작 화면을 눌렀을 때. 아직 안 켜졌으면 이 누름으로 새로 켠다
+    make() {
+      if (c) { c.onstatechange = null; try { c.close()?.catch?.(() => {}) } catch (x) {} } loud(); born = performance.now(); still = 0; clock = -1; const m = c = new (window.AudioContext || window.webkitAudioContext)(); [fx, bg] = wire(c); next = 0;
+      c.onstatechange = () => { if (m === c && c.state === 'running') { if (late && performance.now() - late[1] < 700) this.play(late[0]); late = null } }; clearInterval(timer); timer = setInterval(pump, 100);
+    },
+    // 켜자마자 소리를 내도 되는 기기(설치한 앱 등)에서는 누르지 않아도 나온다
+    auto() { try { if (!c && !/iP(hone|ad|od)/.test(navigator.userAgent)) { this.make(); c.resume()?.catch?.(() => {}) } } catch (x) {} },
     back() { if (document.hidden) { if (hush) hush.pause() } else if (c && c.state !== 'running') c.resume()?.catch?.(() => {}) },
     play(k) { if (S[k] && c && c.state !== 'running') late = [k, performance.now()]; if (!S[k] || !c || c.state !== 'running' || !vol.sfx || performance.now() - (last[k] || 0) < (GAP[k] || 90)) return false; last[k] = performance.now(); S[k]({ c, o: fx, t: c.currentTime, g: G[k] }); return true },
     music(k) { if (song !== k) { song = k; pos = 0 } }, get song() { return song }, get state() { return c ? c.state : 'none' },

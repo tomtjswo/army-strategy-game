@@ -245,7 +245,7 @@ function autoUp() { if (mode !== 'title' || !$('modal').hidden || !upNow()) retu
 // 패치를 받은 뒤에는 하던 가게로 바로 돌아온다
 const comeBack = () => { if (mode === 'play') try { sessionStorage.setItem('bistro-go', JSON.stringify([slot, tab, VER])) } catch (e) {} };
 function resume() { let g; try { g = JSON.parse(sessionStorage.getItem('bistro-go')); sessionStorage.removeItem('bistro-go') } catch (e) {} if (!g || !readSlot(g[0])) return false; enter(g[0]); if (!tut && Object.values(GRP).some(o => g[1] in o)) { tab = g[1]; page() } if (!tut && g[2] < VER) toast(`저장하고 패치했어요! 지금은 버전 ${VER}이에요`, 4000); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['말풍선 숫자를 "만들 요리 2개", "설거지 2개"처럼 알기 쉽게 바꿨어요']], ['지난번에 바뀐 것', ['폰에서 소리가 안 나던 문제를 고쳤어요', '아이폰 무음 스위치가 켜져 있어도 소리가 나요. 끄려면 설정에서 줄여 주세요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['폰에서 화면을 한 번 누르면 바로 음악과 소리가 나와요', '설정에 들어가지 않아도 돼요']], ['지난번에 바뀐 것', ['말풍선 숫자를 "만들 요리 2개", "설거지 2개"처럼 알기 쉽게 바꿨어요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); comeBack(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
@@ -345,7 +345,7 @@ $('gear').onclick = () => { SFX.play('tap'); if (mode === 'play' && $('modal').h
 $('tabs').onclick = $('sub').onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g, t = g ? g === 'crew' && !s.open.crew && s.open.me ? 'me' : Object.keys(GRP[g])[0] : b.dataset.t; unguide(); tab = t; seen = {}; page(); SFX.play('tab') };
 $('page').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); ACT[a](...r) };
 $('open').onclick = start; $('spd').onclick = () => { speed = speed % fastest() + 1; set.speed = speed; applySet(); ctl() };
-for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => SFX.wake(), true); document.addEventListener('visibilitychange', () => SFX.back()); addEventListener('pageshow', () => SFX.back());
+for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, e => SFX.wake(e), true); document.addEventListener('visibilitychange', () => SFX.back()); addEventListener('pageshow', () => SFX.back());
 addEventListener('keydown', e => { if (!day) return; if (e.code === 'Escape' && $('modal').hidden) { menu(); return } if (e.key >= 1 && e.key <= fastest()) { speed = +e.key; ctl() } });
 { const cv = $('gl'), pt = new Map(); let mv = 0, pd = 0;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 1) mv = 0; else { mv = 99; const [a, b] = [...pt.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]) } });
@@ -370,9 +370,11 @@ let last = 0, slowN = 0, frN = 0, frT = 0, q0 = null, rushT = 0; function frame(
   else { view.idle(s, dt); aim(); marks() }
   if (mode === 'play') hud(); view.render();
 }
+// 폰은 한 번 눌러야 소리를 낼 수 있다. 처음 한 번을 여기서 받아 메인 화면부터 음악이 나오게 한다
+function gate() { if (SFX.state === 'running' || !set.sfx && !set.bgm) return; const b = document.createElement('button'), end = () => { clearInterval(t); b.remove(); document.body.classList.remove('gate') }, t = setInterval(() => SFX.state === 'running' && end(), 200); b.id = 'gate'; b.innerHTML = '<span>화면을 눌러 시작하기</span>'; b.onclick = () => { SFX.first(); SFX.play('open'); end() }; document.body.append(b); document.body.classList.add('gate') }
 function boot(h) {
   try { if (h && h.set) for (const k in set) if (typeof h.set[k] === typeof set[k]) set[k] = h.set[k];
-    s = DEMO(); view = new VIEW.View($('gl')); applySet(); const g = h && h.s && SLOTS.includes(h.slot) && S.sanitize(h.s); g ? enter(h.slot, g) : resume() || title(); if (APP && window.BCLOUD?.on) BCLOUD.init(CH); $('load').remove(); requestAnimationFrame(frame); document.fonts?.ready.then(size) }
+    s = DEMO(); view = new VIEW.View($('gl')); applySet(); const g = h && h.s && SLOTS.includes(h.slot) && S.sanitize(h.s); g ? enter(h.slot, g) : resume() || title(); if (APP && window.BCLOUD?.on) BCLOUD.init(CH); $('load').remove(); SFX.auto(); if (MOB) setTimeout(gate, 300); requestAnimationFrame(frame); document.fonts?.ready.then(size) }
   catch (e) { $('load').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; console.error(e) }
 }
 if (PHONE) phone(); else { const h = window.claude?.hot; h?.ready ? h.ready(boot) : boot(h?.data ?? {}) }
