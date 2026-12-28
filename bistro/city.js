@@ -69,7 +69,7 @@ class City {
     // 신호등: 기둥은 한 덩어리, 켜진 불만 따로
     this.lamps = []; const lamp = (x, z, dx, dz, main) => { A.push([cyl(.05, .07, 2.3, 8), '#4b4a57', x, 1.15, z], [box(dx ? 1.1 : .06, .06, dz ? 1.1 : .06), '#4b4a57', x + dx * .55, 2.26, z + dz * .55], [box(.3, .5, .3), '#33383d', x + dx, 2.1, z + dz]); const m = new T.Mesh(G('siglamp', () => [[sph(.17, 10), '#ffffff', 0, 0, 0]]), new T.MeshBasicMaterial()); put(m, x + dx, z + dz, 2.38); m.castShadow = false; this.lamps.push([m, main]) };
     lamp(C0 - .35, R0 - .3, 0, .9, 1); lamp(C1 + .35, R1 + .3, 0, -.9, 1); lamp(C1 + .35, R0 - .3, -.9, 0, 0); lamp(C0 - .35, R1 + .3, .9, 0, 0);
-    put(mesh(A), 0, 0); const b = new T.Mesh(kit.build(B), GLOW); b.receiveShadow = true; put(b, 0, 0);
+    put(mesh(A), 0, 0); const b = new T.Mesh(kit.build(B), GLOW); put(b, 0, 0);
     this.spawn();
   }
   sig() { const t = this.t % 24; return t < 11 ? [1, 0, 11 - t] : t < 13.5 ? [0, 0, 0] : t < 21.5 ? [0, 1, 21.5 - t] : [0, 0, 0] } // [찻길 초록, 옆길 초록, 남은 초]
