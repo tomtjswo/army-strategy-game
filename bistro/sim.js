@@ -57,8 +57,8 @@ const ST = { grill: { n: '불판', verb: '굽기', base: 60000, lv: 1 }, pot: { 
 const SIZE = [[8, 2, 2, 10000, 0], [8, 3, 3, 17000, 140000], [12, 3, 5, 28000, 360000], [12, 4, 7, 60000, 900000], [16, 4, 9, 110000, 2200000], [16, 5, 12, 180000, 5000000]];
 const SIZE_N = ['골목 분식집', '동네 밥집', '소문난 식당', '번화가 레스토랑', '유명 맛집', '전설의 대식당'];
 const UP = {
-  fire:   { n: '센 불',       d: '요리가 9% 빨리 익어요',            base: 50000,  g: 1.9, max: 5, lv: 1 },
-  timer:  { n: '주방 타이머', d: '음식이 타기까지 3초 더 버텨요',    base: 30000,  g: 1.9, max: 4, lv: 1 },
+  fire:   { n: '센 불',       d: '요리가 8% 빨리 익어요',            base: 50000,  g: 1.9, max: 5, lv: 1 },
+  timer:  { n: '주방 타이머', d: '음식이 타기까지 4초 더 버텨요',    base: 30000,  g: 1.9, max: 4, lv: 1 },
   fridge: { n: '신선 냉장고', d: '재료가 신선해져 맛이 올라요',      base: 50000,  g: 1.9, max: 5, lv: 1 },
   plate:  { n: '그릇 더 사기', d: '그릇이 3장 늘어요',               base: 18000,  g: 1.4, max: 14, lv: 1 },
   sink:   { n: '넓은 싱크대', d: '설거지가 25% 빨라져요',            base: 40000,  g: 1.9, max: 4, lv: 1 },
@@ -67,8 +67,9 @@ const UP = {
   ad:     { n: '전단지 홍보', d: '찾아오는 손님이 10% 늘어요',       base: 40000,  g: 1.9, max: 5, lv: 1 },
   fast:   { n: '배속 버튼',   d: '장사를 빨리 감을 수 있어요. 1단계는 2배속, 2단계는 3배속까지', base: 1500000, g: 3, max: 2, lv: 4 },
 };
-const STAT = { cook: '요리', speed: '발', hand: '손' };
-const STAT_D = { cook: '맛이 좋아지고 덜 태워요', speed: '걸음이 빨라요', hand: '손질·서빙·청소가 빨라요' };
+const STAT = { cook: '요리', speed: '발', hand: '손', sin: '성실', iq: 'IQ' }, SKILL = ['cook', 'speed', 'hand'], keysOf = p => p.pay || p.days ? Object.keys(STAT) : SKILL; // 성실과 IQ는 알바에게만 있다
+const iqN = l => 70 + l * 8, weak = l => Math.pow(Math.max(0, 7 - l) / 6, 1.4); // 7 이상이면 실수하지 않는다
+const STAT_D = { cook: '한 단계마다 맛이 4점씩 좋아지고, 다 익은 음식을 빨리 알아채요', speed: '한 단계마다 걸음이 8%쯤 빨라져요', hand: '한 단계마다 손질·서빙·청소가 12%쯤 빨라져요', sin: '낮으면 일하다 말고 가게 밖으로 나가서 쉬어요', iq: '낮으면 멍하니 있거나, 길을 헷갈리거나, 음식을 떨어뜨려요' };
 const ROLE = { all: '알아서', kitchen: '주방', hall: '서빙', clean: '정리' };
 const ROLE_T = { all: null, kitchen: ['cook', 'add', 'take', 'burnt', 'wash'], hall: ['order', 'serve', 'clear', 'persuade'], clean: ['clear', 'wash', 'burnt', 'sweep'] };
 const EVENT = {
@@ -95,6 +96,14 @@ const TRAIT = {
   clumsy: { n: '덜렁이', d: '치우다가 가끔 접시를 깨요', w: .72, bad: 1 },
   lazy:   { n: '느긋이', d: '일과 일 사이에 자주 쉬어요', w: .78, bad: 1 },
 };
+// 강화하면 무엇이 얼마나 달라지나. l단계일 때의 값을 글로 돌려준다
+const pc = v => Math.round(v * 100) + '%', FX = {
+  fire: l => '익는 시간 ' + pc(Math.pow(.92, l)), timer: l => `타기까지 ${12 + l * 4}초`, fridge: l => `맛 +${(l * 3.5).toFixed(1).replace('.0', '')}점`, plate: l => `그릇 ${6 + l * 3}장`, sink: l => '설거지 속도 ' + pc(1 + l * .25), washer: l => l ? `${(4 / l).toFixed(1).replace('.0', '')}초마다 한 장` : '없음', deco: l => '손님이 기다리는 시간 ' + pc(1 + l * .1), ad: l => '찾아오는 손님 ' + pc(1 + l * .1), fast: l => `${l + 1}배속까지`,
+  cheer: l => `응원 ${25 + l * 5}초`, talk: l => '설득 속도 ' + pc(1 + l * .4), lead: l => '모두의 일 속도 ' + pc(1 + l * .04), eye: l => '알아채는 시간 ' + pc(1 - l * .2),
+};
+const fxText = (k, l, max) => l >= max ? '지금 ' + FX[k](l) : `${FX[k](l)} → ${FX[k](l + 1)}`;
+/* 처음엔 잠겨 있다가 장사가 궤도에 오르면 열리는 것. f는 [지금, 목표] */
+const OPEN = { learn: { n: '새 요리 배우기', f: s => [Math.min(20, s.cnt.served), 20] }, crew: { n: '알바 뽑기', f: s => [Math.min(35, s.cnt.served), 35] } };
 const KIND = { hurry: { n: '급해요', p: 1.5 }, slow: { n: '느긋', p: .6 }, gourmet: { n: '미식가', p: 1 }, rude: { n: '진상', p: 1 }, student: { n: '학생', p: .9 }, tourist: { n: '관광객', p: .85 }, rich: { n: '부자', p: 1.2 } };
 // 사장과 매니저만 배우는 영구 강화. 비싼 대신 사라지지 않는다
 const PERK = {
@@ -106,20 +115,20 @@ const PERK = {
 const RUDE_T = 60;
 const PLATE = 2000, CHEER_T = 25;
 const NAMES = ['민지', '도윤', '하루', '서아', '지호', '보리', '유나', '태오', '솔이', '다온', '은찬', '수빈', '라희', '재이', '콩이', '나래', '준서', '별이', '로운', '초롱', '하준', '예나', '시우', '가을', '지안', '봄이', '유찬', '소율', '건우', '아라', '동하', '미소', '현우', '채린', '바다', '윤슬', '정우', '단비', '찬희', '루아'];
-const DAY_T = 300, TASK_N = { order: '주문받기', cook: '요리하기', add: '다음 재료 넣기', take: '불에서 꺼내기', burnt: '탄 냄비 닦기', serve: '서빙하기', clear: '테이블 치우기', wash: '설거지', persuade: '진상 설득하기', sweep: '쓰레기 치우기', calm: '손님 달래기' };
+const DAY_T = 300, TASK_N = { order: '주문받기', cook: '요리하기', add: '다음 재료 넣기', take: '불에서 꺼내기', burnt: '탄 냄비 닦기', serve: '서빙하기', clear: '테이블 치우기', wash: '설거지', persuade: '진상 설득하기', sweep: '쓰레기 치우기', scold: '알바 혼내기', calm: '손님 달래기' };
 
 /* ───── 저장되는 상태 ───── */
-const mkStaff = (o = {}) => ({ id: Math.random().toString(36).slice(2, 8), name: pick(NAMES), cook: 1, speed: 1, hand: 1, role: 'all', look: Math.random() * 1e6 | 0, ...o });
+const mkStaff = (o = {}) => ({ id: Math.random().toString(36).slice(2, 8), name: pick(NAMES), cook: 1, speed: 1, hand: 1, sin: 8, iq: 8, role: 'all', look: Math.random() * 1e6 | 0, ...o });
 function fresh() {
   const s = { v: 1, day: 1, money: 60000, rating: 3, lv: 1, tables: 3, st: { grill: 1, pot: 1, fry: 0, oven: 0 }, up: {}, menu: { ramen: 1, pork: 1 }, off: {},
     staff: [mkManager()], boss: { cook: 3, speed: 3, hand: 3, look: 7 }, cands: [], goal: null, ev: 'normal', hist: [], total: 0, best: 0, perk: { cheer: 0, talk: 0, lead: 0, eye: 0 }, name: '꼬마 식당', branch: 0, ach: {}, met: {}, cnt: { served: 0, five: 0, rude: 0, goal: 0, clean: 0 } };
   for (const k in UP) s.up[k] = 0;
-  s.cands = [mkCand(s), mkCand(s)]; s.goal = mkGoal(s); return s;
+  s.open = {}; s.goal = mkGoal(s); return s;
 }
 // 매니저는 가족 같은 사이라 일당이 없고 계약 기간도 없다. 알바는 이력서에 적힌 일당(pay)과 일할 날(days)을 따른다
 const mkManager = () => mkStaff({ name: '민지', cook: 4, speed: 4, hand: 4, mgr: true });
 const wage = p => p.mgr ? 0 : p.pay;
-const fair = p => 5500 + [p.cook, p.speed, p.hand].reduce((a, v) => a + 1050 * Math.pow(v, 1.18), 0);
+const fair = p => 5500 + [p.cook, p.speed, p.hand].reduce((a, v) => a + 1050 * Math.pow(v, 1.18), 0) + 450 * ((p.sin || 5) + (p.iq || 5) - 9);
 const trainCost = (l, perm) => Math.round(14000 * Math.pow(1.5, l - 1) * (perm ? 2.2 : 1) / 1000) * 1000, statMax = perm => perm ? 15 : 10; // 사장과 매니저는 비싸지만 15까지
 const perkCost = (s, k) => Math.round(PERK[k].base * Math.pow(PERK[k].g, s.perk[k]) / 1000) * 1000;
 const upCost = (k, l) => Math.round(UP[k].base * Math.pow(UP[k].g, l) / 1000) * 1000;
@@ -142,9 +151,9 @@ const INTRO = {
   low: ['처음이지만 열심히 할게요', '일찍 오고 늦게 갈게요', '이 집 단골이라 지원했어요', '용돈을 모으고 있어요'],
 };
 function mkCand(s) { // 실력도 부르는 일당도 제각각이라 잘 골라야 한다
-  const used = [...s.staff, ...(s.cands || [])].map(p => p.name), f = NAMES.filter(n => !used.includes(n)), t = Math.min(5.2, 1.2 + s.day / 13), r = () => clamp(Math.round(t + rnd(-1.4, 1.9) * (1 + t * .14)), 1, 9);
-  const p = mkStaff({ name: pick(f.length ? f : NAMES), cook: r(), speed: r(), hand: r(), days: pick(TERMS), keep: KEEP }), top = ['cook', 'speed', 'hand'].sort((a, b) => p[b] - p[a])[0];
-  if (Math.random() < .65) p.trait = pick(Object.keys(TRAIT));
+  const used = [...s.staff, ...(s.cands || [])].map(p => p.name), f = NAMES.filter(n => !used.includes(n)), t = Math.min(5.2, 1.2 + s.day / 13), r = () => clamp(Math.round(t + rnd(-1.4, 1.9) * (1 + t * .14)), 1, 9), m = () => clamp(Math.round(rnd(.6, 8.4) + t * .35), 1, 10);
+  const p = mkStaff({ name: pick(f.length ? f : NAMES), cook: r(), speed: r(), hand: r(), sin: m(), iq: m(), days: pick(TERMS), keep: KEEP }), top = ['cook', 'speed', 'hand'].sort((a, b) => p[b] - p[a])[0];
+  if (Math.random() < .65) p.trait = pick(Object.keys(TRAIT)); if (p.trait === 'lazy') p.sin = Math.min(p.sin, 3); if (p.trait === 'clumsy') p.iq = Math.min(p.iq, 4);
   p.pay = Math.round(fair(p) * rnd(.7, 1.4) * (p.trait ? TRAIT[p.trait].w : 1) / 500) * 500; p.intro = pick(INTRO[p[top] >= 2 && p[top] > (p.cook + p.speed + p.hand) / 3 ? top : 'low']); return p;
 }
 // 계약이 사흘 이하로 남으면 재계약 조건을 들고 온다. 그동안 키워 줬으면 그만큼 더 부른다
@@ -163,6 +172,7 @@ const goalNow = (g, l) => g.k === 'serve' ? l.served : g.k === 'sales' ? l.sales
 const goalOk = (g, l) => g.n ? goalNow(g, l) >= g.n : goalNow(g, l) === 0 && l.served > 0;
 const applyP = s => clamp(.02 + .16 * s.rating, .1, .85); // 하루 세 번의 기회마다 이력서가 올 확률. 평점 1이면 18%, 3이면 50%, 5면 82%
 function newCands(s) {
+  if (!s.open.crew) { s.cands = []; s.fresh = 0; return }
   s.cands = s.cands.filter(p => --p.keep > 0); s.fresh = 0;
   for (let i = 0; i < 3; i++) if (Math.random() < applyP(s)) { if (s.cands.length >= BOX) s.cands.shift(); s.cands.push(mkCand(s)); s.fresh++ }
 }
@@ -186,15 +196,15 @@ function sanitize(o) {
   s.tables = int(o.tables, 3, 1, tableMax(s)); for (const k in UP) s.up[k] = int(obj(o.up)[k], 0, 0, UP[k].max); for (const k in ST) s.st[k] = int(obj(o.st)[k], k === 'pot' || k === 'grill' ? 1 : 0, 0, 14); while (slotUsed(s) > slotMax(s)) { const k = Object.keys(ST).sort((a, b) => s.st[b] - s.st[a])[0]; s.st[k]-- }
   s.menu = {}; s.off = {}; for (const k in DISH) { if (obj(o.menu)[k]) s.menu[k] = int(o.menu[k], 1, 1, 6); if (obj(o.off)[k] && s.menu[k]) s.off[k] = 1 } if (!own(s)) s.menu = { ramen: 1, pork: 1 }; if (!menuOn(s).length) s.off = {};
   for (const k in PERK) s.perk[k] = int(obj(o.perk)[k], 0, 0, PERK[k].max); for (const k in s.cnt) s.cnt[k] = int(obj(o.cnt)[k], 0); s.met = {}; for (const k in KIND) if (obj(o.met)[k]) s.met[k] = int(o.met[k], 1); s.ach = {}; for (const a of ACH) if (obj(o.ach)[a.id]) s.ach[a.id] = 1; if (Number.isInteger(o.style)) s.style = clamp(o.style, 0, 99);
-  let id = 0; const man = (p, mx) => { p = obj(p); const q = { id: 'p' + id++ + Math.random().toString(36).slice(2, 6), name: txt(p.name, '알바', 6), look: int(p.look, 1, 0, 1e6), role: ROLE[p.role] ? p.role : 'all' }; for (const k in STAT) q[k] = int(p[k], 1, 1, mx); if (p.mgr) return { ...q, mgr: true }; if (TRAIT[p.trait]) q.trait = p.trait; q.pay = int(p.pay, 0, 0, 1e6) || Math.round(fair(q) / 500) * 500; q.days = int(p.days, 20, 1, 400); if (Number.isFinite(p.keep)) q.keep = int(p.keep, 1, 1, 9); if (p.intro) q.intro = txt(p.intro, '', 40); if (p.offer) q.offer = p.offer.no ? { no: true } : { pay: int(p.offer.pay, q.pay, 0, 1e6), days: int(p.offer.days, 7, 1, 60) }; return q };
+  let id = 0; const man = (p, mx) => { p = obj(p); const q = { id: 'p' + id++ + Math.random().toString(36).slice(2, 6), name: txt(p.name, '알바', 6), look: int(p.look, 1, 0, 1e6), role: ROLE[p.role] ? p.role : 'all' }; for (const k in STAT) q[k] = int(p[k], SKILL.includes(k) ? 1 : p.mgr ? 8 : 5, 1, SKILL.includes(k) ? mx : 10); if (p.mgr) return { ...q, mgr: true }; if (TRAIT[p.trait]) q.trait = p.trait; q.pay = int(p.pay, 0, 0, 1e6) || Math.round(fair(q) / 500) * 500; q.days = int(p.days, 20, 1, 400); if (Number.isFinite(p.keep)) q.keep = int(p.keep, 1, 1, 9); if (p.intro) q.intro = txt(p.intro, '', 40); if (p.offer) q.offer = p.offer.no ? { no: true } : { pay: int(p.offer.pay, q.pay, 0, 1e6), days: int(p.offer.days, 7, 1, 60) }; return q };
   let one = false; s.staff = o.staff.slice(0, 13).map(p => man(p, 15)).filter(p => !p.mgr || !one && (one = true)); if (!one) migrate(s); s.staff = s.staff.slice(0, Math.max(1, staffMax(s))); if (!s.staff.some(p => p.mgr)) s.staff.unshift(mkManager());
-  s.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(p => p && p.pay && p.intro).map(p => man({ ...p, mgr: false }, 10)); for (const p of s.cands) p.keep = p.keep || 1; const b = obj(o.boss); for (const k in STAT) s.boss[k] = int(b[k], 3, 1, 15);
+  s.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(p => p && p.pay && p.intro).map(p => man({ ...p, mgr: false }, 10)); for (const p of s.cands) p.keep = p.keep || 1; const b = obj(o.boss); for (const k of SKILL) s.boss[k] = int(b[k], 3, 1, 15); const op = obj(o.open), old = !o.open && s.day > 3; s.open = {}; if (op.crew || old || s.staff.length > 1 || s.cnt.served >= 35) s.open.crew = 1; if (op.learn || old || own(s) > 2 || s.cnt.served >= 20) s.open.learn = 1; if (!s.open.crew) s.cands = [];
   s.hist = (Array.isArray(o.hist) ? o.hist : []).slice(-30).filter(h => Array.isArray(h) && h.slice(0, 3).every(Number.isFinite)).map(h => h.slice(0, 3)); const g = obj(o.goal); s.goal = ['serve', 'sales', 'five', 'noburn', 'nolost', 'tips', 'dish'].includes(g.k) && DISH[g.dish || 'ramen'] ? { k: g.k, n: int(g.n, 0), dish: g.dish || 'ramen', rw: int(g.rw, 0, 0, 1e7) } : mkGoal(s);
   return s;
 }
 function migrate(s) { // 매니저와 이력서가 없던 때의 저장
   s.perk = { cheer: 0, talk: 0, lead: 0, eye: 0, ...s.perk };
-  if (!s.staff.some(p => p.mgr)) { const m = s.staff[0]; if (m) { m.mgr = true; for (const k in STAT) m[k] = Math.max(4, m[k]) } else s.staff.push(mkManager()) }
+  if (!s.staff.some(p => p.mgr)) { const m = s.staff[0]; if (m) { m.mgr = true; for (const k of SKILL) m[k] = Math.max(4, m[k]) } else s.staff.push(mkManager()) }
   for (const p of s.staff) if (!p.mgr && !p.pay) { p.pay = Math.round(fair(p) / 500) * 500; p.days = 20 }
   if (s.cands.some(p => !p.pay)) { s.cands = []; newCands(s) } if (!s.goal) s.goal = mkGoal(s); return s;
 }
@@ -249,12 +259,14 @@ class Day {
     this.spill = []; if (s.day >= 3 && Math.random() < .7) this.spill.push(rnd(50, 150)); if (s.day >= 8 && Math.random() < .45) this.spill.push(rnd(170, DAY_T - 30)); this.rudeN = 0;
 
     this.led = { sales: 0, tips: 0, ing: 0, waste: 0, broke: 0, served: 0, lost: 0, rude: 0, sold: {}, buzz: 0, burn: 0, guests: 0, stars: [0, 0, 0, 0, 0], rev: [], r0: s.rating };
-    const L = this.L, mk = (p, i, boss) => ({ p, boss, x: i % (L.W - 3) + 1.5, z: boss ? 4 : 1.1 + i % 2 * .8, vx: 0, vz: 0, path: [], idle: rnd(0, 2), rest: rnd(3, 8), job: null, carry: null, q: [], think: rnd(.3, 1), say: '', face: null, id: boss ? 'boss' : p.id });
+    const L = this.L, mk = (p, i, boss) => ({ p, boss, x: i % (L.W - 3) + 1.5, z: boss ? 4 : 1.1 + i % 2 * .8, vx: 0, vz: 0, path: [], idle: rnd(0, 2), rest: rnd(3, 8), job: null, carry: null, q: [], brk: null, daze: 0, awe: 0, off: boss || p.mgr ? [] : this.breaks(p), think: rnd(.3, 1), say: '', face: null, id: boss ? 'boss' : p.id });
     this.actors = [mk(s.boss, 2, true), ...s.staff.map((p, i) => mk(p, i, false))]; this.boss = this.actors[0];
     const n = expect(s); this.arr = []; // 점심과 저녁에 몰린다
     for (let i = 0; i < n; i++) { const u = (i + rnd(.1, .9)) / n; this.arr.push(4 + (DAY_T - 48) * (u + .055 * Math.sin(u * Math.PI * 4))) }
     this.arr.sort((a, b) => a - b); this.vip = s.ev === 'blog' ? Math.floor(n * rnd(.3, .7)) : -1; this.came = 0;
   }
+  // 성실하지 않을수록 자주 쉬러 나간다. IQ가 낮아도 가끔 일을 잊고 나간다
+  breaks(p) { const e = 2.4 * weak(p.sin) + .5 * weak(p.iq), n = Math.floor(e) + (Math.random() < e % 1 ? 1 : 0); return Array.from({ length: n }, () => rnd(30, DAY_T - 45)).sort((a, b) => a - b) }
   emit(t, o) { this.ev.push({ t, ...o }) }
   step(dt) {
     if (this.over) return; this.t += dt; if (this.cheerT > 0) this.cheerT -= dt;
@@ -273,8 +285,9 @@ class Day {
     l.goal = s.goal; l.goalOk = goalOk(s.goal, l); l.reward = l.goalOk ? s.goal.rw : 0;
     l.branch = s.branch * BRANCH.pay; l.net = l.sales + l.tips + l.reward + l.branch - l.ing - l.broke - l.wage - l.rent; s.money += l.net; s.total += l.sales + l.tips; s.best = Math.max(s.best, l.net);
     s.cnt.served += l.served; s.cnt.five += l.stars[4]; s.cnt.rude += l.rude; s.cnt.goal += l.goalOk ? 1 : 0; s.cnt.clean += l.burn ? 0 : 1; s.top = Math.max(s.top || 0, s.rating);
+    l.open = Object.keys(OPEN).filter(k => { const [x, y] = OPEN[k].f(s); return !s.open[k] && (x >= y || k === 'crew' && s.day > 1 && l.lost >= 2) }); for (const k of l.open) s.open[k] = 1; const first = l.open.includes('crew');
     l.day = s.day; l.r1 = s.rating; s.hist.push([s.day, l.net, +s.rating.toFixed(2)]); if (s.hist.length > 30) s.hist.shift();
-    s.day++; const r = Math.random(); s.ev = s.day % 7 === 6 || s.day % 7 === 0 ? 'week' : s.day < 3 ? 'normal' : r < .1 ? (season(s) === 1 ? 'heat' : 'rain') : r < .18 ? 'blog' : r < .26 ? 'fest' : r < .34 ? 'exam' : r < .42 ? 'sale' : r < .49 ? 'star' : r < .55 ? 'heat' : 'normal'; s.buzz = Math.min(4, l.buzz); l.bye = []; for (const p of s.staff) if (!p.mgr && --p.days <= 0) l.bye.push(p.name); s.staff = s.staff.filter(p => p.mgr || p.days > 0); for (const p of s.staff) if (!p.mgr && p.days <= 3 && !p.offer) p.offer = mkOffer(s, p); newCands(s); s.goal = mkGoal(s); this.emit('over', {});
+    s.day++; const r = Math.random(); s.ev = s.day % 7 === 6 || s.day % 7 === 0 ? 'week' : s.day < 3 ? 'normal' : r < .1 ? (season(s) === 1 ? 'heat' : 'rain') : r < .18 ? 'blog' : r < .26 ? 'fest' : r < .34 ? 'exam' : r < .42 ? 'sale' : r < .49 ? 'star' : r < .55 ? 'heat' : 'normal'; s.buzz = Math.min(4, l.buzz); l.bye = []; for (const p of s.staff) if (!p.mgr && --p.days <= 0) l.bye.push(p.name); s.staff = s.staff.filter(p => p.mgr || p.days > 0); for (const p of s.staff) if (!p.mgr && p.days <= 3 && !p.offer) p.offer = mkOffer(s, p); newCands(s); if (first) while (s.cands.length < 3) { s.cands.push(mkCand(s)); s.fresh++ } s.goal = mkGoal(s); this.emit('over', {});
   }
 
   /* 손님 */
@@ -372,6 +385,7 @@ class Day {
     for (const k of this.tickets) if (k.state === 'wait' && !k.claimed) { const st = firstSt(k.dish), v = !st || this.stoves.find(v => v.kind === st && !v.item && !v.held); add('cook', k, this.L.boards[0], 0, 60 + (1 - k.party.pat) * 28, { party: k.party, no: !v ? 'stove' : this.clean < 1 ? 'plate' : null }) }
     for (const t of this.tables) if (t.dirty && !t.party) add('clear', t, t.x, t.z, 44 + (full ? 38 : 0));
     for (const p of this.parties) if (p.state === 'rude') add('persuade', p, p.table.x, p.table.z, 76 + (1 - p.rt / RUDE_T) * 26);
+    for (const a of this.actors) if (a.brk) add('scold', a, a.x, a.z, 40); // 사장만 할 수 있다
     if (this.mess) add('sweep', this.bin, this.bin.x, this.bin.z, 58);
     if (this.dirty > 0) this.sinks.forEach((k, i) => (!i || this.dirty > i * 4 || this.owner('wash:' + k.x)) && add('wash', k, k.x, 0, 26 + this.dirty * 3 + (this.clean < 2 ? 60 : 0)));
     return o;
@@ -385,6 +399,7 @@ class Day {
     const job = { key: k.key, type: k.type, i: 0, prog: 0, valid: () => true, release() {} }, tb = t => ({ at: () => near(t.x, t.z), face: [t.x, t.z] }), st = x => ({ at: () => [x, .8], face: [x, 0] });
     if (k.type === 'order') { job.valid = () => r.state === 'order'; job.steps = [{ ...tb(r.table), dur: 1.5, start: () => r.busy = true, fn: () => D.takeOrder(r) }]; job.release = () => r.busy = false }
     if (k.type === 'calm') { job.valid = () => job.i > 0 || (['queue', 'order', 'wait'].includes(r.state) && !r.calm); const at = r.table ? tb(r.table) : { at: () => [L.door, L.D - .95], face: [L.door, L.D + 1] }; job.steps = [{ ...at, dur: 1.2, fn: () => { r.calm = true; r.pat = Math.min(1, r.pat + .35 + .08 * s.perk.talk); D.emit('calm', { x: r.guests[0].x, z: r.guests[0].z }) } }] }
+    if (k.type === 'scold') { job.valid = () => !!r.brk; job.steps = [{ at: () => [L.door, L.D - .95], face: [r.x, r.z], dur: .8, fn: () => { r.brk = null; r.path = []; r.think = 0; r.awe = 45; D.emit('scold', { x: r.x, z: r.z }) } }] }
     if (k.type === 'persuade') { job.valid = () => r.state === 'rude'; job.release = () => r.busy = false; job.steps = [{ ...tb(r.table), dur: 6.5 / (a.p.trait === 'strong' ? 2 : 1) / (a.boss ? 1 + .4 * s.perk.talk : 1), start: () => r.busy = true, fn: () => { D.led.rude += r.n; D.leave(r, false); D.emit('persuaded', { x: r.guests[0].x, z: r.guests[0].z }) } }] }
     if (k.type === 'sweep') { job.valid = () => D.mess; job.steps = [{ at: () => [r.x - .62, r.z + .1], face: [r.x, r.z], dur: 4, fn: () => { D.mess = false; D.emit('wipe', { x: r.x, z: r.z }) } }] }
     /* 요리: 재료를 가지러 가서, 손질하고, 불에 올린다. 익는 동안 다음 재료를 챙겨 온다 */
@@ -414,12 +429,18 @@ class Day {
     if (k.type === 'burnt') { job.valid = () => r.item && r.item.state === 'burnt'; job.steps = [{ ...st(r.x), dur: 3.5, fn: () => { const it = r.item; r.item = null; D.clean++; if (it.orphan) it.dead = true; else { it.state = 'wait'; it.claimed = false; it.heat = 0; it.danger = 0; it.ph = 0 } } }] }
     if (k.type === 'serve') { let ks = null; job.valid = () => ks || D.tickets.some(t => t.party === r && t.state === 'counter' && !t.held);
       const f = D.tickets.find(t => t.party === r && t.state === 'counter' && !t.held);
-      job.steps = [{ at: () => cnt(D.slotX(f.slot)), face: 'c', dur: .25, fn: () => { ks = D.tickets.filter(t => t.party === r && t.state === 'counter' && !t.held); ks.forEach(t => { t.held = true; t.state = 'carry' }); a.carry = ks[0].dish; a.carry2 = ks[1] && ks[1].dish } },
+      job.steps = [{ at: () => cnt(D.slotX(f.slot)), face: 'c', dur: .25, fn: () => { ks = D.tickets.filter(t => t.party === r && t.state === 'counter' && !t.held); ks.forEach(t => { t.held = true; t.state = 'carry' }); a.carry = ks[0].dish; a.carry2 = ks[1] && ks[1].dish; if (D.slip(a, .1)) { const m = L.nav.snap([(a.x + r.table.x) / 2, Math.max(3.8, (a.z + r.table.z) / 2)]); job.steps[1] = { at: () => m, face: [r.table.x, r.table.z], n: '떨어뜨렸어요', dur: 1.8, start: () => { a.carry = a.carry2 = null; D.dropFood(a, ks) }, fn() {} } } } },
         { ...tb(r.table), dur: .4, fn: () => { a.carry = a.carry2 = null; if (a.p.trait === 'smile') r.tipx = .1; D.serve(r, ks) } }] }
-    if (k.type === 'clear') { let n = 0; job.valid = () => n || r.dirty > 0; job.steps = [{ ...tb(r), dur: 1.7, fn: () => { n = r.dirty; r.dirty = 0; a.carry = 'dirty'; D.emit('wipe', { x: r.x, z: r.z }) } }, { at: () => [L.sinks[0], .8], face: [L.sinks[0], 0], dur: .3, fn: () => { if (a.p.trait === 'clumsy' && Math.random() < .14 && D.led.broke / PLATE < plates(s) / 3) { n--; D.led.broke += PLATE; D.emit('crash', { x: a.x, z: a.z }) } D.dirty += n; a.carry = null } }] }
+    if (k.type === 'clear') { let n = 0; job.valid = () => n || r.dirty > 0; job.steps = [{ ...tb(r), dur: 1.7, fn: () => { n = r.dirty; r.dirty = 0; a.carry = 'dirty'; D.emit('wipe', { x: r.x, z: r.z }) } }, { at: () => [L.sinks[0], .8], face: [L.sinks[0], 0], dur: .3, fn: () => { if ((a.p.trait === 'clumsy' && Math.random() < .14 || D.slip(a, .07)) && D.led.broke / PLATE < plates(s) / 3) { n--; D.led.broke += PLATE; D.emit('crash', { x: a.x, z: a.z }) } D.dirty += n; a.carry = null } }] }
     if (k.type === 'wash') { job.n = 0; const w = () => ({ ...st(r.x), dur: 1.5 / (a.p.trait === 'tidy' ? 1.6 : 1) / (1 + .25 * s.up.sink), fn: () => { if (D.dirty > 0) { D.dirty--; D.clean++ } if (++job.n < 4 && D.dirty > 0) job.steps.push(w()) } }); job.valid = () => D.dirty > 0; job.steps = [w()] }
     return job;
   }
+  slip(a, k) { return !a.boss && !a.p.mgr && a.awe <= 0 && Math.random() < k * weak(a.p.iq) } // IQ가 낮을수록 자주 실수한다. 혼난 뒤 한동안은 정신을 차린다
+  dropFood(a, ks) { // 나르던 음식을 쏟았다. 같은 주문을 처음부터 다시 만든다
+    for (const k of ks) { this.led.waste += DISH[k.dish].cost; if (this.led.broke / PLATE < plates(this.s) / 3) this.led.broke += PLATE; else this.dirty++; if (k.party && !k.orphan) Object.assign(k, { state: 'wait', claimed: false, held: false, heat: 0, ph: 0, prog: 0, over: 0, danger: 0, cold: 0, done: 0, added: [] }); else k.dead = true }
+    this.emit('drop', { x: a.x, z: a.z });
+  }
+  mind(a) { return a.brk ? a.path.length ? '슬쩍 나가는 중' : '몰래 쉬는 중' : a.daze > 0 ? '멍하니 있는 중' : a.wrong ? '어디였더라?' : '' }
   takeOrder(p) {
     const s = this.s, all = menuOn(s).sort((a, b) => price(s, a) - price(s, b)), hf = Math.ceil(all.length / 2), m = p.kind === 'student' ? all.slice(0, hf) : p.kind === 'rich' ? all.slice(-hf) : all, hot = ['ramen', 'jjigae', 'seafood', 'udon', 'tteok', 'galbi'], cool = ['bingsu', 'sushi', 'sashimi', 'cake']; p.busy = false; p.state = 'wait'; p.pat = Math.min(1, p.pat + .3);
     for (const g of p.guests) { const bag = []; for (const id of m) { const w = 2 + (s.menu[id] || 1) * .5 + (s.ev === 'rain' && hot.includes(id) || s.ev === 'heat' && cool.includes(id) ? 4 : 0); for (let i = 0; i < w; i++) bag.push(id) } g.dish = pick(bag); this.tickets.push({ id: this.id++, party: p, guest: g, dish: g.dish, state: 'wait', heat: 0, ph: 0, added: [] }) }
@@ -433,10 +454,11 @@ class Day {
 
   /* 일꾼 */
   assign(a, k) { a.job = this.mkJob(a, k); a.path = []; a.say = k.type }
-  drop(a) { if (a.job) a.job.release(); a.job = null; a.path = []; a.carry = a.carry2 = a.cut = null; a.think = .15 }
+  drop(a) { if (a.job) a.job.release(); a.job = null; a.path = []; a.carry = a.carry2 = a.cut = null; a.wrong = 0; a.think = .15 }
   /* 일 나누기. 손이 빈 사람 모두와 남은 일 모두를 한꺼번에 견줘 제일 잘 맞는 짝부터 정한다.
      그래서 둘이 같은 일로 몰리지 않고, 가까운 사람이나 담당이 먼저 맡는다 */
   fit(a, k) { // 이 사람이 이 일을 하면 얼마나 좋은가
+    if (k.type === 'scold') return null;
     if (k.type === 'take') { const it = k.ref.item, lag = a.p.trait === 'careful' ? 0 : Math.max(0, 6.5 - a.p.cook) * 1.5 * (1 - .2 * this.s.perk.eye); if (!it || (it.state !== 'ready' && a.p.cook < 4) || (it.state === 'ready' && it.over < it.lag * lag)) return null }
     const T = ROLE_T[a.p.role], mine = !T || T.includes(k.type), skill = k.type === 'cook' || k.type === 'add' ? a.p.cook : a.p.hand;
     return k.pri - (Math.abs(k.x - a.x) + Math.abs(k.z - a.z)) * 1.6 + skill * .8 + (k.type === 'add' && k.ref.by === a.id ? 14 : 0) - (mine ? 0 : 55); // 하던 요리는 하던 사람이 이어서 한다
@@ -444,7 +466,7 @@ class Day {
   hot(k) { return k.type === 'take' && k.ref.item && k.ref.item.danger > .45 || k.type === 'add' && k.ref.danger > .5 || k.type === 'persuade' && k.ref.rt < 15 } // 급하면 담당을 가리지 않는다
   choose(a) {
     const wish = new Set(this.boss.q.map(q => q.key)), open = this.tasks.filter(k => this.can(k) && !wish.has(k.key)), pairs = []; // 사장이 찜한 일은 두고 다른 일을 한다
-    for (const o of this.actors) { if (o.boss || o.job) continue; const T = ROLE_T[o.p.role], l = []; let own = false;
+    for (const o of this.actors) { if (o.boss || o.job || o.brk || o.daze > 0) continue; const T = ROLE_T[o.p.role], l = []; let own = false;
       for (const k of open) { const v = this.fit(o, k); if (v === null) continue; const mine = !T || T.includes(k.type); own = own || mine; l.push([v + (this.hot(k) && !mine ? 45 : 0), o, k, mine || this.hot(k)]) }
       for (const p of l) if (!own || p[3]) pairs.push(p) } // 맡은 일이 있으면 그것부터, 한가하면 다른 자리를 돕는다
     pairs.sort((p, q) => q[0] - p[0]); const who = new Set(), what = new Set();
@@ -455,13 +477,20 @@ class Day {
   }
   helping(a) { const T = ROLE_T[a.p.role]; return !a.boss && !!a.job && !!T && !T.includes(a.job.type) }
   stepActor(a, dt) {
+    if (a.awe > 0) a.awe -= dt;
+    if (a.brk) { // 가게 앞에 나가서 쉰다. 사장이 혼내거나 다 쉬면 돌아온다
+      a.work = 0; if (this.closed) { a.brk = null; a.path = [] } else { this.walk(a, 2, dt); if (!a.path.length && (a.brk.t += dt) >= a.brk.T) { a.brk = null; a.think = 0 } return } }
+    if (a.daze > 0) { a.daze -= dt; a.work = 0; this.walk(a, 0, dt); return }
+    if (!a.job && a.off.length && this.t > a.off[0] && !this.closed) { a.off.shift(); if (!this.actors.some(o => o.brk)) { a.brk = { t: 0, T: rnd(22, 38) }; a.path = route(this.L, [a.x, a.z], [this.L.door - 2.7, this.L.D + .75]); this.emit('break', { id: a.id, x: a.x, z: a.z }); return } }
     if (!a.job) {
       if (a.boss) { while (a.q.length) { const q = a.q[0]; if (this.taskOk(q)) { if (q.no) break; a.q.shift(); this.assign(a, q); break } a.q.shift() } }
-      else { a.think -= dt; if (a.think <= 0) { const k = this.choose(a); if (k) { this.assign(a, k); a.think = rnd(.1, .5) * (1.3 - a.p.hand * .08) + (a.p.trait === 'lazy' ? rnd(.5, 2) : 0) } else { a.think = .25; a.say = '' } } }
+      else { a.think -= dt; if (a.think <= 0 && this.slip(a, .16)) { a.daze = rnd(1.5, 3.5); a.path = []; return } if (a.think <= 0) { const k = this.choose(a); if (k) { this.assign(a, k); a.think = rnd(.1, .5) * (1.3 - a.p.hand * .08) + (a.p.trait === 'lazy' ? rnd(.5, 2) : 0) } else { a.think = .25; a.say = '' } } }
     }
     const fast = a.boss ? 1 : this.mood * (this.cheerT > 0 ? 1.6 : 1), v = (2.05 + a.p.speed * .17 + (a.boss ? .5 : 0)) * fast; a.work = 0;
     if (!a.job) { a.idle += dt; if (!a.boss && !a.path.length && a.idle > a.rest) { a.idle = 0; a.rest = rnd(3, 8); const T = ROLE_T[a.p.role], in1 = T ? T.includes('cook') : Math.random() < .5; a.path = route(this.L, [a.x, a.z], [rnd(.6, this.L.W - 1.6), in1 ? rnd(1.3, 2) : rnd(3.8, 4.2)]) } this.walk(a, a.boss ? v : v * .5, dt); if (a.boss) a.say = ''; return } a.idle = 0; // 할 일이 없으면 슬슬 거닌다
-    const j = a.job; if (!j.valid()) { this.drop(a); return }
+    const j = a.job; if (!j.valid()) { a.wrong = 0; this.drop(a); return }
+    if (a.wrong) { if (a.path.length) { this.walk(a, v * .8, dt); return } a.wrong = 0 } // 엉뚱한 데까지 갔다가 되돌아온다
+    if (j.go == null && !j.sure) { j.sure = 1; if (this.slip(a, .15)) { a.wrong = 1; a.path = route(this.L, [a.x, a.z], [rnd(.6, this.L.W - 1.6), a.z > 3 ? rnd(1.3, 2) : rnd(3.8, 4.2)]); return } }
     const s = j.steps[j.i]; if (j.go !== j.i) { j.go = j.i; const to = s.at().slice(), near = this.actors.filter(o => o !== a && o.job && o.spot && !o.gone && Math.hypot(o.spot[0] - to[0], o.spot[1] - to[1]) < .3).length; if (near) to[0] = clamp(to[0] + (near % 2 ? .45 : -.45), -.2, this.L.W - .8); a.spot = to; a.path = Math.hypot(to[0] - a.x, to[1] - a.z) < .1 ? [] : route(this.L, [a.x, a.z], to); a.face = s.face === 'c' ? [to[0], 3] : s.face === 'b' ? [to[0], 0] : s.face }
     if (a.path.length) { this.walk(a, v, dt); return } this.walk(a, 0, dt);
     if (j.prog === 0 && s.start) s.start(); j.prog += dt * fast * (1.15 + (a.p.hand - 1) * .12) / s.dur; a.work = Math.min(1, j.prog);
@@ -479,5 +508,5 @@ class Day {
   cheer() { if (this.cheered || this.over) return false; this.cheered = true; this.cheerT = CHEER_T + 5 * this.s.perk.cheer; return true }
   moveBoss(x, z) { const b = this.boss, L = this.L; x = clamp(x, 0, L.W - 1); z = clamp(z, 0, L.D - 1); if (b.job || b.q.length || !L.nav.at(x, z)) return false; b.path = route(L, [b.x, b.z], [x, z]); b.face = null; return true }
 }
-root.SIM = { stepText, BODY, DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, BRANCH, branchCost, ACH, claim, sanitize, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
+root.SIM = { SKILL, keysOf, iqN, fxText, OPEN, mkCand, stepText, BODY, DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, BRANCH, branchCost, ACH, claim, sanitize, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
 })(typeof window === 'undefined' ? globalThis : window);
