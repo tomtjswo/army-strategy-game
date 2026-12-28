@@ -68,12 +68,13 @@ const PAGE = {
     return `<p class="note" style="margin-top:10px">비싸지만 한 번 올리면 영원히 남아요. 요리는 맛, 발은 걸음, 손은 일 빠르기예요.</p>` + who(view.face(s.boss.look, 'boss'), '사장님', statBtns(s.boss, 'boss')) + perks('boss') + who(face(m), m.name + '<i>매니저</i>', statBtns(m, m.id)) + perks('mgr') },
   log() { return LOG() }, met() { return MET() }, ach() { return ACHV() },
 };
-function page(keep) { const p = $('page'), y = p.scrollTop; p.innerHTML = (tab === 'shop' ? `<div id="gl2"><span>오늘의 목표: ${S.goalText(s.goal)}</span><span>+${short(s.goal.rw)}</span></div>` : '') + PAGE[tab](); p.scrollTop = keep ? y : 0;
+function page(keep) { const p = $('page'), y = p.scrollTop; p.innerHTML = (newV ? `<div class="row"><div><b>새 버전이 나왔어요</b><p>저장하고 다시 열어요</p></div><button class="buy" data-a="reload">업데이트</button></div>` : '') + (tab === 'shop' ? `<div id="gl2"><span>오늘의 목표: ${S.goalText(s.goal)}</span><span>+${short(s.goal.rw)}</span></div>` : '') + PAGE[tab](); p.scrollTop = keep ? y : 0;
   const e = S.EVENT[s.ev], n = Math.round(S.expect(s) * 1.65), g = grpOf(tab), hot = s.open.crew ? s.staff.some(p => p.offer && p.days <= 3) ? '<em>!</em>' : s.cands.length ? `<em>${s.cands.length}</em>` : '' : '';
   for (const b of $('tabs').children) { const k = b.dataset.g, no = k === 'crew' && !s.open.crew && !s.open.me; b.classList.toggle('on', k === g); b.classList.toggle('no', no); if (k === 'crew') b.innerHTML = '사람' + (no ? LOCK : hot) }
   const sub = Object.entries(GRP[g]); $('sub').hidden = sub.length < 2; $('sub').innerHTML = sub.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}${(k === 'crew' || k === 'me') && !s.open[k] ? LOCK : k === 'crew' ? hot : ''}</button>`).join('');
   $('fore').innerHTML = `<b>${e.n === '평범한 날' ? S.SEASON[S.season(s)] + '날' : e.n}</b>${s.ev === 'normal' ? '' : `<span>${e.d}</span>`}<span>예상 손님 ${n}명쯤</span>`; $('open').textContent = `${s.day}일차 장사 시작` }
 const ACT = {
+  reload() { update() },
   more(id) { seen.more = seen.more === id ? 0 : id; seen.fire = 0; page(1); SFX.play('tab') }, special(id) { if (!s.open.special || !s.menu[id]) return; s.sp = s.sp === id ? 0 : id; SFX.play('buy'); done() },
   bar(i) { const x = s.hist.slice(-14)[i]; $('tp').textContent = `${x[0]}일차: ${x[1] < 0 ? '손해' : '남은 돈'} ${won(Math.abs(x[1]))}, 평점 ${x[2].toFixed(2)}`; for (const b of $('g1').querySelectorAll('button')) b.classList.toggle('on', b.dataset.a === 'bar:' + i) },
   branch() { if (s.branch < S.BRANCH.max) pay(S.branchCost(s), () => { s.branch++; toast(`${s.branch + 1}호점을 열었어요!`) }) },
@@ -106,7 +107,7 @@ function crew(force) { const h = day.actors.map(a => (a.job ? (day.helping(a) ? 
 const ctl = () => { $('pause').textContent = paused ? '계속' : '멈춤'; $('pause').classList.toggle('on', paused); $('spd').hidden = !s.up.fast; $('spd').textContent = speed + '배속' };
 const fastest = () => 1 + (s.up.fast || 0); // 배속은 후반에 사야 쓸 수 있다
 const SAY = { stove: '비어 있는 조리대가 없어요', plate: '깨끗한 그릇이 없어요. 설거지부터!', taken: '알바가 벌써 하고 있어요', full: '할 일이 너무 많이 밀렸어요', mine: '지금 하고 있어요' };
-function order(k) { if (!day || !k) return; const r = day.command(k); if (r === 'ok') { view.hand = false; SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); toast(SAY[r]) } }
+function order(k) { if (!day || !k) return; const r = day.command(k); if (r === 'ok') { SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); toast(SAY[r]) } }
 
 /* 말풍선: 화면 좌표로 옮긴 단추 */
 const els = new Map(); function clearBub() { els.clear(); $('bub').innerHTML = '' }
@@ -138,7 +139,7 @@ function bubbles() {
     if (!c.includes('me') && told.size < max) { const W = (17 + o.lb.length * 5.8) * z, [X0, Y0] = fit(X, Y, W), free = (a, b) => b > view.pad[0] + 34 && b < innerHeight - view.pad[2] - 6 && !boxes.some(q => Math.abs(q[0] - a) < q[2] + W && Math.abs(q[1] - b) < h), go = SPOTS.map(([a, b]) => fit(X0 + a * W * 2, Y0 + b * h, W)).find(q => free(...q)); if (go) { [X, Y] = go; lb = o.lb; w = W; told.add(key) } } // 겹치면 가까운 빈자리로 비킨다
     if (!lb) { if (o.only || X < 14 || X > innerWidth - 14 || Y < view.pad[0] + 20 || Y > innerHeight - view.pad[2]) continue; const q = boxes.find(q => Math.abs(q[0] - X) < q[2] + w && Math.abs(q[1] - Y) < h); if (q) Y = q[1] - h }
     boxes.push([X, Y, w]); const e = put(key, 'b' + c + (lb ? ' act' : ' mini') + (o.ur && !c ? ' ur' : ''), (o.img ? `<img src="${view.icons[ic]}" alt="">` : svg(ic)) + (lb ? `<b>${lb}${o.n > 1 && !em ? ' ' + o.n : ''}</b>` : '') + em + (lb && o.tag ? `<s class="${o.tag}">${S.KIND[o.tag].n}</s>` : ''), X, Y, null, k, w); if (e.k !== z) { e.k = z; e.n.style.transform += ` scale(${z})` } }
-  const used = boxes.map(b => [b[0], b[1] - 5, b[2]]); for (const a of day.actors) if (!a.brk && (day.mind(a) || set.names && a.job) && (a.boss || cell > 38)) { const t = day.mind(a) || day.doing(a), w = t.length * 7 + 12; let [X, Y] = P(a.x, 1.55, a.z); if (X > 0 && X < innerWidth) X = S.clamp(X, w + 4, innerWidth - w - 4); for (let i = 0; i < 4; i++) { const q = used.find(q => Math.abs(q[0] - X) < q[2] + w && Math.abs(q[1] - Y) < (q[3] ? 20 : 30)); if (!q) break; Y = q[1] - (q[3] ? 21 : 31) } used.push([X, Y, w, 1]); put('say' + a.id, 'say' + (a.boss ? ' boss' : ''), t, X, Y) } // 이름표끼리 겹치면 위로 비켜 쌓는다
+  const used = boxes.map(b => [b[0], b[1] - 5, b[2]]); for (const a of day.actors) if (!a.brk && (day.mind(a) || set.names && a.job) && (day.mind(a) || a.boss || cell > 30)) { const t = day.mind(a) || day.doing(a), w = t.length * 7 + 12; let [X, Y] = P(a.x, 1.55, a.z); if (X > 0 && X < innerWidth) X = S.clamp(X, w + 4, innerWidth - w - 4); for (let i = 0; i < 4; i++) { const q = used.find(q => Math.abs(q[0] - X) < q[2] + w && Math.abs(q[1] - Y) < (q[3] ? 20 : 30)); if (!q) break; Y = q[1] - (q[3] ? 21 : 31) } used.push([X, Y, w, 1]); put('say' + a.id, 'say' + (a.boss ? ' boss' : ''), t, X, Y) } // 이름표끼리 겹치면 위로 비켜 쌓는다
   for (const [k, e] of els) if (!e.seen) { e.n.remove(); els.delete(k) }
   tickets(T); if (hot) SFX.play('tick'); if (day.stoves.some(v => v.item?.state === 'cook')) SFX.play(day.stoves.some(v => v.item?.state === 'cook' && v.kind === 'pot') && Math.random() < .5 ? 'boil' : 'grill');
   if (!seen.goal && s.goal.n && S.goalOk(s.goal, day.led)) { seen.goal = 1; SFX.play('goal') }
@@ -195,13 +196,37 @@ function aim(first) { // 짚어 줄 칸을 따라다닌다. 물건을 사서 화
 // 웹 주소로 열었을 때만 된다. 아티팩트 안에는 manifest가 없어서 버튼도 안 보인다
 const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, INAPP = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(UA), MOB = IOS || /Android/.test(UA);
+/* ───── PC에서 화면 고르기: 모바일 버전은 아이폰 17, 17 프로와 같은 402x874 화면을 그대로 띄운다 ───── */
+const PH = [402, 874], INNER = (() => { try { return window.frameElement?.id === 'phone' } catch (e) { return false } })(), PCV = APP && !MOB && (window === window.top || INNER), PHONE = PCV && !INNER && store.get('bistro-ver') === 'm';
+const ver = v => { store.set('bistro-ver', v); if (mode === 'play') save(); (INNER ? window.parent : window).location.reload() }, verBtns = () => PCV ? `<div class="rl ver">${[['p', 'PC 버전'], ['m', '모바일 버전']].map(([k, n]) => `<button data-ver="${k}" class="${(k === 'm') === INNER ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
+addEventListener('click', e => { const v = e.target.closest?.('[data-ver]'); if (v && !v.classList.contains('on')) ver(v.dataset.ver) });
+function phone() { // 게임은 안쪽 창에서 돈다. 창이 낮으면 비율 그대로 줄여서 다 보이게 한다
+  document.body.className = 'pf'; document.body.innerHTML = `<iframe id="phone" title="꼬마 식당 모바일 버전" src="${location.pathname}?m=1" allow="autoplay; clipboard-write"></iframe><button class="buy" id="topc" data-ver="p">PC 버전으로 바꾸기</button>`;
+  const f = $('phone'), fit = () => { f.style.transform = `translate(-50%,-50%) scale(${Math.min(1, (innerHeight - 28) / (PH[1] + 16), (innerWidth - 12) / (PH[0] + 16))})` }; f.style.width = PH[0] + 'px'; f.style.height = PH[1] + 'px'; fit(); addEventListener('resize', fit); f.onload = () => f.contentWindow.focus();
+}
 // 메인 화면에 늘 보이는 짧은 안내. 처음 온 사람은 버튼을 안 눌러도 순서를 알 수 있다
 const PIC = { tap: '<path d="M9 21l-4-6 2-1.500 2 2V6.500a1.700 1.700 0 0 1 3.400 0V12l5 1.200a2.500 2.500 0 0 1 2 2.800l-.6 5z"/>', share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M8 10H5v11h14V10h-3"/>', menu: '<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="4"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 20h16"/>', ok: '<path d="M4 13l5.500 5.500L20 7"/>' };
 const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다른 브라우저로 열기'], ['plus', '홈 화면에 추가']] : inst ? [['tap', '위 버튼 누르기'], ['down', '설치 누르기'], ['ok', '아이콘으로 열기']] : IOS ? [['share', '공유 버튼'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : MOB ? [['menu', '브라우저 메뉴'], ['plus', '홈 화면에 추가'], ['ok', '추가 누르기']] : [['web', '크롬에서 열기'], ['down', '주소창 설치 아이콘'], ['ok', '설치 누르기']];
   $('easy').hidden = $('tapp').hidden || !!store.get('bistro-easy'); $('easy').innerHTML = `<b>홈 화면에 추가하는 법</b><button id="ex" aria-label="안내 닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><ol>${l.map(([p, t]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[p]}</svg><span>${t}</span></li>`).join('')}</ol>`; on('ex', () => { store.set('bistro-easy', '1'); appBtn() }) };
-let inst = null; const appBtn = () => { $('tapp').hidden = !APP || solo(); easy(); if (mode === 'title' && view) size() };
+const VER = +(document.querySelector('script[src*="ui.js"]')?.src.match(/v=(\d+)/) || [])[1] || 0; let newV = 0;
+// 메인 화면이면 바로 새로 연다. 같은 버전으로 두 번은 안 해서 끝없이 다시 열리는 일이 없다
+function autoUp() { let k; try { k = +sessionStorage.getItem('bistro-up') } catch (e) { k = newV } if (!newV || mode !== 'title' || !$('modal').hidden || k === newV) return false; try { sessionStorage.setItem('bistro-up', newV) } catch (e) { return false } location.reload(); return true }
+const NOTES = [['지금 버전에서 바뀐 것', ['카메라가 사장님을 따라다니지 않고 가게 전체를 보여 줘요', 'PC에서 PC 버전과 모바일 버전을 고를 수 있어요', '새 패치를 확인하고 바로 받을 수 있어요']], ['지난번에 바뀐 것', ['문 앞 손님은 자리 안내를 해야 들어와요', '가게가 넓어졌어요', '말풍선이 작아지고 급한 일만 글씨로 나와요']]]; // 버전을 올릴 때 같이 고친다
+const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
+async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
+  save(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
+function patch(back) {
+  modal(box('패치', `<div class="pv"><div>지금 버전<b>${VER}</b></div><div>최신 버전<b id="pn">확인 중</b></div></div><p id="pm" role="status"></p><button class="cta" id="pu" hidden>지금 바로 패치하기</button>${NOTES.map(([t, l]) => `<h3>${t}</h3><ul class="pl">${l.map(x => `<li>${x}</li>`).join('')}</ul>`).join('')}<button class="cta alt" id="pc">다시 확인하기</button><button class="sub" id="next">돌아가기</button>`));
+  const look = async () => { $('pn').textContent = '확인 중'; $('pm').textContent = ''; $('pu').hidden = true; const n = await latest(); if (!$('pn')) return; $('pn').textContent = n || '모름'; $('pu').hidden = !(n > VER);
+    $('pm').textContent = !n ? '인터넷에 연결되지 않아 확인하지 못했어요.' : n > VER ? `새 버전이 나왔어요! 가게 저장은 그대로예요.${day ? ' 오늘 장사는 아침부터 다시 해요.' : ''}` : '최신 버전이에요!' };
+  on('next', back); on('pc', look); on('pu', e => { e.textContent = '받는 중이에요'; e.disabled = true; update() }); look();
+}
+let inst = null; const appBtn = () => { $('tapp').hidden = !APP || INNER || solo(); $('tver').innerHTML = verBtns(); $('tpat').hidden = !APP; $('tpat').textContent = `버전 ${VER}, 패치 확인`; easy(); if (mode === 'title' && view) size() };
 if (APP) {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; appBtn() }); addEventListener('appinstalled', () => { inst = null; appBtn(); toast('홈 화면에 추가했어요! 이제 아이콘으로 열어 보세요', 4000) });
+  // 켜 둔 채로 며칠을 써도 새 버전을 놓치지 않게 한다. 다시 돌아올 때와 10분마다 확인한다
+  const look = () => latest().then(n => { if (!(n > VER)) return; const first = !newV; newV = n; if (!autoUp() && first && mode === 'play' && !day) page(1) });
+  look(); setInterval(look, 6e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) look() });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.storage?.persist?.().catch(() => {});
 }
 async function install() {
@@ -224,12 +249,12 @@ function menu() {
 function settings(back) {
   const sl = (k, n) => `<label class="sl"><span>${n}</span><input type="range" id="v-${k}" min="0" max="100" step="5" value="${Math.round(set[k] * 100)}"><b id="n-${k}">${Math.round(set[k] * 100)}</b></label>`, sw = (k, n, d) => `<button class="sw ${set[k] ? 'on' : ''}" id="s-${k}" role="switch" aria-checked="${set[k]}"><span>${n}<small>${d}</small></span><i></i></button>`;
   modal(box('설정', `<h3>소리</h3>${sl('bgm', '배경음악')}${sl('sfx', '효과음')}<p class="note" id="snd"></p><details><summary>소리 하나씩 들어 보기</summary><div class="snds">${SFX.names.map(k => `<button data-snd="${k}">${SFX.NAME[k]}</button>`).join('')}</div><div class="snds">${[['calm', '준비 음악'], ['day', '장사 음악'], ['rush', '바쁠 때 음악']].map(([k, n]) => `<button data-tune="${k}">${n}</button>`).join('')}</div></details>
-    <h3>화면</h3><div class="rl">${Object.entries(QN).map(([k, n]) => `<button data-q="${k}" class="${set.q === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="note">버벅이면 '가볍게'로 바꿔 보세요. '자동'은 기기에 맞춰 줄여 줘요.</p>${sw('shadow', '그림자', '끄면 더 가벼워요')}${sw('names', '하는 일 이름표', '머리 위에 하는 일을 보여 줘요')}${sw('big', '말풍선 크게', '누르기 쉬워져요')}<button class="cta" id="next">돌아가기</button>`));
+    <h3>화면</h3>${verBtns()}<div class="rl">${Object.entries(QN).map(([k, n]) => `<button data-q="${k}" class="${set.q === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="note">버벅이면 '가볍게'로 바꿔 보세요. '자동'은 기기에 맞춰 줄여 줘요.</p>${sw('shadow', '그림자', '끄면 더 가벼워요')}${sw('names', '하는 일 이름표', '머리 위에 하는 일을 보여 줘요')}${sw('big', '말풍선 크게', '누르기 쉬워져요')}${APP ? `<button class="cta alt" id="s-pat">패치 확인 (지금 버전 ${VER})</button>` : ''}<button class="cta" id="next">돌아가기</button>`));
   const tell = () => { $('snd').textContent = SFX.state !== 'running' ? '화면을 한 번 누르면 소리가 켜져요.' : !set.sfx && !set.bgm ? '소리가 모두 꺼져 있어요.' : '소리가 켜져 있어요. 안 들리면 기기 음량과 무음 스위치를 확인해 주세요.' }; tell(); setTimeout(() => $('snd') && tell(), 500);
   const song = SFX.song; for (const k of ['sfx', 'bgm']) { const e = $('v-' + k); e.oninput = () => { set[k] = e.value / 100; $('n-' + k).textContent = e.value; applySet(); tell() }; e.onchange = () => { if (k === 'sfx') SFX.play('pay') } }
   for (const b of $('modal').querySelectorAll('[data-snd]')) b.onclick = () => { SFX.play(b.dataset.snd) || toast('효과음 크기가 0이거나 소리가 아직 안 켜졌어요') }; for (const b of $('modal').querySelectorAll('[data-tune]')) b.onclick = () => SFX.music(b.dataset.tune);
   for (const b of $('modal').querySelectorAll('[data-q]')) b.onclick = () => { set.q = b.dataset.q; autoQ = 2; applySet(); SFX.play('tap'); for (const o of $('modal').querySelectorAll('[data-q]')) o.classList.toggle('on', o === b) };
-  for (const k of ['shadow', 'names', 'big']) on('s-' + k, e => { set[k] = !set[k]; applySet(); e.classList.toggle('on', set[k]); e.setAttribute('aria-checked', set[k]) }); on('next', () => { SFX.music(song); back ? back() : shut() });
+  for (const k of ['shadow', 'names', 'big']) on('s-' + k, e => { set[k] = !set[k]; applySet(); e.classList.toggle('on', set[k]); e.setAttribute('aria-checked', set[k]) }); on('s-pat', () => patch(() => settings(back))); on('next', () => { SFX.music(song); back ? back() : shut() });
 }
 function codeOut(o, back) { const t = toCode({ ...o, at: 0 }); modal(box('저장 코드', `<p>이 글자를 복사해 두면 다른 기기에서도 이어서 할 수 있어요.</p><textarea id="code" readonly rows="5"></textarea><button class="cta" id="cp">복사하기</button><button class="sub" id="next">돌아가기</button>`)); $('code').value = t; on('next', back); on('cp', e => { const ok = () => { e.textContent = '복사했어요!' }, hand = () => { $('code').focus(); $('code').select(); e.textContent = '글자를 길게 눌러 복사해 주세요' }; try { navigator.clipboard.writeText(t).then(ok, hand) } catch (x) { hand() } }) }
 function codeIn(n) { modal(box('저장 코드로 불러오기', `<p>${n}번 칸에 넣을 저장 코드를 붙여 넣어 주세요.</p><textarea id="code" rows="5" aria-label="저장 코드"></textarea><p class="note dn" id="err"></p><button class="cta" id="cp">불러오기</button><button class="sub" id="next">돌아가기</button>`)); on('next', slots); on('cp', () => { const o = fromCode($('code').value); if (!o) { $('err').textContent = '코드가 올바르지 않아요. 처음부터 끝까지 복사했는지 확인해 주세요.'; return SFX.play('no') } store.set(SK(n), JSON.stringify({ ...o, at: Date.now() })); slots() }) }
@@ -245,7 +270,7 @@ function enter(n, given) { const o = given || readSlot(n); if (!o) return slots(
 const DEMO = () => { const o = S.fresh(), st = [1, 2, 3, 6, 8][Math.random() * 5 | 0]; o.day = [3, 10, 17, 24][Math.random() * 4 | 0]; o.lv = 2; o.tables = 6; o.rating = 4.6; o.up.deco = 4; o.up.plate = 6; o.up.fire = 2; o.style = st; o.st = { pot: 2, grill: 2, fry: 1, oven: 0 }; for (const d of ['tteok', 'gimbap', 'rice', 'egg', 'jjigae', 'udon', 'curry', 'tonkatsu', 'pajeon']) o.menu[d] = 1; for (const [r, i] of [['kitchen', 1], ['hall', 2], ['all', 3]]) o.staff.push(S.mkStaff({ id: 'demo' + i, cook: 6, speed: 5, hand: 6, role: r, pay: 1, days: 9 })); return o };
 function title() {
   unguide(); mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
-  const last = +store.get('bistro-last'), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); appBtn(); s = DEMO(); view.buildShop(s); fresh1(); size();
+  const last = +store.get('bistro-last'), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); on('tpat', () => patch(title)); appBtn(); if (autoUp()) return; s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function fresh1() { demo = new S.Day(s); for (let i = 0; i < 1300; i++) demo.step(1 / 20); demo.ev.length = 0 }
 
@@ -279,9 +304,9 @@ addEventListener('keydown', e => { if (!day) return; if (e.code === 'Space' && e
   cv.addEventListener('wheel', e => { e.preventDefault(); view.own = true; view.zoom = S.clamp(view.zoom * Math.exp(-e.deltaY * .0015), .6, 3.5); view.place() }, { passive: false }); }
 function tapFloor(px, py) { // 물건을 눌러도 되고, 빈 바닥을 누르면 사장이 걸어간다
   const [x, z] = view.toFloor(px, py, .5); let b = null, bd = .95; for (const k of day.tasks) { const w = k.type === 'order' || k.type === 'clear' ? .5 : 1, d = Math.hypot((x - k.x) * w, z - k.z) + (k.no ? .5 : 0); if (d < bd && !day.boss.q.some(q => q.key === k.key)) { bd = d; b = k } }
-  if (b) return order(b); const f = view.toFloor(px, py); if (day.moveBoss(f[0], f[1])) { view.hand = false; SFX.play('tap') } }
+  if (b) return order(b); const f = view.toFloor(px, py); if (day.moveBoss(f[0], f[1])) SFX.play('tap') }
 
-function size() {
+function size() { if (!view) return;
   const w = innerWidth, h = innerHeight, side = w >= 760 && w > h; if ((view.near = mode === 'title' ? 0 : $('prep').hidden ? 2 : 1, mode === 'title')) { const m = $('tm').offsetHeight, l = $('logo').offsetHeight; return view.resize(w, h, side ? [20, 20, 20, Math.min(460, w * .42)] : [l + 24, 6, m + 34, 6]) }
   const p = !$('prep').hidden, t = $('hud').offsetHeight; view.resize(w, h, [t + (p ? 6 : h < 480 ? 54 : 74), p && side ? 404 : 4, p ? (side ? 10 : $('prep').offsetHeight + 4) : $('work').offsetHeight + 6, 4]) }
 addEventListener('resize', size); document.addEventListener('visibilitychange', () => { if (document.hidden && day && !paused && $('modal').hidden) { paused = true; ctl() } }); // 다른 데 보는 동안 장사가 흘러가지 않게
@@ -299,6 +324,6 @@ function boot(h) {
     s = DEMO(); view = new VIEW.View($('gl')); applySet(); const g = h && h.s && SLOTS.includes(h.slot) && S.sanitize(h.s); g ? enter(h.slot, g) : title(); $('load').remove(); requestAnimationFrame(frame); document.fonts?.ready.then(size) }
   catch (e) { $('load').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; console.error(e) }
 }
-{ const h = window.claude?.hot; h?.ready ? h.ready(boot) : boot(h?.data ?? {}) }
+if (PHONE) phone(); else { const h = window.claude?.hot; h?.ready ? h.ready(boot) : boot(h?.data ?? {}) }
 window.BISTRO = { get s() { return s }, get day() { return day }, get mode() { return mode }, set speed(v) { speed = v }, order, start, toCode, fromCode, enter, save, rebuild() { view.buildShop(s); prep() }, get view() { return view } }; // 시험용
 }

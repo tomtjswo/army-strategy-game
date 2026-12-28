@@ -1,7 +1,7 @@
 /* 화면 점검. 쓰는 법: 저장소 맨 위에서 python3 -m http.server 8123 을 켜고 node bistro/check-ui.js [그림 저장 폴더]
    폰, 가로 폰, 태블릿, PC 크기로 주요 화면을 모두 열어 글씨 겹침, 잘림, 화면 밖, 흐린 글씨, 작은 글씨, 작은 버튼을 찾는다 */
 const { chromium } = require('playwright'), out = process.argv[2], URL = process.env.URL || 'http://localhost:8123/bistro/';
-const SIZES = [['작은폰', 320, 568, 1], ['폰', 390, 844, 1], ['큰폰', 430, 932, 1], ['가로폰', 844, 390, 1], ['태블릿', 820, 1180, 1], ['노트북', 1280, 720, 0], ['PC', 1920, 1080, 0]];
+const SIZES = [['작은폰', 320, 568, 1], ['폰', 390, 844, 1], ['아이폰17', 402, 874, 1], ['큰폰', 430, 932, 1], ['가로폰', 844, 390, 1], ['태블릿', 820, 1180, 1], ['노트북', 1280, 720, 0], ['PC', 1920, 1080, 0]];
 const audit = () => {
   const bad = [], W = innerWidth, H = innerHeight, T = [], rgb = c => (c.match(/[\d.]+/g) || []).map(Number), nm = e => (e.id ? '#' + e.id : '') + '.' + e.className + ' "' + e.textContent.trim().slice(0, 18) + '"';
   const lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2] };
@@ -45,7 +45,7 @@ const audit = () => {
     await p.click('#open'); await p.evaluate(() => { BISTRO.s.cnt.served = 140 }); await end(); await see('정산열림'); await p.click('#next'); await wait(200); await coach('열림길잡이'); await tabs('열림');
     await p.evaluate(() => { const s = BISTRO.s; s.lv = 4; s.tables = 10; s.day = 23; s.money = 12345678; s.up.fast = 2; s.up.togo = 3; s.sp = 'ramen'; for (const k in s.st) s.st[k] = 2; for (const k in SIM.DISH) s.menu[k] = 3; while (s.staff.length < 6) s.staff.push(SIM.mkCand(s)); BISTRO.rebuild() }); await tabs('큰가게'); await p.click('#open'); await p.evaluate(() => { for (let i = 0; i < 2200; i++) BISTRO.day.step(1 / 20) }); await see('큰가게-장사중');
     await p.evaluate(() => { const d = BISTRO.day; for (const a of d.actors) if (!a.boss) { a.think = 1e9; } for (let i = 0; i < 900; i++) { for (const a of d.actors) if (!a.boss && !a.job) a.daze = 9; d.step(1 / 20) } d.mess = true; d.ev.length = 0; for (let i = 0; i < 4; i++) d.step(1 / 20); d.ev.length = 0 }); await see('할일많음'); await p.evaluate(() => { const o = [...document.querySelectorAll('#bub .act:not(.off)')].map(e => e.getBoundingClientRect()); let n = 0; for (let i = 0; i < o.length; i++) for (let j = 0; j < i; j++) if (Math.min(o[i].right, o[j].right) - Math.max(o[i].left, o[j].left) > 12 && Math.min(o[i].bottom, o[j].bottom) - Math.max(o[i].top, o[j].top) > 12) n++; return n }).then(n => { if (n) { total++; console.log(name, '할 일 말풍선끼리 겹침', n) } });
-    await p.click('#gear'); await see('메뉴창'); await p.click('#m3'); await see('하는법'); await p.close();
+    await p.click('#gear'); await see('메뉴창'); await p.click('#m3'); await see('하는법'); await p.click('#next'); await p.click('#m2'); await see('설정'); if (await p.isVisible('#s-pat')) { await p.click('#s-pat'); await p.waitForTimeout(300); await see('패치') } await p.close();
   };
   const L = SIZES.filter(x => !pick || pick.split(',').includes(x[0])); await Promise.all(L.map(x => one(x).catch(e => { total++; console.log(x[0], '실패', e.message.slice(0, 300)) }))); await b.close(); console.log(total ? `문제 ${total}개` : '문제 없음', L.map(x => x[0]).join()); process.exit(total ? 1 : 0);
 })();

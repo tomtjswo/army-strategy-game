@@ -260,20 +260,17 @@ class View {
   /* 카메라: 가게 전체가 pad 안쪽에 꼭 차게 */
   resize(w, h, pad) { this.w = w; this.h = h; this.pad = pad; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.q || 2)); this.r.setSize(w, h, false); this.fit(); this.close() }
   quality(q, shadow) { this.q = q; this.lite = q < 1.5 && (devicePixelRatio || 1) > q; if (this.city) this.city.max = this.lite ? 8 : 14; this.sun.castShadow = shadow; if (this.w) { this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q)); this.r.setSize(this.w, this.h, false) } }
-  fit() { // 보는 방향이 어디든 가게가 화면에 꼭 차게 거리와 중심을 찾는다
+  fit() { // 장사할 때는 문 앞 줄까지 넣는다. 보는 방향이 어디든 가게가 화면에 꼭 차게 거리와 중심을 찾는다
     if (!this.L || !this.w) return; const { W, D } = this.L, [t, r, b, l] = this.pad, w = Math.max(80, this.w - l - r), h = Math.max(80, this.h - t - b), c = this.cam, F = Math.tan(c.fov * PI / 360), tx = F * w / h, S = Math.sin(this.tilt), K = Math.cos(this.tilt), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), P = [];
-    for (const x of [-.8, W - .2]) P.push([x, 2.2, -.8], [x, .5, D - .3], [x, 0, D + .3]); let X = W / 2 - .5, Z = D / 2, R = 20;
+    for (const x of [-.8, W - .2]) P.push([x, 2.2, -.8], [x, .5, D - .3], [x, 0, D + .3]); if (this.near === 2) P.push([this.L.door - .6, 0, D + 1.6], [this.L.door + 3, 0, D + 1.6]); let X = W / 2 - .5, Z = D / 2, R = 20;
     for (let i = 0; i < 50; i++) { let u0 = 9, u1 = -9, r0 = 9, r1 = -9; for (const [x, y, z] of P) { const dx = x - X, dz = z - Z, f = dx * sy + dz * cy, dep = R - (y * S + f * K), u = (y * K - f * S) / dep / F, q = (dx * cy - dz * sy) / dep / tx; u0 = Math.min(u0, u); u1 = Math.max(u1, u); r0 = Math.min(r0, q); r1 = Math.max(r1, q) } const a = (r0 + r1) / 2 * R * tx * .8, e = -(u0 + u1) / 2 * R * F / S * .8; X += a * cy + e * sy; Z += -a * sy + e * cy; R *= 1 + (Math.max(r1 - r0, u1 - u0) / 2 - .985) * .7 }
     this.base = { X, Z, R, S, K, sy, cy }; c.aspect = w / h; c.setViewOffset(w, h, -l, -t, this.w, this.h); if (this.side) { this.side[0].scale.y = this.yaw < -.05 ? .3 : 1; this.side[1].scale.y = this.yaw > .05 ? .3 : 1 } this.place(); // 카메라 쪽 벽은 낮춘다
   }
-  close() { // 처음부터 가까이 본다. 큰 가게일수록 더 당긴다. 직접 확대했으면 그대로 둔다
-    if (!this.base || this.own) return; this.zoom = 1; this.place(); this.zoom = this.near === 2 ? clamp((this.w < 760 ? 43 : 53) / this.cell(), this.w < 760 ? 1.15 : 1.08, this.h < 480 ? 2.7 : 2.2) : this.near ? 1.1 : 1; this.place() }
-  follow(x, z, dt) { // 가까이 볼 때는 사장을 천천히 따라간다. 손으로 옮기면 다음에 시킬 때까지 멈춘다
-    if (this.zoom <= 1.01 || this.hand) return; const k = Math.min(1, dt * 1.8); this.pan[0] += (x - this.base.X - this.pan[0]) * k; this.pan[1] += (z - this.base.Z - this.pan[1]) * k; this.place() }
+  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = this.near !== 2 ? 1 : this.h > this.w ? 1.07 : 1.17; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
   turn(a, b) { this.yaw = clamp(this.yaw + a, -1.05, 1.05); this.tilt = clamp(this.tilt + b, .62, 1.35); this.fit() }
-  home() { this.yaw = this.yaw0; this.tilt = this.tilt0; this.own = this.hand = false; this.pan = [0, 0]; this.fit(); this.close() }
-  slide(dx, dy) { this.hand = true; const { sy, cy, S } = this.base, k = 1 / this.cell(); dx *= k; dy *= k / S; this.pan[0] -= dx * cy + dy * sy; this.pan[1] -= -dx * sy + dy * cy; this.place() }
-  place() { const { X, Z, R, S, K, sy, cy } = this.base, { W, D } = this.L, z = this.zoom, f = Math.max(0, 1 - 1 / z); this.pan[0] = clamp(this.pan[0], -W / 2 * f * 1.2, W / 2 * f * 1.2); this.pan[1] = clamp(this.pan[1], -D / 2 * f * 1.3, D / 2 * f * 1.3); const x = X + this.pan[0], d = R / z, y = Z + this.pan[1] + (this.near === 2 && !this.own ? (this.h > this.w ? 2.9 : 2.2) : 0); // 장사할 때는 가게 앞 거리도 보이게 조금 앞쪽을 본다
+  home() { this.yaw = this.yaw0; this.tilt = this.tilt0; this.own = false; this.pan = [0, 0]; this.fit(); this.close() }
+  slide(dx, dy) { const { sy, cy, S } = this.base, k = 1 / this.cell(); dx *= k; dy *= k / S; this.pan[0] -= dx * cy + dy * sy; this.pan[1] -= -dx * sy + dy * cy; this.place() }
+  place() { const { X, Z, R, S, K, sy, cy } = this.base, { W, D } = this.L, z = this.zoom, f = Math.max(0, 1 - 1 / z); this.pan[0] = clamp(this.pan[0], -W / 2 * f * 1.2, W / 2 * f * 1.2); this.pan[1] = clamp(this.pan[1], -D / 2 * f * 1.3, D / 2 * f * 1.3); const x = X + this.pan[0], d = R / z, y = Z + this.pan[1];
     this.cam.position.set(x + d * K * sy, d * S, y + d * K * cy); this.cam.lookAt(x, 0, y); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); if (this.sc.fog) { this.sc.fog.near = d + 22; this.sc.fog.far = d + 75 } }
   toScreen(x, y, z) { v1.set(x, y, z).project(this.cam); return [(v1.x + 1) / 2 * this.w, (1 - v1.y) / 2 * this.h] }
   toFloor(px, py, y = 0) { v1.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position); const t = (y - this.cam.position.y) / v1.y; return [this.cam.position.x + v1.x * t, this.cam.position.z + v1.z * t] }
@@ -293,11 +290,11 @@ class View {
     for (const v of day.stoves) if (v.item) { const b = v.item.state === 'burnt', y = v.kind === 'pot' ? .96 : v.kind === 'oven' ? .72 : .84, I = v.item, m = this.item('s' + v.i, I.ph < SIM.DISH[I.dish].last || I.state === 'cook' && I.prog < .6 && SIM.DISH[I.dish].last ? 'in:' + I.added.join() : I.dish, v.x, y, v.kind === 'oven' ? .5 : 0, .85); if (Math.random() < dt * (b ? 9 : I.state === 'cook' ? 3 : 5 + I.danger * 8)) this.puff(v.x, 1.15, 0, b || v.item.danger > .6 ? '#5a5350' : '#ffffff') }
     const n = Math.min(6, day.dirty); for (let i = 0; i < n; i++) this.item('w' + i, 'dirty', day.sinks[0].x + (i % 2 ? .1 : -.08), .8 + i * .075, .05, .75);
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } for (const [k, m] of this.items) if (!m.userData.seen) { this.dyn.remove(m); this.items.delete(k) }
-    { const b = day.boss, m = day.actors[1], k = m && !b.job && !b.q.length ? .5 : 0; this.follow(b.x + k * (m ? m.x - b.x : 0), b.z + k * (m ? m.z - b.z : 0), dt) } this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
+    this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
   }
   idle(s, dt) { // 장사 전: 사장과 알바가 가게에 서 있다
     const L = this.L; for (const p of this.people.values()) p.seen = false; [{ id: 'boss', look: s.boss.look, k: 'boss' }, ...s.staff.map(p => ({ id: p.id, look: p.look, k: p.mgr ? 'mgr' : 'staff' }))].forEach((a, i) => { const p = this.who(a.id, a.look, a.k); p.setCarry(null); const [x, z] = SIM.standAt(L, i, s.staff.length + 1); p.pose(dt, { x, z, ang: Math.sin(i * 2.3) * .4 }) });
-    for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.hand = false; this.follow((L.W - 1) / 2, L.D * .42, dt); this.tip(false, dt); this.light(.12); this.stepFx(dt);
+    for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.tip(false, dt); this.light(.12); this.stepFx(dt);
   }
   tip(on, dt) { const b = this.bin, t = on ? PI / 2 - .1 : 0; b.rotation.z += (t - b.rotation.z) * Math.min(1, dt * 9); b.position.y = Math.abs(Math.sin(b.rotation.z)) * .24; this.litter.visible = on }
   light(t) { const e = clamp((t - .62) / .38, 0, 1); this.sun.color.set('#fff4de').lerp(col.set('#ff9a5c'), e); this.sun.intensity = .42 - e * .14; this.hemi.color.set('#ffffff').lerp(col.set('#c3b4f2'), e * .75); this.hemi.intensity = .6 - e * .05; GLOW.emissiveIntensity = e * .75; this.sc.background.set('#cfe2ea').lerp(col.set(e > .6 ? '#8d83b5' : '#f3c3a0'), e * .8); if (this.sc.fog) this.sc.fog.color.copy(this.sc.background) }

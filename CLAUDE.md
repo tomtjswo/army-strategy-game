@@ -7,3 +7,4 @@
   3. 찍힌 그림도 눈으로 확인한다.
 - 새 화면을 만들면 `bistro/check-ui.js`에도 넣는다.
 - 파일을 고치면 `bistro/sw.js`의 `N`과 `bistro/index.html`의 `?v=`를 같이 올린다.
+- 버전을 올릴 때 `bistro/ui.js`의 `NOTES`(패치 창에 보이는 바뀐 점)도 고친다.
