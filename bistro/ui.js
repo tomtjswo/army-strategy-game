@@ -212,7 +212,7 @@ const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다�
 const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0;
 // 메인 화면이면 바로 새로 연다. 같은 버전으로 두 번은 안 해서 끝없이 다시 열리는 일이 없다
 function autoUp() { let k; try { k = +sessionStorage.getItem('bistro-up') } catch (e) { k = newV } if (!newV || mode !== 'title' || !$('modal').hidden || k === newV) return false; try { sessionStorage.setItem('bistro-up', newV) } catch (e) { return false } location.reload(); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['카메라가 사장님을 따라다니지 않고 가게 전체를 보여 줘요', 'PC에서 PC 버전과 모바일 버전을 고를 수 있어요', 'claude.ai 링크에서도 버전 확인과 화면 고르기가 돼요', '새 패치를 확인하고 바로 받을 수 있어요']], ['지난번에 바뀐 것', ['문 앞 손님은 자리 안내를 해야 들어와요', '가게가 넓어졌어요', '말풍선이 작아지고 급한 일만 글씨로 나와요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['시작하고 몇 초 뒤에 매니저가 사라지던 문제를 고쳤어요', '카메라가 사장님을 따라다니지 않고 가게 전체를 보여 줘요', 'PC에서 PC 버전과 모바일 버전을 고를 수 있어요', 'claude.ai 링크에서도 버전 확인과 화면 고르기가 돼요', '새 패치를 확인하고 바로 받을 수 있어요']], ['지난번에 바뀐 것', ['문 앞 손님은 자리 안내를 해야 들어와요', '가게가 넓어졌어요', '말풍선이 작아지고 급한 일만 글씨로 나와요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }

@@ -345,7 +345,7 @@ class Day {
     let ux = dx / d, uz = dz / d, sp = v * (end ? clamp(d / .55, .3, 1) : 1), sx = 0, sz = 0; o.ghost = Math.max(0, (o.ghost || 0) - dt);
     if (!o.ghost) for (const q of this.crowd) { if (q === o || q.ghost) continue; const rx = q.x - o.x, rz = q.z - o.z, a = rx * ux + rz * uz; if (a < 0 || a > 1.15) continue; const l = rx * -uz + rz * ux; if (Math.abs(l) > .5) continue; const same = q.moving && q.vx * ux + q.vz * uz > .4; if (same) { if (a < .7) sp *= .55; continue } const k = (1 - a / 1.15) * 1.7 * (l > .04 ? -1 : l < -.04 ? 1 : -1); sx += -uz * k; sz += ux * k }
     ux += sx; uz += sz; const m = Math.hypot(ux, uz) || 1, k = Math.min(1, dt * 9); o.vx += (ux / m * sp - o.vx) * k; o.vz += (uz / m * sp - o.vz) * k; o.x += o.vx * dt; o.z += o.vz * dt; N.out(o);
-    o.v = Math.hypot(o.vx, o.vz); o.moving = true; if (o.v > .12) o.dir = Math.atan2(o.vx, o.vz);
+    o.v = Math.hypot(o.vx, o.vz); o.moving = true; if (o.v > .12) o.dir = Math.atan2(o.vx, o.vz); else if (!Number.isFinite(o.dir)) o.dir = o.path.length ? Math.atan2(o.path[0][0] - o.x, o.path[0][1] - o.z) : 0;
     // 오래 못 나아가면 길을 다시 찾고, 그래도 막히면 잠깐 스쳐 지나간다
     if (o.stk > 1) { o.stk = 0; o.tg = null; o.ghost = .9; this.squeeze = (this.squeeze || 0) + 1; const tail = o.path[o.path.length - 1][2] ? o.path.slice(-1) : [], g = tail.length ? o.path[o.path.length - 2] : o.path[o.path.length - 1]; o.path = [...N.path([o.x, o.z], g), ...tail] }
   }

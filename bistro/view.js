@@ -180,6 +180,7 @@ class Person {
   }
   setCarry(a, b) { const k = (a || '') + '|' + (b || ''); if (k === this.carry) return; this.carry = k; this.hold.clear(); [a, b].filter(Boolean).forEach((id, i, l) => { const m = food(id); m.position.x = l.length > 1 ? (i ? .22 : -.22) : 0; this.hold.add(m) }) }
   pose(dt, o) { // o: x z ang v(빠르기) work sit eat mad cut
+    if (!Number.isFinite(o.ang)) o.ang = this.ang; // 방향이 비면 캐릭터가 통째로 사라진다. 보던 쪽을 그대로 본다
     const v = o.v || 0, w = this.w = (this.w || 0) + ((o.move ? Math.min(1, .35 + v / 2.6) : 0) - (this.w || 0)) * Math.min(1, dt * 9); this.ph += dt * (o.move ? 3.4 + v * 3.3 : 3); const p = this.ph, s = Math.sin(p); // 발이 미끄러져 보이지 않게 빠르기에 맞춰 걸음을 뗀다
     const d = ((o.ang - this.ang + PI) % (PI * 2) + PI * 2) % (PI * 2) - PI, tr = d * Math.min(1, dt * 8); this.ang += tr; this.lean = (this.lean || 0) + (clamp(-tr / (dt || 1) * .035, -.16, .16) * w - (this.lean || 0)) * Math.min(1, dt * 6);
     this.y = (this.y || 0) + ((o.sit ? .16 : 0) - (this.y || 0)) * Math.min(1, dt * 8); const br = Math.sin(this.ph * .55 + this.sd) * (1 - w);
