@@ -1,0 +1,4 @@
+font-r.woff2: NanumSquareRound Bold
+font-b.woff2: NanumSquareRound ExtraBold
+Copyright (c) NAVER Corp. SIL Open Font License 1.1 (https://openfontlicense.org)
+Source: npm @kfonts/nanum-square-round 0.2.0

@@ -10,8 +10,8 @@ const NAME = ['카페 구름', '동네빵집', '꽃다방', '책방 달', '튼�
 /* 글자가 든 간판. 글꼴이 늦게 오면 다시 그린다 */
 function label(text, bg, fg, w, h) {
   const cv = document.createElement('canvas'); cv.width = Math.round(w / h * 96); cv.height = 96; const g = cv.getContext('2d'), tx = new T.CanvasTexture(cv);
-  const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, cv.width, 96); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 62; do g.font = s + 'px Jua, sans-serif'; while (g.measureText(text).width > cv.width - 30 && --s > 18); g.fillText(text, cv.width / 2, 51); tx.needsUpdate = true };
-  draw(); if (document.fonts) document.fonts.load('62px Jua', text).then(draw).catch(() => { }); tx.anisotropy = 4;
+  const draw = () => { g.fillStyle = bg; g.fillRect(0, 0, cv.width, 96); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 62; do g.font = '700 ' + s + 'px NSR, sans-serif'; while (g.measureText(text).width > cv.width - 30 && --s > 18); g.fillText(text, cv.width / 2, 51); tx.needsUpdate = true };
+  draw(); if (document.fonts) document.fonts.load('700 62px NSR', text).then(draw).catch(() => { }); tx.anisotropy = 4;
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, color: '#f2ece6' }));
 }
 
@@ -39,7 +39,7 @@ class City {
   constructor(view) { this.v = view; this.t = 0; this.g = new T.Group(); view.sc.add(this.g); this.cars = []; this.peds = []; this.pets = []; this.max = 14 }
   /* 가게 크기에 맞춰 도시를 다시 놓는다 */
   build(L, sn, put, flat) {
-    const { W } = L, D = L.D + .8, cx = W / 2 - .5, R0 = D + 2.6, R1 = D + 6.6, C0 = W + 6.4, C1 = W + 10.4, A = [], B = []; Object.assign(this, { W, D, C0, C1, AZ: D + 1.15, BZ: D + 7.5, EX: W + 5.5, FX: W + 11.3 });
+    const { W } = L, D = L.F + .8, cx = W / 2 - .5, R0 = D + 2.6, R1 = D + 6.6, C0 = W + 6.4, C1 = W + 10.4, A = [], B = []; Object.assign(this, { W, D, C0, C1, AZ: D + 1.15, BZ: D + 7.5, EX: W + 5.5, FX: W + 11.3 });
     const tile = (a, b, n) => canvasTex(128, 128, g => { g.fillStyle = a; g.fillRect(0, 0, 128, 128); g.strokeStyle = b; g.lineWidth = 3; for (const y of [0, 64]) for (const x of [0, 64]) g.strokeRect(x + (y ? 32 : 0), y, 64, 64), g.strokeRect(x - 32, 64, 64, 64) }, n, n);
     flat(240, 240, cx, D / 2, -.07, tile(sn === 3 ? '#e6ebee' : '#d9d2c6', sn === 3 ? '#d6dde1' : '#c9c0b2', 170));
     const road = '#6d737e', line = '#fdfdfb', yel = '#ffcf4a';
