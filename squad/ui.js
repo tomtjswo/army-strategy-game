@@ -396,7 +396,7 @@ let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('
 /* 전투 화면 아래: 동료마다 낀 스킬 아이콘. 쓰면 어두워졌다가 대기 시간이 지난 만큼 아래부터 다시 차오른다 */
 let coolK = ''; function cool() {
   const l = C.formation(S.sq).map(f => f.r), k = l.map(r => r + S.sk[r].join('.')).join(), box = $('cool');
-  if (k !== coolK) { coolK = k; box.innerHTML = l.map(r => `<span>${S.sk[r].map(id => `<i><img src="${sic(C.SKILL[id])}" alt=""><u></u></i>`).join('')}</span>`).join('') }
+  if (k !== coolK) { coolK = k; box.innerHTML = l.map(r => `<span>${S.sk[r].map(id => `<i role="button" tabindex="0" data-a="info" data-id="${id}" aria-label="${C.SKILL[id].n} 자세히"><img src="${sic(C.SKILL[id])}" alt=""><u></u></i>`).join('')}</span>`).join('') }
   l.forEach((r, n) => { const h = B.heroes.find(a => a.r === r), sp = box.children[n]; sp.classList.toggle('off', !h || !!h.dead); S.sk[r].forEach((id, i) => { const left = h && h.cds[id] > 0 ? Math.min(1, h.cds[id] / (C.SKILL[id].cd * h.st.cdr)) : 0, e = sp.children[i], v = Math.round(left * 100) + '%'; if (e.lastChild.style.height !== v) e.lastChild.style.height = v; e.classList.toggle('rdy', !left) }) });
 }
 let teamK = ''; function team() {
