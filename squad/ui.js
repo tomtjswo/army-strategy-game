@@ -427,7 +427,8 @@ function on(e) {
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
   if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a') }
   if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
-  if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000) }
+  if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000); if (B.mon.some(m => m.gold)) { banner('황금 젤리 등장!', '#ffe36e', 1500); snd('level') } }
+  if (e.e === 'gold') { log(`<span class="up1">황금 젤리! 강화석 ${C.fmt(e.stones)}, 가루 ${C.fmt(e.dust)}, 장비</span>`, 4500); snd('reward') }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear');
   if (e.e === 'roar' && e.rage) banner(e.txt, '#ff8a7a', 1500);
@@ -456,7 +457,16 @@ function meet() {
   ask('새 동료 합류!', `<div class="meet">${n.map(r => `<figure><img src="${V ? V.face(r) : ''}" alt=""><figcaption><b>${C.ROLE[r].name}</b><p>${C.ROLE[r].pas}</p></figcaption></figure>`).join('')}</div><p>${full ? '스쿼드가 꽉 차 있어요. 스쿼드 탭에서 누구와 바꿀지 고를 수 있어요.' : '빈자리가 있어서 바로 스쿼드에 들어왔어요.'} 이제부터 전용 장비도 떨어져요.</p>`, full ? '스쿼드 짜기' : '좋아요', () => { if (full) ACTS.squad() }, full ? '나중에' : '');
 }
 
-function away() { const r = C.offline(S, (Date.now() - S.t) / 1000); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save(); const h = Math.floor(r.sec / 3600), m = Math.floor(r.sec / 60) % 60; snd('reward'); ask('자리를 비운 동안', `<p>${h ? h + '시간 ' : ''}${m}분 동안 ${C.fmt(r.n)}마리를 잡았어요.</p><p>강화석 ${C.fmt(r.stones)}, 마력 가루 ${C.fmt(r.dust)}</p><p>장비 ${r.items}개</p>${r.ups.length ? `<p>${r.ups.map(u => `${C.ROLE[u.r].name} Lv ${u.from} → ${u.to}`).join('<br>')}</p>` : ''}`, '받기', () => { }, '') }
+/* 돌아왔을 때: 3분이 안 되면 한 줄로, 넘으면 얻은 것을 창으로 보여 준다 */
+function away() {
+  const r = C.offline(S, (Date.now() - S.t) / 1000); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save();
+  const h = Math.floor(r.sec / 3600), m = Math.floor(r.sec / 60) % 60, tm = h ? `${h}시간${m ? ` ${m}분` : ''}` : m ? m + '분' : Math.floor(r.sec) + '초';
+  if (r.sec < 180) { log(`<span class="up1">${tm} 동안 강화석 ${C.fmt(r.stones)}, 가루 ${C.fmt(r.dust)}${r.items ? `, 장비 ${r.items}개` : ''}</span>`, 5000); return }
+  snd('reward'); const L = r.ups.filter(u => S.sq.includes(u.r)), K = r.kept.slice(0, 6), out = r.items - r.kept.length;
+  ask(`${tm} 동안 사냥했어요`, `<ul class="gain"><li><small>잡은 괴물</small><b>${C.fmt(r.n)}</b></li><li><small>강화석</small><b>+${C.fmt(r.stones)}</b></li><li><small>마력 가루</small><b>+${C.fmt(r.dust)}</b></li></ul>
+<ul class="gain two">${L.map(u => `<li><small>${C.ROLE[u.r].name}</small><b class="${u.to > u.from ? 'up1' : ''}">${u.to > u.from ? `Lv ${u.from} → ${u.to}` : u.pc < 1 ? '경험치 조금' : `경험치 +${u.pc}%`}</b></li>`).join('')}</ul>
+<p class="gt">장비 ${r.items}개를 주웠어요${out > 0 ? `<br> ${out}개는 재료로 바꿨어요` : ''}</p>${K.length ? `<div class="got">${K.map(deco).join('')}${r.kept.length > 6 ? `<span>+${r.kept.length - 6}</span>` : ''}</div>` : ''}${r.sec > 3600 ? '<p class="tip">1시간이 지나면 절반 속도로 모여요</p>' : ''}`, '받기', () => { }, '');
+}
 function begin(s) { S = s; B0 = null; $('quit').hidden = true; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; info = ''; mapS = 0; news = false; tow = ''; fresh = false; swr = ''; if (!C.isOpen(S, who)) who = 'tank'; tabs(); log(S.set.gear ? '사냥 시작! 좋은 장비는 알아서 껴요' : '사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
 
 const fit = () => { if (Mini.win) return; const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };

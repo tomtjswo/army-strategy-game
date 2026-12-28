@@ -280,3 +280,8 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 .sklist h3.jt::before{content:"";display:inline-block;width:10px;height:10px;background:var(--j);margin-right:6px}
 .who .live{box-shadow:inset 0 -3px 0 var(--pick)!important}.who small{white-space:nowrap}.who .live small{color:var(--pick)}.who .live[aria-pressed=true] small{color:#8a5a10}.who .out{width:9px;height:9px;margin-right:3px;fill:currentColor;vertical-align:-1px}
 .sk u[data-dp]:empty+.hl{left:auto;right:3px}
+.gain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gain.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}.gain li{background:var(--deep);padding:8px;display:grid;gap:2px;min-width:0}.gain small{font-size:13px;color:var(--mute)}.gain b{font-size:16px;white-space:nowrap}
+.got{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.got .it{width:46px;height:46px}
+#modal .gain small{display:block}.gt{margin-top:10px!important}.tip{color:var(--mute);font-size:14px;margin-top:10px!important}
+@media(max-width:374px){.gain li{padding:6px 8px}.gain b{font-size:15px}.got .it{width:42px;height:42px}}
+@media(max-height:480px){.box:has(.gain){width:min(600px,100%);gap:8px;padding:12px 16px}.gain.two{grid-template-columns:repeat(4,minmax(0,1fr))}.gain li{padding:5px 8px}.box:has(.gain) .gt br{display:none}.got .it{width:38px;height:38px}.gt,.tip,.got{margin-top:6px!important}}

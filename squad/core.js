@@ -290,13 +290,21 @@ function reward(S, stage, rank, ev, part = 1) {
   if (part === 1) S.dry++; let n = part < 1 ? (rnd() < part * [.07, .35, 1][rank] ? 1 : 0) : rank === 2 ? 2 : (rnd() < [.07, .35][rank] || S.dry > 24) ? 1 : 0;
   while (n--) { S.dry = 0; const it = makeItem(S, t, rank * .8), w = addItem(S, it); if (ev) ev.push({ e: 'drop', it, w }) }
 }
-/* 자리를 비운 동안의 보상: 최근 사냥 속도의 절반, 최대 8시간 */
+/* 황금 괴물: 보통 라운드에 가끔 섞여 나온다. 재화를 한 번에 주고 장비 하나를 꼭 떨어뜨린다(높은 등급이 더 잘 나온다) */
+const GOLD = { p: .025, hp: 2, x: 30, luck: 1.6, from: 5 };
+function golden(S, stage, ev) {
+  const t = tierOf(stage), k = GOLD.x * (1 + t * .5) * (1 + partyOpt(S, 'mat')) * (1 + bonus(S)), stones = Math.round(1.4 * k), dust = Math.round(1.1 * k), it = makeItem(S, t, GOLD.luck);
+  gain(S, { stones, dust }); S.dry = 0; const w = addItem(S, it); if (ev) ev.push({ e: 'drop', it, w }, { e: 'gold', stones, dust });
+}
+/* 자리를 비운 동안의 보상: 최근 사냥 속도로 1시간까지는 그대로, 그 뒤로는 절반, 모두 8시간까지 */
+const REST_H = 1, REST_MAX = 8;
 function offline(S, sec) {
-  sec = Math.min(sec, 8 * 3600); const n = Math.floor(sec * S.kps * .5); if (sec < 60 || n < 1) return null;
-  const a = { st: S.stones, du: S.dust, lv: opened(S).map(r => [r, lvOf(S, r)]) }, ev = [];
+  sec = Math.min(sec, REST_MAX * 3600); const f = REST_H * 3600, n = Math.floor((Math.min(sec, f) + Math.max(0, sec - f) * .5) * S.kps); if (sec < 15 || n < 1) return null;
+  const at = r => lvOf(S, r) + S.hs[r].exp / needExp(lvOf(S, r)), a = { st: S.stones, du: S.dust, lv: opened(S).map(r => [r, lvOf(S, r), at(r)]) }, ev = [];
   for (let i = 0; i < n; i++) reward(S, S.stage, 0, ev);
-  const items = ev.filter(e => e.e === 'drop');
-  return { sec, n, stones: S.stones - a.st, dust: S.dust - a.du, ups: a.lv.filter(([r, l]) => lvOf(S, r) > l).map(([r, l]) => ({ r, from: l, to: lvOf(S, r) })), items: items.length, best: items.reduce((m, e) => Math.max(m, e.it.q), -1) };
+  const dr = ev.filter(e => e.e === 'drop');
+  return { sec, n, stones: S.stones - a.st, dust: S.dust - a.du, ups: a.lv.map(([r, l, p]) => ({ r, from: l, to: lvOf(S, r), pc: Math.floor((at(r) - p) * 100) })), items: dr.length,
+    kept: dr.filter(e => find(S, e.it.id)).map(e => e.it).sort((x, y) => y.q - x.q || y.t - x.t) };
 }
 
 /* 전투 */
@@ -363,6 +371,7 @@ class Battle {
     };
     for (let i = 0; i < n; i++) mk(th.mon[Math.floor(rnd() * 3)], 0, i, n);
     if (last) mk(big ? th.boss : th.mon[s % 3], big ? 2 : 1, 1, 3);
+    else if (s >= GOLD.from && rnd() < GOLD.p) { const m = this.mon[this.mon.length - 1]; Object.assign(m, { name: '황금 젤리', kind: 'slime', col: '#ffc935', ranged: 0, gold: 1, hp: m.hp * GOLD.hp, max: m.max * GOLD.hp }) }
   }
   /* 강화 효과를 모아 h.b 에 둔다 */
   buffs(h, dt) { const b = h.b = { atk: 1, spd: 1, def: 1, cri: 0 }; this.heroes.forEach(a => { const u = ROLE[a.r].aura; if (u && !a.dead) b.atk += u / 100; const w = a.st && !a.dead && a.st.ps.au; if (w) for (const k in w) b[k] = (b[k] || 0) + (k === 'reg' || k === 'cut' ? w[k] : w[k] / 100) }); if (b.reg && dt && !h.dead) h.hp = Math.min(h.max, h.hp + h.max * b.reg / 100 * dt); h.bf = h.bf.filter(f => { f.t -= dt; if (f.t <= 0) return false; if (f.atk) b.atk += f.atk / 100; if (f.spd) b.spd += f.spd / 100; if (f.def) b.def += f.def / 100; if (f.cri) b.cri += f.cri; if (f.hot && (f.k = (f.k || 0) + dt) >= 1) { f.k -= 1; this.heal(h, f.hot, f.by, f.id) } return true }); if (h.sh > 0 && (h.sht -= dt) <= 0) h.sh = 0 }
@@ -419,7 +428,7 @@ class Battle {
   }
   /* 괴물이 더 나올 것이 있으면 부르고 true (시간의 탑) */
   more() { return false }
-  loot(t) { this.S.kills2 = (this.S.kills2 || 0) + 1; reward(this.S, this.S.stage, t.rank, this.ev) }
+  loot(t) { this.S.kills2 = (this.S.kills2 || 0) + 1; reward(this.S, this.S.stage, t.rank, this.ev); if (t.gold) golden(this.S, this.S.stage, this.ev) }
   /* 스테이지가 끝나고 장면이 넘어갈 때 */
   after() { if (this.won) { this.S.stage++; delete this.S.grit } this.start() }
   /* 기본 공격 한 대와 거기에 붙는 패시브 */
@@ -628,6 +637,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, golden, GOLD, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);

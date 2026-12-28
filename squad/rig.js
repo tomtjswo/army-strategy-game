@@ -470,6 +470,7 @@ class Monster extends Unit {
       const K = this.look = u.rank === 2 && LOOKS[u.name]; const CP = { '심연의 왕': ['#3a1f78', '#2a1850', '#c07aff'], '폭풍의 천왕': ['#e8f0ff', '#a8c4f0', '#ffd84a'], '심해 군주': ['#1f4a9a', '#143470', '#7ae0ff'], '과자 여왕': ['#ff7ab0', '#ffffff', '#ffd84a'], '호박 대왕': ['#3a1a4a', '#26102f', '#ff9a3a'] }[u.name]; this.king = u.rank === 2 && !!CP; if (K) { this.add(P.head, K.h()); this.add(t, K.t()); if (this.king) N('cape', -.42, .74, 0, [[0, -.42, 0, .08, .84, 1, CP[0]], [-.02, -.86, .3, .08, .16, .3, CP[1]], [-.02, -.88, -.2, .08, .2, .3, CP[1]], [.03, -.4, 0, .04, .7, .16, CP[2]]], t) }
       [1, -1].forEach(s => { const n = s > 0 ? 'R' : 'L', a = N('a' + n, 0, .56, s * .6, [[0, -.12, 0, .3, .4, .28, d], [0, .04, 0, .38, .22, .34, l]], t); N('f' + n, 0, -.32, 0, [[.02, -.2, 0, .4, .4, .38, c], [.02, -.42, 0, .42, .14, .4, d]], a); if (K) { this.add(a, K.a(s)); this.add(P['f' + n], K.f(s)) } const g1 = N('l' + n, 0, 0, s * .2, [[0, -.12, 0, .3, .26, .3, d]], pel); N('k' + n, 0, -.22, 0, [[.03, -.1, 0, .36, .2, .34, c]], g1) });
     }
+    if (u.gold) { this.size *= 1.25; P.leaf.children.slice().forEach(m => P.leaf.remove(m)); this.add(P.leaf, [[0, .06, 0, .62, .14, .62, '#fff0a0'], [.24, .2, .24, .13, .18, .13, '#fff0a0'], [.24, .2, -.24, .13, .18, .13, '#fff0a0'], [-.24, .2, .24, .13, .18, .13, '#fff0a0'], [-.24, .2, -.24, .13, .18, .13, '#fff0a0'], [.31, .07, 0, .05, .12, .14, '#e0483a']]) }
     this.root.scale.setScalar(this.size);
   }
   /* a: 힘 모으기, s: 내지르기, r: 되돌아오기 */
