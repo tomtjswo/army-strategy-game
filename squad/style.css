@@ -287,3 +287,13 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 @media(max-height:480px){.box:has(.gain){width:min(600px,100%);gap:8px;padding:12px 16px}.gain.two{grid-template-columns:repeat(4,minmax(0,1fr))}.gain li{padding:5px 8px}.box:has(.gain) .gt br{display:none}.got .it{width:38px;height:38px}.gt,.tip,.got{margin-top:6px!important}}
 
 .who button,.chips button{position:relative}.who .new::after,.chips .new::after{content:"";position:absolute;left:4px;top:4px;width:7px;height:7px;background:var(--go);box-shadow:0 0 0 2px var(--dark)}.kd.nw{background:var(--go);color:var(--dark)}
+
+.worn .new::after{content:"새로 낌";font:700 11px/14px G11,sans-serif;background:var(--go);color:var(--dark);padding:0 4px;white-space:nowrap}
+.lk{width:10px;height:12px;fill:var(--pick);margin-right:5px;vertical-align:-1px;flex:none}.lk.un{fill:var(--mute);opacity:.7}
+.opt.now button{display:flex;align-items:center;gap:0;min-height:36px;padding:4px 9px;font-size:14px;background:var(--tile);box-shadow:none;border-radius:7px;text-align:left}.opt.now button span{flex:1;min-width:0}.opt.now button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--pick)}
+
+.opt.now button span{white-space:nowrap;letter-spacing:-.5px}.opt.now button b{letter-spacing:-.4px}
+@media(max-width:374px),(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:480px){.opt.now button{font-size:12.500px;padding:3px 6px;min-height:34px}.opt.now button span{letter-spacing:-1px}.lk{margin-right:3px;width:9px}.rng.lkd>span:first-child,.rng.lkd br{display:none}}
+@media(max-width:480px){.opt.now button{padding-inline:7px}.opt.now button span{letter-spacing:-1px}.opt.now button small{font-size:11px}.lk{margin-right:3px}}
+@container (max-height:100px){#anvil h2{font-size:14px!important;line-height:1.15;letter-spacing:-.6px;inset:auto 6px 42% 44%!important;padding-bottom:1px}#anvil #res{inset:60% 6px auto 44%;font-size:13px!important;line-height:1.2;padding-top:0}}
+@media(max-width:480px) and (max-height:700px){.rng.lkd>span:first-child,.rng.lkd br{display:none}#app[data-tab=forge] #page{gap:5px;padding-block:6px}.opt.now button small{display:none}}

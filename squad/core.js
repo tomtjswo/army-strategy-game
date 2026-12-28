@@ -118,7 +118,15 @@ function score(it) {
   return ((b.atk || 0) * 10 + (b.hp || 0) + (b.def || 0) * 10) * (1 + o);
 }
 const reinCost = it => Math.ceil((3 + it.t * 2) * (1.4 + it.p * 1.1 + it.p * it.p * .15));
-const enchCost = it => Math.ceil((8 + it.t * 5) * (.5 + it.q * .6));
+/* 능력 줄 l: k 종류, g 등급, v 수치, x 잠금(다시 뽑아도 그대로). 잠근 줄마다 비용이 두 배가 된다. it.b 는 떨어질 때부터 붙어 있던 기본 능력 */
+const locks = it => it.o.filter(l => l.x).length, lockMax = it => Math.max(0, Math.min(RAR[it.q].lines, it.o.length) - 1);
+const enchCost = it => Math.ceil((8 + it.t * 5) * (.5 + it.q * .6)) * Math.pow(2, locks(it));
+const paid = it => !!it.o.length && !it.b; // 직접 능력을 부여한 장비
+const rollLine = (it, k, g) => ({ k, g, v: Math.max(.1, Math.round(OPT[k][1] * optMul(it) * (GRADE[g][2] + rnd() * .2) * 10) / 10) });
+function basic(it) { // 처음부터 붙는 기본 능력: 줄은 다 차 있고 모두 가장 낮은 등급
+  const ks = OPTK.slice(); it.o = Array.from({ length: RAR[it.q].lines }, () => rollLine(it, ks.splice(Math.floor(rnd() * ks.length), 1)[0], 0)); if (it.o.length) it.b = 1; return it;
+}
+function lockLine(S, id, i) { const it = find(S, id), l = it && it.o[i]; if (!l) return false; if (l.x) { delete l.x; return true } if (locks(it) >= lockMax(it)) return false; l.x = 1; return true }
 const scrap = it => ({ stones: Math.ceil((1 + it.t * .7) * (it.q + 1) + it.p * (1 + it.t * .5)), dust: Math.ceil((1 + it.t * .6) * (it.q * .8 + .5)) });
 
 /* 분해: 강화에 실제로 쓴 강화석(u)의 절반을 돌려받는다. 터졌을 때는 scrap만 남는다. */
@@ -132,7 +140,7 @@ function makeItem(S, t, luck = 0) {
   const op = opened(S), r = op[pickW(op, x => S.sq.includes(x) ? 1 : RDROP)]; t = Math.min(t, Math.floor(lvOf(S, r) / 5) + (rnd() < .3 ? 1 : 0));
   const s = SLOTS[Math.floor(rnd() * 4)];
   const q = pickW(RAR, x => x.w * (RAR.indexOf(x) >= 2 ? 1 + luck : 1));
-  return { id: S.nid++, s, r, t, q, p: 0, o: [], n: 1, k: 0 };
+  return basic({ id: S.nid++, s, r, t, q, p: 0, o: [], n: 1, k: 0 });
 }
 const equipped = S => ROLES.flatMap(r => SLOTS.map(s => S.eq[r][s]).filter(Boolean));
 const find = (S, id) => S.bag.find(i => i.id === id) || equipped(S).find(i => i.id === id);
@@ -153,13 +161,13 @@ function tidy(S) { const n = autoEquip(S), m = dismantle(S, S.bag.filter(i => sp
 function addItem(S, it) {
   const up = tierLv(it.t) <= lvOf(S, it.r) && better(it, S.eq[it.r][it.s]);
   if (S.set.gear) {
-    if (up) { const old = S.eq[it.r][it.s]; it.n = 0; S.eq[it.r][it.s] = it; if (!old) return 'wear'; if (spare(S, old)) { gain(S, salvage(old)); return 'wear' } it = old; it.n = 0 }
+    if (up) { const old = S.eq[it.r][it.s]; it.n = 0; it.w = 1; S.eq[it.r][it.s] = it; if (!old) return 'wear'; if (spare(S, old)) { gain(S, salvage(old)); return 'wear' } it = old; it.n = 0 }
     else if (spare(S, it)) { gain(S, scrap(it)); return 'scrap' }
   }
   if (it.q <= S.set.auto && !up) { gain(S, scrap(it)); return 'scrap' }
   S.bag.push(it);
   if (S.bag.length > BAG) {
-    const c = S.bag.filter(i => !i.k && !i.p && !i.o.length && i.q < 3).sort((a, b) => score(a) - score(b))[0] || S.set.gear && S.bag.filter(i => !i.k && S.eq[i.r][i.s] && !better(i, S.eq[i.r][i.s])).sort((a, b) => score(a) - score(b))[0] || it;
+    const c = S.bag.filter(i => !i.k && !i.p && !paid(i) && i.q < 3).sort((a, b) => score(a) - score(b))[0] || S.set.gear && S.bag.filter(i => !i.k && S.eq[i.r][i.s] && !better(i, S.eq[i.r][i.s])).sort((a, b) => score(a) - score(b))[0] || it;
     S.bag.splice(S.bag.indexOf(c), 1); gain(S, salvage(c)); if (c === it && !(S.set.gear && better)) return 'scrap';
   }
   return S.set.gear && better ? 'wear' : 'bag';
@@ -173,7 +181,7 @@ function canWear(S, it, r) { return tierLv(it.t) <= lvOf(S, r) && it.r === r && 
 function equip(S, id, r) {
   const i = S.bag.findIndex(x => x.id === id); if (i < 0) return false;
   const it = S.bag[i]; if (!canWear(S, it, r)) return false;
-  const old = S.eq[r][it.s]; it.n = 0; S.eq[r][it.s] = it;
+  const old = S.eq[r][it.s]; it.n = 0; delete it.w; S.eq[r][it.s] = it;
   if (old) S.bag[i] = old; else S.bag.splice(i, 1);
   return true;
 }
@@ -185,11 +193,13 @@ function autoEquip(S) {
       const all = w.filter(i => !w.some(o => over(o, i))).sort((a, b) => worth(b) - worth(a));
       let it = old; for (let k = 0; k < 50; k++) { const b = all.find(i => i !== it && better(i, it)); if (!b) break; it = b }
       if (it === old) return;
-      S.bag = S.bag.filter(i => i !== it); if (old) S.bag.push(old); it.n = 0; S.eq[r][s] = it; n++;
+      S.bag = S.bag.filter(i => i !== it); if (old) S.bag.push(old); it.n = 0; it.w = 1; S.eq[r][s] = it; n++;
     });
   });
   return n;
 }
+/* 저절로 끼웠는데 장비 탭에서 아직 안 본 장비(w) */
+const newWorn = (S, r) => (r ? [r] : ROLES).flatMap(q => isOpen(S, q) ? SLOTS.map(s => S.eq[q][s]).filter(i => i && i.w) : []);
 function removeItem(S, id) {
   S.bag = S.bag.filter(i => i.id !== id);
   ROLES.forEach(r => SLOTS.forEach(s => { if (S.eq[r][s] && S.eq[r][s].id === id) S.eq[r][s] = null }));
@@ -206,17 +216,16 @@ function reinforce(S, id, roll = rnd() * 100) {
   if (!safe && roll >= 100 - BOOM[it.p]) { gain(S, scrap(it)); removeItem(S, id); S.broken++; return 'boom' }
   return 'keep';
 }
-/* 능력 부여: 새 능력을 뽑아 후보(c)로 둔다. 처음이면 바로 적용. */
+/* 능력 부여: 잠근 줄은 두고 나머지를 새로 뽑아 후보(c)로 둔다. 붙은 능력이 없으면 바로 적용. */
 function enchant(S, id) {
   const it = find(S, id); if (!it || !RAR[it.q].lines) return 'none'; const c = enchCost(it); if (S.dust < c) return 'poor';
-  S.dust -= c; const ks = OPTK.slice(), o = [];
-  for (let i = 0; i < RAR[it.q].lines; i++) {
-    const k = ks.splice(Math.floor(rnd() * ks.length), 1)[0], g = pickW(GRADE, x => x[1]);
-    o.push({ k, g, v: Math.max(.1, Math.round(OPT[k][1] * optMul(it) * (GRADE[g][2] + rnd() * .2) * 10) / 10) });
-  }
+  S.dust -= c; const N = RAR[it.q].lines, o = Array(N).fill(null), far = [];
+  it.o.forEach((l, i) => { if (!l.x) return; if (i < N) o[i] = { ...l }; else far.push({ ...l }) }); far.forEach(l => { const i = o.indexOf(null); if (i >= 0) o[i] = l });
+  const ks = OPTK.filter(k => !o.some(l => l && l.k === k));
+  for (let i = 0; i < N; i++) if (!o[i]) o[i] = rollLine(it, ks.splice(Math.floor(rnd() * ks.length), 1)[0], pickW(GRADE, x => x[1]));
   if (it.o.length) { it.c = o; return 'choose' } it.o = o; return 'ok';
 }
-function choose(S, id, take) { const it = find(S, id); if (it && it.c) { if (take) it.o = it.c; delete it.c } }
+function choose(S, id, take) { const it = find(S, id); if (it && it.c) { if (take) { it.o = it.c; delete it.b } delete it.c } }
 
 /* 직업마다 다른 장점: 클래스별 [대장·보스에게 주는 피해, 일반 괴물에게 주는 피해] 배수. 모두 합친 힘은 비슷하고 잘하는 상대만 다르다 */
 const EDGE = { bow: [[1.5, 1.4], [1.9, 1.2], [1.6, 1.5]], mage: [[.75, 1.5], [1.1, 1.7], [1.25, 1.3]], rogue: [[.85, .55], [.8, .9], [.95, .7]], drag: [[.9, .85], [.85, .5], [.8, 1]], gun: [[.95, .7], [.9, 1.1], [.75, 1.1]], chro: [[1.15, 1.05], [1.45, 1.05], [.9, .8]] }, edge = (S, r) => (EDGE[r] || [])[clsOf(S, r)] || [1, 1];
@@ -605,9 +614,10 @@ const num = (x, lo, hi, d) => typeof x === 'number' && isFinite(x) ? Math.min(hi
 /* 예전 저장의 공용 장비(r 없음)는 끼고 있던 직업, 가방에 있으면 번호로 나눠 직업을 정한다 */
 function cleanItem(i, hint) {
   if (!i || !SLOTS.includes(i.s)) return null; const role = ROLES.includes(i.r) ? i.r : i.s === 'weapon' ? null : hint || ROLE4[Math.floor(Math.abs(+i.id || 0)) % 4]; if (!role) return null;
-  const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, Math.max(OPT[l.k][1], optMax(l.k, { t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)) })), 0) }));
+  const ops = a => (Array.isArray(a) ? a : []).filter(l => l && OPT[l.k]).slice(0, 4).map(l => ({ k: l.k, g: Math.floor(num(l.g, 0, 3, 0)), v: num(l.v, 0, Math.max(OPT[l.k][1], optMax(l.k, { t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)) })), 0), ...(l.x ? { x: 1 } : {}) }));
   const o = { id: Math.floor(num(i.id, 1, 1e12, 0)), s: i.s, r: role, t: Math.floor(num(i.t, 0, 9999, 0)), q: Math.floor(num(i.q, 0, 4, 0)), p: Math.floor(num(i.p, 0, MAXP, 0)), o: ops(i.o), n: i.n ? 1 : 0, k: i.k ? 1 : 0 };
   if (o.p) o.u = Math.floor(num(i.u, 0, 1e15, guessSpent(o)));
+  if (i.w) o.w = 1; if (i.b && o.o.length) o.b = 1; if (!o.o.length) basic(o); while (locks(o) > lockMax(o)) delete o.o.find(l => l.x).x;
   if (i.c) o.c = ops(i.c); return o.id ? o : null;
 }
 /* 전직 기록. 없으면 전직이 생기기 전의 저장이다 */
@@ -644,6 +654,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, unseen, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, golden, GOLD, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, unseen, newWorn, lockLine, locks, lockMax, paid, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, golden, GOLD, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);
