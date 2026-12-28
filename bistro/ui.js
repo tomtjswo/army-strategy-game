@@ -3,6 +3,7 @@
 const S = SIM, $ = id => document.getElementById(id);
 const won = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원', short = n => n >= 1e6 ? (Math.round(n / 1e4)).toLocaleString('ko-KR') + '만원' : won(n);
 const jo = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b), svg = id => `<svg viewBox="0 0 24 24"><use href="#${id}"/></svg>`, stars = n => `<span>${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+const PACE = 1.25; // 1배속일 때 게임 시간이 흐르는 빠르기. 규칙과 수입은 그대로 두고 전체를 빠르게 한다
 let mode = 'title', demo = null, s, day = null, tab = 'shop', speed = 1, paused = false, view, moneyNow = 0, seen = {};
 
 /* ───── 저장: 하루 단위, 세 칸. 장사 중에 끄면 그날 아침부터 다시 ───── */
@@ -242,7 +243,7 @@ const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다�
 const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0;
 // 메인 화면이면 바로 새로 연다. 같은 버전으로 두 번은 안 해서 끝없이 다시 열리는 일이 없다
 function autoUp() { let k; try { k = +sessionStorage.getItem('bistro-up') } catch (e) { k = newV } if (!newV || mode !== 'title' || !$('modal').hidden || k === newV) return false; try { sessionStorage.setItem('bistro-up', newV) } catch (e) { return false } location.reload(); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['하루가 3분의 1쯤 짧아졌어요', '말풍선이 일을 시작할 때까지 남고, 먼저 도착한 사람이 해요', '손님이 기다리는지 먹는지 보여요', '대사가 커졌어요', '멈춘 장사를 다시 시작하는 법을 알려줘요']], ['지난번에 바뀐 것', ['가게 전체가 한눈에 보여요', '단골손님과 단체 예약이 생겼어요', '재계약을 한 번에 할 수 있어요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['게임이 빨라지고 하루가 2분 40초쯤으로 짧아졌어요', '말풍선이 일을 시작할 때까지 남고, 먼저 도착한 사람이 해요', '손님이 기다리는지 먹는지 보여요', '대사가 커졌어요', '멈춘 장사를 다시 시작하는 법을 알려줘요']], ['지난번에 바뀐 것', ['가게 전체가 한눈에 보여요', '단골손님과 단체 예약이 생겼어요', '재계약을 한 번에 할 수 있어요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
@@ -347,7 +348,7 @@ let last = 0, slowN = 0, frN = 0, frT = 0, q0 = null, rushT = 0; function frame(
   requestAnimationFrame(frame); if (now - last < 10.5) return; const raw = now - last, dt = Math.min(.1, raw / 1000 || 0); last = now;
   if (set.q === 'auto' && raw < 400) { frN++; frT += raw; if (raw > 24) slowN++; if (frN >= 45) { const a = frT / frN; if (slowN > 27 && q0 !== 0) { if (autoQ < 5) { q0 = q0 || [autoQ, a]; drop() } else if (q0 && a > q0[1] * .9) { autoQ = q0[0]; q0 = 0; store.set('bistro-q', autoQ); applySet() } } frN = slowN = frT = 0 } } // 느리면 1초쯤마다 한 단계씩 가볍게. 끝까지 낮춰도 그대로면(절전 모드) 화질을 돌려놓는다
   if (mode === 'title') { for (let i = 0; i < 3; i++) demo.step(dt / 3); demo.ev.length = 0; view.sync(demo, dt, now); if (demo.over || demo.t > S.DAY_T - 6) { s = DEMO(); view.buildShop(s); fresh1() } }
-  else if (day) { const n = paused || !$('modal').hidden ? 0 : speed; for (let i = 0, k = day.closed ? 1.5 : .5; i < n * 2; i++) day.step(dt * k); events(); if (day) { if (hints[0] && day.t > hints[0][0]) { const h = hints.shift(); if (!(h[0] === 20 && seen.cmd)) toast(h[1], 5000) } view.sync(day, n ? dt * Math.min(n, 2) : 0, now); bubbles(); crew(); extra(); if ((rushT -= dt) < 0) { rushT = 4; if ($('modal').hidden) { const q = day.parties.filter(p => p.state === 'queue').length; SFX.music(q >= 3 || day.parties.some(p => p.state === 'rude') ? 'rush' : 'day') } } } } // 줄이 길면 음악도 바빠진다
+  else if (day) { const n = paused || !$('modal').hidden ? 0 : speed; for (let i = 0, k = (day.closed ? 1.4 : .5) * PACE; i < n * 2; i++) day.step(dt * k); events(); if (day) { if (hints[0] && day.t > hints[0][0]) { const h = hints.shift(); if (!(h[0] === 20 && seen.cmd)) toast(h[1], 5000) } view.sync(day, n ? dt * Math.min(n * PACE, 2.4) : 0, now); bubbles(); crew(); extra(); if ((rushT -= dt) < 0) { rushT = 4; if ($('modal').hidden) { const q = day.parties.filter(p => p.state === 'queue').length; SFX.music(q >= 3 || day.parties.some(p => p.state === 'rude') ? 'rush' : 'day') } } } } // 줄이 길면 음악도 바빠진다
   else { view.idle(s, dt); aim(); marks() }
   if (mode === 'play') hud(); view.render();
 }
