@@ -32,13 +32,29 @@ window.SFX = (() => {
   function beat(K, u, i, e) { // 8분음표 한 칸
     const ch = C[u.ch[(i >> 3) % 8]], l = u.lead[i % 64]; tone(K, hz(ch[u.arp[i % 4]]), 0, e * 1.8, .1, 'triangle'); if (i % 4 === 0) tone(K, hz(ch[0] - 24 + (i % 8 ? 7 : 0)), 0, e * 3, .2, 'triangle'); if (l) { tone(K, hz(l), 0, e * 2.4, .15); tone(K, hz(l + 12), 0, e * .8, .035) } if (u.hat && (i % 2 || u.hat > 1)) hiss(K, 0, .04, .14, 7000);
   }
+  // 아이폰은 옆의 무음 스위치가 켜져 있으면 게임 소리를 막는다. 음악 앱처럼 나오게 한다
+  let stuck = 0, tryT = -1e9, late = null, hush = null;
+  function loud() {
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback' } catch (e) {} return }
+    if (hush || !(/iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return;
+    const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((x, i) => d.setUint8(o + i, x.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+    hush = new Audio(URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }))); hush.loop = true; hush.setAttribute('playsinline', '');
+  }
   let c, fx, bg, timer, song = null, pos = 0, next = 0, vol = { sfx: .7, bgm: .4 }; const last = {}, curve = v => v * v * 1.1, soft = v => v ** 1.4 * .5; // 음악은 끝까지 올려도 찢어지지 않게
   function wire(ctx) { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .15; lim.connect(ctx.destination); const a = ctx.createGain(), b = ctx.createGain(); a.gain.value = curve(vol.sfx); b.gain.value = soft(vol.bgm); a.connect(lim); b.connect(lim); return [a, b] }
   function pump() { if (!c || c.state !== 'running' || !song || document.hidden || !vol.bgm) { if (c) next = c.currentTime + .1; return } const u = TUNE[song], e = 30 / u.bpm; if (next < c.currentTime) next = c.currentTime + .05; while (next < c.currentTime + .35) { beat({ c, o: bg, t: next, g: BG }, u, pos++, e); next += e } }
   return {
     NAME, names: Object.keys(S), tunes: Object.keys(TUNE),
-    wake() { try { if (!c) { c = new (window.AudioContext || window.webkitAudioContext)(); [fx, bg] = wire(c); timer = setInterval(pump, 100) } if (c.state !== 'running') c.resume() } catch (e) {} },
-    play(k) { if (!S[k] || !c || c.state !== 'running' || !vol.sfx || performance.now() - (last[k] || 0) < (GAP[k] || 90)) return false; last[k] = performance.now(); S[k]({ c, o: fx, t: c.currentTime, g: G[k] }); return true },
+    // 폰은 손가락을 뗄 때만 소리를 켜게 해 준다. 전화나 다른 앱 때문에 끊긴 소리도 여기서 되살린다
+    wake() { try {
+      if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      if (c && (c.state === 'closed' || c.state !== 'running' && stuck > 2)) { try { c.close() } catch (e) {} c = null } // 여러 번 눌러도 안 켜지면 새로 만든다
+      if (!c) { stuck = 0; loud(); c = new (window.AudioContext || window.webkitAudioContext)(); [fx, bg] = wire(c); const m = c; c.onstatechange = () => { if (m === c && c.state === 'running') { stuck = 0; if (late && performance.now() - late[1] < 700) this.play(late[0]); late = null } }; clearInterval(timer); timer = setInterval(pump, 100) }
+      if (hush && hush.paused) hush.play().catch(() => {});
+      if (c.state !== 'running') { if (performance.now() - tryT > 500) { stuck++; tryT = performance.now() } const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); c.resume()?.catch?.(() => {}) }
+    } catch (e) {} },
+    back() { if (document.hidden) { if (hush) hush.pause() } else if (c && c.state !== 'running') c.resume()?.catch?.(() => {}) },
+    play(k) { if (S[k] && c && c.state !== 'running') late = [k, performance.now()]; if (!S[k] || !c || c.state !== 'running' || !vol.sfx || performance.now() - (last[k] || 0) < (GAP[k] || 90)) return false; last[k] = performance.now(); S[k]({ c, o: fx, t: c.currentTime, g: G[k] }); return true },
     music(k) { if (song !== k) { song = k; pos = 0 } }, get song() { return song }, get state() { return c ? c.state : 'none' },
     volume(v) { vol = { ...vol, ...v }; if (c) { fx.gain.setTargetAtTime(curve(vol.sfx), c.currentTime, .02); bg.gain.setTargetAtTime(soft(vol.bgm), c.currentTime, .02) } },
     // 시험용: 실제로 어떤 소리가 나는지 녹음해 크기를 잰다

@@ -245,7 +245,7 @@ function autoUp() { if (mode !== 'title' || !$('modal').hidden || !upNow()) retu
 // 패치를 받은 뒤에는 하던 가게로 바로 돌아온다
 const comeBack = () => { if (mode === 'play') try { sessionStorage.setItem('bistro-go', JSON.stringify([slot, tab, VER])) } catch (e) {} };
 function resume() { let g; try { g = JSON.parse(sessionStorage.getItem('bistro-go')); sessionStorage.removeItem('bistro-go') } catch (e) {} if (!g || !readSlot(g[0])) return false; enter(g[0]); if (!tut && Object.values(GRP).some(o => g[1] in o)) { tab = g[1]; page() } if (!tut && g[2] < VER) toast(`저장하고 패치했어요! 지금은 버전 ${VER}이에요`, 4000); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['썰기, 젓기, 뒤집기, 설거지를 도구를 들고 진짜처럼 해요', '일은 더 오래 걸리고, 하루는 2분쯤으로 짧아졌어요', '손님은 줄고 음식 값은 올라서 버는 돈은 비슷해요']], ['지난번에 바뀐 것', ['하루가 끝나면 자동으로 저장하고, 새 패치도 저절로 받아요', '폰에서 가게를 정면에서 더 크게 보여요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['폰에서 소리가 안 나던 문제를 고쳤어요', '아이폰 무음 스위치가 켜져 있어도 소리가 나요. 끄려면 설정에서 줄여 주세요']], ['지난번에 바뀐 것', ['썰기, 젓기, 뒤집기, 설거지를 도구를 들고 진짜처럼 해요', '일은 더 오래 걸리고, 하루는 2분쯤으로 짧아졌어요', '손님은 줄고 음식 값은 올라서 버는 돈은 비슷해요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); comeBack(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
@@ -345,7 +345,7 @@ $('gear').onclick = () => { SFX.play('tap'); if (mode === 'play' && $('modal').h
 $('tabs').onclick = $('sub').onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g, t = g ? g === 'crew' && !s.open.crew && s.open.me ? 'me' : Object.keys(GRP[g])[0] : b.dataset.t; unguide(); tab = t; seen = {}; page(); SFX.play('tab') };
 $('page').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); ACT[a](...r) };
 $('open').onclick = start; $('spd').onclick = () => { speed = speed % fastest() + 1; set.speed = speed; applySet(); ctl() };
-addEventListener('pointerdown', () => SFX.wake(), true);
+for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => SFX.wake(), true); document.addEventListener('visibilitychange', () => SFX.back()); addEventListener('pageshow', () => SFX.back());
 addEventListener('keydown', e => { if (!day) return; if (e.code === 'Escape' && $('modal').hidden) { menu(); return } if (e.key >= 1 && e.key <= fastest()) { speed = +e.key; ctl() } });
 { const cv = $('gl'), pt = new Map(); let mv = 0, pd = 0;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 1) mv = 0; else { mv = 99; const [a, b] = [...pt.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]) } });
