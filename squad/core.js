@@ -311,14 +311,15 @@ function golden(S, stage, ev) {
   const t = tierOf(stage), k = GOLD.x * (1 + t * .5) * (1 + partyOpt(S, 'mat')) * (1 + bonus(S)), stones = Math.round(1.4 * k), dust = Math.round(1.1 * k), it = makeItem(S, t, GOLD.luck);
   gain(S, { stones, dust }); S.dry = 0; const w = addItem(S, it); if (ev) ev.push({ e: 'drop', it, w }, { e: 'gold', stones, dust });
 }
-/* 자리를 비운 동안의 보상: 최근 사냥 속도로 1시간까지는 그대로, 그 뒤로는 절반, 모두 8시간까지 */
+/* 자리를 비운 동안의 보상: 최근 사냥 속도로 1시간까지는 떠날 때 켜 둔 배속 그대로, 그 뒤로는 1배의 절반, 모두 8시간까지.
+   kps 는 게임 시간으로 잰 값이라 배속을 곱하면 된다 */
 const REST_H = 1, REST_MAX = 8;
 function offline(S, sec) {
-  sec = Math.min(sec, REST_MAX * 3600); const f = REST_H * 3600, n = Math.floor((Math.min(sec, f) + Math.max(0, sec - f) * .5) * S.kps); if (sec < 15 || n < 1) return null;
+  sec = Math.min(sec, REST_MAX * 3600); const f = REST_H * 3600, sp = speedOf(S), n = Math.floor((Math.min(sec, f) * sp + Math.max(0, sec - f) * .5) * S.kps); if (sec < 15 || n < 1) return null;
   const at = r => lvOf(S, r) + S.hs[r].exp / needExp(lvOf(S, r)), a = { st: S.stones, du: S.dust, lv: opened(S).map(r => [r, lvOf(S, r), at(r)]) }, ev = [];
   for (let i = 0; i < n; i++) reward(S, S.stage, 0, ev);
   const dr = ev.filter(e => e.e === 'drop');
-  return { sec, n, stones: S.stones - a.st, dust: S.dust - a.du, ups: a.lv.map(([r, l, p]) => ({ r, from: l, to: lvOf(S, r), pc: Math.floor((at(r) - p) * 100) })), items: dr.length,
+  return { sec, n, sp, stones: S.stones - a.st, dust: S.dust - a.du, ups: a.lv.map(([r, l, p]) => ({ r, from: l, to: lvOf(S, r), pc: Math.floor((at(r) - p) * 100) })), items: dr.length,
     kept: dr.filter(e => find(S, e.it.id)).map(e => e.it).sort((x, y) => y.q - x.q || y.t - x.t) };
 }
 

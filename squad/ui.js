@@ -476,7 +476,7 @@ function away() {
   snd('reward'); const L = r.ups.filter(u => S.sq.includes(u.r)), K = r.kept.slice(0, 6), out = r.items - r.kept.length;
   ask(`${tm} 동안 사냥했어요`, `<ul class="gain"><li><small>잡은 괴물</small><b>${C.fmt(r.n)}</b></li><li><small>강화석</small><b>+${C.fmt(r.stones)}</b></li><li><small>마력 가루</small><b>+${C.fmt(r.dust)}</b></li></ul>
 <ul class="gain two">${L.map(u => `<li><small>${C.ROLE[u.r].name}</small><b class="${u.to > u.from ? 'up1' : ''}">${u.to > u.from ? `Lv ${u.from} → ${u.to}` : u.pc < 1 ? '경험치 조금' : `경험치 +${u.pc}%`}</b></li>`).join('')}</ul>
-<p class="gt">장비 ${r.items}개를 주웠어요${out > 0 ? `<br> ${out}개는 재료로 바꿨어요` : ''}</p>${K.length ? `<div class="got">${K.map(deco).join('')}${r.kept.length > 6 ? `<span>+${r.kept.length - 6}</span>` : ''}</div>` : ''}${r.sec > 3600 ? '<p class="tip">1시간이 지나면 절반 속도로 모여요</p>' : ''}`, '받기', () => { }, '');
+<p class="gt">장비 ${r.items}개를 주웠어요${out > 0 ? `<br> ${out}개는 재료로 바꿨어요` : ''}</p>${K.length ? `<div class="got">${K.map(deco).join('')}${r.kept.length > 6 ? `<span>+${r.kept.length - 6}</span>` : ''}</div>` : ''}${r.sp > 1 || r.sec > 3600 ? `<p class="tip">${r.sp > 1 ? `${r.sec > 3600 ? '첫 1시간은 ' : ''}${r.sp}배속으로 모았어요` : ''}${r.sp > 1 && r.sec > 3600 ? '<br>' : ''}${r.sec > 3600 ? '1시간 뒤로는 1배의 절반이에요' : ''}</p>` : ''}`, '받기', () => { }, '');
 }
 function begin(s) { S = s; B0 = null; $('quit').hidden = true; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; info = ''; mapS = 0; news = false; tow = ''; nv = ''; gv = ''; swr = ''; if (!C.isOpen(S, who)) who = 'tank'; tabs(); log(S.set.gear ? '사냥 시작! 좋은 장비는 알아서 껴요' : '사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
 
