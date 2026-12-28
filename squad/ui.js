@@ -39,10 +39,10 @@ const whoBar = () => `<div class="who">${C.ROLES.map(r => { const o = C.isOpen(S
 const xpc = r => Math.min(100, S.hs[r].exp / C.needExp(C.lvOf(S, r)) * 100), xpt = r => `${xpc(r).toFixed(1)}%${S.sq.includes(r) ? '' : ' (쉬는 중)'}${C.catchUp(S, r) >= .03 ? ` · 경험치 +${Math.round(C.catchUp(S, r) * 100)}%` : ''}`;
 
 /* 무한의 탑 단추 */
-const climbBtn = () => { const ok = C.towerOpen(S), on = B.trial; return `<button class="climb" data-a="climb" ${ok && !on ? '' : 'disabled'}><b>무한의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : ok ? S.tower ? `${S.tower}층까지 깸, 모두 +${C.towerUp(S)}%` : '올라갈수록 모두 강해져요' : `${C.stageName(C.TOWER_OPEN)}에 도착하면 열려요`}</span><i>${on ? '탑에 있어요' : ok ? `${S.tower + 1}층 도전` : '잠김'}</i></button>` };
+const climbBtn = () => { const ok = C.towerOpen(S), on = B.trial; return !ok ? '' : `<button class="climb" data-a="climb" ${ok && !on ? '' : 'disabled'}><b>무한의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : ok ? S.tower ? `${S.tower}층까지 깸, 모두 +${C.towerUp(S)}%` : '올라갈수록 모두 강해져요' : ''}</span><i>${on ? '탑에 있어요' : ok ? `${S.tower + 1}층 도전` : '잠김'}</i></button>` };
 /* 시간의 탑 단추 */
 const X = i => C.SPDS[i] + '배';
-const hourBtn = () => { const ok = C.hourOpen(S), on = B.trial, end = S.tt >= C.hourMax; return `<button class="climb" data-a="hour" ${ok && !on && !end ? '' : 'disabled'}><b>시간의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : !ok ? `${C.stageName(C.HOUR_OPEN)}에 도착하면 열려요` : end ? '가장 빠른 8배까지 열었어요' : `이기면 게임이 최대 ${X(S.tt + 1)}까지 빨라져요`}</span><i>${on ? '탑에 있어요' : !ok ? '잠김' : end ? '모두 깸' : `${S.tt + 1}층 도전`}</i></button>` };
+const hourBtn = () => { const ok = C.hourOpen(S), on = B.trial, end = S.tt >= C.hourMax; return !ok ? '<div class="climb shut"><b>???</b><span>모험을 계속하면 새로운 탑이 열려요</span><i>비밀</i></div>' : `<button class="climb" data-a="hour" ${ok && !on && !end ? '' : 'disabled'}><b>시간의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : end ? '가장 빠른 8배까지 열었어요' : `이기면 게임이 최대 ${X(S.tt + 1)}까지 빨라져요`}</span><i>${on ? '탑에 있어요' : end ? '모두 깸' : `${S.tt + 1}층 도전`}</i></button>` };
 /* 배속 창: 고르면 바로 바뀌고 닫힌다 */
 let spOpen = false; function speedBox(on) {
   spOpen = on; const e = $('spbox'); $('sp').setAttribute('aria-expanded', on); e.hidden = !on; if (!on) return; const end = S.tt >= C.hourMax;

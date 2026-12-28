@@ -211,7 +211,8 @@ function choose(S, id, take) { const it = find(S, id); if (it && it.c) { if (tak
 /* 직업마다 다른 장점: 클래스별 [대장·보스에게 주는 피해, 일반 괴물에게 주는 피해] 배수. 모두 합친 힘은 비슷하고 잘하는 상대만 다르다 */
 const EDGE = { bow: [[1.5, 1.4], [1.9, 1.2], [1.6, 1.5]], mage: [[.75, 1.5], [1.1, 1.7], [1.25, 1.3]], rogue: [[.85, .55], [.8, .9], [.95, .7]], drag: [[.9, .85], [.85, .5], [.8, 1]], gun: [[.95, .7], [.9, 1.1], [.75, 1.1]], chro: [[1.15, 1.05], [1.45, 1.05], [.9, .8]] }, edge = (S, r) => (EDGE[r] || [])[clsOf(S, r)] || [1, 1];
 /* 무한의 탑: 깬 층수 S.tower. 열 층마다 모두의 공격력·체력 +1% */
-const TOWER_OPEN = 21, towerUp = S => Math.floor((S.tower || 0) / 10), towerOpen = S => S.stage >= TOWER_OPEN || S.tower > 0;
+/* 한 번 열린 탑(twn, htn: 열렸다고 알린 적 있음)은 다시 잠그지 않는다 */
+const TOWER_OPEN = 31, towerUp = S => Math.floor((S.tower || 0) / 10), towerOpen = S => S.stage >= TOWER_OPEN || S.tower > 0 || !!S.twn;
 function heroStats(S, r) {
   const R = ROLE[r], f = Math.pow(GR.lv, lvOf(S, r) - 1), a = { atk: 8 * f, hp: 95 * f, def: 4 * f }, jb = (1 + JOB.BONUS[S.hs[r].job] / 100) * (1 + towerUp(S) / 100), o = {}; OPTK.forEach(k => o[k] = 0);
   SLOTS.forEach(s => { const it = S.eq[r][s]; if (!it) return; const b = itemStats(it); for (const k in b) a[k] += b[k]; it.o.forEach(l => o[l.k] += l.v); const u = innate(it); if (u) o[u.k] += u.v });
@@ -553,8 +554,8 @@ class Climb extends Battle {
 
 /* 시간의 탑: 지는 조건은 모래시계다. 괴물이 쉬지 않고 몰려오고, 잡을 때마다 모래가 차고, 동료가 쓰러지면 모래가 줄고 3초 뒤 다시 일어난다.
    정해진 수를 잡으면 시간의 파수꾼이 나오고, 그것까지 잡으면 배속 상한이 한 칸 오른다. S.tt 깬 층, S.sp 지금 고른 배속(SPDS의 번호, 0은 끔) */
-const SPDS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8], HOUR_AT = [22, 42, 74, 105, 128, 150, 170, 188, 205, 220], HOUR_OPEN = 26, HPOW = [1, .4, 1, .45], HFL = [.8, 1.25, 1.15, 1.1, 1.1, 1, 1.05, 1, 1, 1.05], SAND = [40, 60, 1.2, 5, 28];
-const hourOpen = S => S.stage >= HOUR_OPEN || S.tt > 0, hourMax = SPDS.length - 1, speedOf = S => SPDS[Math.min(S.sp || 0, S.tt || 0)];
+const SPDS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8], HOUR_AT = [22, 42, 74, 105, 128, 150, 170, 188, 205, 220], HOUR_OPEN = 41, HPOW = [1, .4, 1, .45], HFL = [.8, 1.25, 1.15, 1.1, 1.1, 1, 1.05, 1, 1, 1.05], SAND = [40, 60, 1.2, 5, 28];
+const hourOpen = S => S.stage >= HOUR_OPEN || S.tt > 0 || !!S.htn, hourMax = SPDS.length - 1, speedOf = S => SPDS[Math.min(S.sp || 0, S.tt || 0)];
 const setSpeed = (S, i) => { S.sp = Math.max(0, Math.min(S.tt, Math.floor(i) || 0)) };
 class Hour extends Battle {
   constructor(S) { super(S); this.uid = 3e6; this.floor = Math.min(hourMax, S.tt + 1); this.trial = { hour: 1 }; this.waves = 1; this.limit = 1e9; this.land = 1e6 + 5; this.squad() }
