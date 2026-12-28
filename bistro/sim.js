@@ -539,7 +539,7 @@ class Day {
   // 알바가 이미 가고 있는 일이면 사장도 같이 간다. 먼저 닿은 사람이 하고, 늦은 사람은 다른 일을 찾는다
   race(b, k) {
     const o = this.owner(k.key); if (!o) return this.assign(b, k); const j = o.job, f = j.steps[0], win = () => { if (o.job === j) { this.drop(o); o.think = .3 } b.job = null; if (this.taskOk(k) && !k.no) this.assign(b, k) };
-    this.assign(b, k, { key: k.key, type: k.type, race: 1, i: 0, prog: 0, release() {}, steps: [{ at: f.at, face: f.face, dur: 1e9, start: win }], valid: () => { if (o.job === j && !(j.i > 0 || j.prog > 0)) return true; if (o.job === j) this.emit('late', { x: b.x, z: b.z, by: o.p.name }); else if (this.taskOk(k) && !k.no) b.q.unshift(k); return false } });
+    this.assign(b, k, { key: k.key, type: k.type, race: 1, i: 0, prog: 0, release() {}, steps: [{ at: f.at, face: f.face, dur: 1e9, start: win }], valid: () => { if (o.job === j && !(j.i > 0 || j.prog > 0)) return true; if (o.job !== j && this.taskOk(k) && !k.no) b.q.unshift(k); return false } });
   }
   // 사장에게 시키기. 돌려주는 말은 화면에 띄운다
   command(k) {
