@@ -22,11 +22,11 @@ function build(parts) { // [모양, 색, x, y, z, rx, ry, rz, 크기]
 const MAT = new T.MeshLambertMaterial({ vertexColors: true });
 const mesh = (parts, sh = true) => { const m = new T.Mesh(Array.isArray(parts) ? build(parts) : parts, MAT); m.castShadow = sh; return m }; // 그림자는 바닥만 받는다. 눈에는 같고 훨씬 가볍다
 /* 안 움직이는 것은 동네별로 한 덩어리로 합쳐서 한 번에 그린다 */
-function bake(grp, skip) {
+function bake(grp, skip = []) {
   const Q = new Map(); for (const m of [...grp.children]) if (m.isMesh && m.material === MAT && !skip.includes(m)) { const k = [Math.floor((m.position.x + 4) / 14), Math.floor((m.position.z + 4) / 14), m.castShadow].join(); Q.has(k) ? Q.get(k).push(m) : Q.set(k, [m]) }
-  for (const l of Q.values()) { if (l.length < 2) continue; let n = 0, ni = 0; for (const m of l) { n += m.geometry.attributes.position.count; ni += m.geometry.index.count }
+  const keep = new Set(Object.values(geo)); for (const l of Q.values()) { if (l.length < 2) continue; let n = 0, ni = 0; for (const m of l) { n += m.geometry.attributes.position.count; ni += m.geometry.index.count }
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), I = new Uint32Array(ni), nm = new T.Matrix3(); let o = 0, oi = 0;
-    for (const m of l) { m.updateMatrix(); nm.getNormalMatrix(m.matrix); const a = m.geometry.attributes, k = a.position.count; for (let i = 0; i < k; i++) { v1.fromBufferAttribute(a.position, i).applyMatrix4(m.matrix).toArray(P, (o + i) * 3); v1.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize().toArray(N, (o + i) * 3) } C.set(a.color.array, o * 3); const x = m.geometry.index.array; for (let i = 0; i < x.length; i++) I[oi + i] = x[i] + o; o += k; oi += x.length; grp.remove(m); if (!Object.values(geo).includes(m.geometry)) m.geometry.dispose() }
+    for (const m of l) { m.updateMatrix(); nm.getNormalMatrix(m.matrix); const a = m.geometry.attributes, k = a.position.count; for (let i = 0; i < k; i++) { v1.fromBufferAttribute(a.position, i).applyMatrix4(m.matrix).toArray(P, (o + i) * 3); v1.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize().toArray(N, (o + i) * 3) } C.set(a.color.array, o * 3); const x = m.geometry.index.array; for (let i = 0; i < x.length; i++) I[oi + i] = x[i] + o; o += k; oi += x.length; grp.remove(m); if (!keep.has(m.geometry)) m.geometry.dispose() }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setIndex(new T.BufferAttribute(I, 1)); grp.add(mesh(g, l[0].castShadow)) }
 }
 const geo = {}, G = (k, f) => geo[k] || (geo[k] = build(f()));
@@ -238,7 +238,7 @@ const { City, GLOW, GLASS, label, box } = CITY({ rbox, cyl, sph, build, mesh, G,
 class View {
   constructor(cv) {
     this.cv = cv; this.r = new T.WebGLRenderer({ canvas: cv, antialias: true }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.fr = 0; this.r.shadowMap.type = T.PCFSoftShadowMap;
-    this.sc = new T.Scene(); this.sc.background = new T.Color('#8fc972'); this.cam = new T.PerspectiveCamera(32, 1, 1, 260); this.zoom = 1; this.yaw = this.yaw0 = -.3; this.tilt = this.tilt0 = 50 * PI / 180; this.pan = [0, 0]; this.pad = [0, 0, 0, 0];
+    this.sc = new T.Scene(); this.sc.background = new T.Color('#8fc972'); this.cam = new T.PerspectiveCamera(32, 1, 1, 260); this.zoom = 1; this.yaw = this.yaw0 = -.1; this.tilt = this.tilt0 = 54 * PI / 180; this.pan = [0, 0]; this.pad = [0, 0, 0, 0];
     this.hemi = new T.HemisphereLight('#ffffff', '#e0b48c', .72); this.sun = new T.DirectionalLight('#fff2d8', .5); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0008; this.sun.shadow.normalBias = .03; this.sc.add(this.hemi, this.sun, this.sun.target);
     this.shop = new T.Group(); this.dyn = new T.Group(); this.sc.add(this.shop, this.dyn); this.people = new Map(); this.items = new Map(); this.fx = []; this.icons = this.thumbs();
   }
@@ -254,11 +254,13 @@ class View {
   face(look, kind, v) { const k = kind + look + (v || ''); if (this.faces[k]) return this.faces[k]; const p = new Person(look, kind, { k: v }); p.pose(0, { x: 0, z: 0, ang: 0 }); p.g.rotation.y = 0; if (p.ring) p.ring.visible = false; this.ps.add(p.g); this.faces[k] = this.shot(this.pc); this.ps.remove(p.g); return this.faces[k] }
 
   /* 가게 짓기 */
+  wipe(g) { const keep = new Set(Object.values(geo)); g.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); if (o.material && ![MAT, GLOW, GLASS].includes(o.material)) { o.material.map && o.material.map.dispose(); o.material.dispose() } }); g.clear() }
   buildShop(s) {
-    this.shop.traverse(o => { if (o.geometry && !Object.values(geo).includes(o.geometry)) o.geometry.dispose(); if (o.material && ![MAT, GLOW, GLASS].includes(o.material)) { o.material.map && o.material.map.dispose(); o.material.dispose() } }); this.shop.clear(); this.clearDyn();
+    this.wipe(this.shop); this.clearDyn();
     const L = this.L = layout(s), { W, D } = L, dv = s.up.deco, si = styleOf(s), c = STYLE[si], sn = this.sn = SIM.season(s), put = (m, x, z, y = 0, ry = 0, k = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(k); this.shop.add(m); return m };
     const flat = (w, d, x, z, y, tex, color) => { const m = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-PI / 2), new T.MeshLambertMaterial(tex ? { map: tex } : { color })); m.position.set(x, y, z); m.receiveShadow = true; this.shop.add(m); return m }, cx = W / 2 - .5;
-    (this.city || (this.city = new City(this))).build(L, sn, put, flat);
+    // 도시는 가게 크기나 계절이 바뀔 때만 다시 만든다. 물건을 살 때 멈칫하지 않는다
+    const ck = [W, D, sn].join(); if (this.ck !== ck) { this.ck = ck; if (!this.town) this.sc.add(this.town = new T.Group()); this.wipe(this.town); const S0 = this.shop; this.shop = this.town; (this.city || (this.city = new City(this))).build(L, sn, put, flat); this.shop = S0; bake(this.town) }
     // 안쪽 바닥
     const kf = canvasTex(128, 128, g => { g.fillStyle = '#fbf4e8'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#b9dcd6'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64) }, W / 2, (KZ + .7) / 2), wf = canvasTex(128, 128, g => { if (c.fk === 'check') { g.fillStyle = c.f1; g.fillRect(0, 0, 128, 128); g.fillStyle = c.f2; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64); return } if (c.fk === 'tile') { g.fillStyle = c.f1; g.fillRect(0, 0, 128, 128); g.strokeStyle = c.f2; g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.strokeRect(0, i * 64 - 32, 64, 64); g.strokeRect(64, i * 64 - 64, 64, 64) } g.fillStyle = c.f2; g.fillRect(24, 24, 16, 16); g.fillRect(88, 88, 16, 16); return } if (c.fk === 'herring') { g.fillStyle = c.f1; g.fillRect(0, 0, 128, 128); g.strokeStyle = 'rgba(60,30,10,.35)'; g.lineWidth = 2; for (let i = -4; i < 8; i++) { g.fillStyle = i % 2 ? c.f2 : c.f1; g.beginPath(); g.moveTo(0, i * 32); g.lineTo(64, i * 32 + 64); g.lineTo(128, i * 32); g.lineTo(128, i * 32 + 32); g.lineTo(64, i * 32 + 96); g.lineTo(0, i * 32 + 32); g.closePath(); g.fill(); g.stroke() } return } for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? c.f1 : c.f2; g.fillRect(0, i * 32, 128, 32); g.fillStyle = 'rgba(90,45,15,.22)'; g.fillRect(0, i * 32, 128, 2); g.fillRect((i % 2) * 64 + 10, i * 32, 2, 32) } }, W / 2, (D - KZ) / 2);
     const XL = -.65, XR = W - .35, F = D - .4, { RL, RR } = L, arc = (x, r, k, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * PI / 2; return [x + k * r * Math.cos(a), F - r + r * Math.sin(a)] }), aL = arc(XL + RL, RL, -1), aR = arc(XR - RR, RR, 1).reverse(), BZ = KZ + 2.25, BAY = [[XL, BZ - 1.15], [XL - .75, BZ - .65], [XL - .75, BZ + .65], [XL, BZ + 1.15]];
@@ -296,22 +298,23 @@ class View {
     if (dv >= 1) { put(furn('plant'), W - 1.22, D - 1.27, 0, 0, .9); put(furn('plant'), .02, D - 1.07, 0, 1, .9) } if (dv >= 3) for (let i = 0; i < L.rows; i++) for (const x of [-.52, W - .48]) if (x < 0 ? i > 0 && L.rz(i) < D - 2 : L.rz(i) < D - 2.9) put(mesh([[sph(.13, 10), '#ffdf8a', 0, 0, 0], [rbox(.1, .16, .1, .02), '#b8863a', 0, .14, 0]], false), x, L.rz(i), 1.35);
     if (dv >= 4) put(mesh([[rbox(W * .6, .06, .5, .02), c.trim, 0, 0, 0], ...Array.from({ length: W }, (_, i) => [sph(.09, 8), i % 2 ? '#ffd257' : '#ff7f6b', -W * .28 + i * .56 * W / W * (W / 16 + .5), .1, .2])], false), cx, -.6, 2.6);
     put(furn('sign'), L.door - 1.7, D + .35, 0, .25);
-    bake(this.shop, [this.bin, this.litter]); this.sc.fog = new T.Fog('#cfe2ea', 60, 130);
+    bake(this.shop, [this.bin, this.litter]); this.fr = 0; this.sc.fog = new T.Fog('#cfe2ea', 60, 130);
     this.sun.position.set(cx - 7, 21, D / 2 + 4.2); this.sun.target.position.set(cx, 0, D / 2); const q = this.sun.shadow.camera, R = Math.max(W, D) * .75 + 5; q.left = -R; q.right = R; q.top = R; q.bottom = -R; q.near = 1; q.far = 50; q.updateProjectionMatrix(); this.fit(); this.close();
   }
 
   /* 카메라: 가게 전체가 pad 안쪽에 꼭 차게 */
   resize(w, h, pad) { this.w = w; this.h = h; this.pad = pad; this.r.setPixelRatio(Math.min(this.dpr(), this.q || 2)); this.r.setSize(w, h, false); this.fit(); this.close() }
   dpr() { return Math.max(devicePixelRatio || 1, this.fine || 1) } // fine: 모니터가 성겨도 이만큼은 촘촘하게 그린다
-  quality(q, shadow) { this.q = q; this.lite = q < 1.2 && this.dpr() > q || !shadow; if (this.city) this.city.max = this.lite ? 8 : 14; this.sun.castShadow = shadow; if (this.w) { this.r.setPixelRatio(Math.min(this.dpr(), q)); this.r.setSize(this.w, this.h, false) } }
+  quality(q, shadow) { this.q = q; this.lite = q < 1.2 && this.dpr() > q || !shadow; if (this.city) this.city.max = this.lite ? 8 : 14; this.sun.castShadow = shadow; this.fr = 0; if (this.w) { this.r.setPixelRatio(Math.min(this.dpr(), q)); this.r.setSize(this.w, this.h, false) } }
   fit() { // 장사할 때는 문 앞 줄까지 넣는다. 보는 방향이 어디든 가게가 화면에 꼭 차게 거리와 중심을 찾는다
-    if (!this.L || !this.w) return; const { W, D } = this.L, [t, r, b, l] = this.pad, w = Math.max(80, this.w - l - r), h = Math.max(80, this.h - t - b), c = this.cam, F = Math.tan(c.fov * PI / 360), tx = F * w / h, S = Math.sin(this.tilt), K = Math.cos(this.tilt), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), P = [];
-    for (const x of [-.8, W - .2]) P.push([x, 2.2, -.8], [x, .5, D - .3], [x, 0, D + .3]); if (this.near === 2) P.push([this.L.door - .6, 0, D + 1.6], [this.L.door + 3, 0, D + 1.6]); let X = W / 2 - .5, Z = D / 2, R = 20;
+    if (!this.L || !this.w) return; const t0 = ((this.w - this.pad[1] - this.pad[3]) / (this.h - this.pad[0] - this.pad[2]) > 1.35 ? 41 : 54) * PI / 180; if (this.tilt === this.tilt0) this.tilt = t0; this.tilt0 = t0; // 옆으로 넓은 화면은 눕혀 봐야 가게가 크게 찬다
+    const { W, D } = this.L, [t, r, b, l] = this.pad, w = Math.max(80, this.w - l - r), h = Math.max(80, this.h - t - b), c = this.cam, F = Math.tan(c.fov * PI / 360), tx = F * w / h, S = Math.sin(this.tilt), K = Math.cos(this.tilt), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), P = [];
+    for (const x of [-1.5, W + .3]) P.push([x, 2.6, -.8], [x, .5, D - .3], [x, 0, D + .3]); if (this.near === 2) P.push([this.L.door - .6, 0, D + 1.6], [this.L.door + 3, 0, D + 1.6]); let X = W / 2 - .5, Z = D / 2, R = 20;
     for (let i = 0; i < 50; i++) { let u0 = 9, u1 = -9, r0 = 9, r1 = -9; for (const [x, y, z] of P) { const dx = x - X, dz = z - Z, f = dx * sy + dz * cy, dep = R - (y * S + f * K), u = (y * K - f * S) / dep / F, q = (dx * cy - dz * sy) / dep / tx; u0 = Math.min(u0, u); u1 = Math.max(u1, u); r0 = Math.min(r0, q); r1 = Math.max(r1, q) } const a = (r0 + r1) / 2 * R * tx * .8, e = -(u0 + u1) / 2 * R * F / S * .8; X += a * cy + e * sy; Z += -a * sy + e * cy; R *= 1 + (Math.max(r1 - r0, u1 - u0) / 2 - .985) * .7 }
     this.pk = clamp(this.w / (this.w - l - r) * 21 / (w / (2 * R * tx)), 1, 1.25); this.base = { X, Z, R, S, K, sy, cy }; // 작은 화면에서 큰 가게를 볼 때는 사람을 조금 크게 그린다
     c.aspect = w / h; c.setViewOffset(w, h, -l, -t, this.w, this.h); if (this.side) { this.side[0].scale.y = this.yaw < -.05 ? .3 : 1; this.side[1].scale.y = this.yaw > .05 ? .3 : 1 } this.place(); // 카메라 쪽 벽은 낮춘다
   }
-  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = this.near !== 2 ? 1 : this.h > this.w ? 1.07 : 1.17; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
+  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = 1; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
   turn(a, b) { this.yaw = clamp(this.yaw + a, -1.05, 1.05); this.tilt = clamp(this.tilt + b, .62, 1.35); this.fit() }
   home() { this.yaw = this.yaw0; this.tilt = this.tilt0; this.own = false; this.pan = [0, 0]; this.fit(); this.close() }
   slide(dx, dy) { const { sy, cy, S } = this.base, k = 1 / this.cell(); dx *= k; dy *= k / S; this.pan[0] -= dx * cy + dy * sy; this.pan[1] -= -dx * sy + dy * cy; this.place() }
