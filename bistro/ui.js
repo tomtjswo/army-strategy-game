@@ -135,6 +135,24 @@ function intro(back) {
 }
 
 
+/* ───── 홈 화면에 추가 ───── */
+// 웹 주소로 열었을 때만 된다. 아티팩트 안에는 manifest가 없어서 버튼도 안 보인다
+const APP = !!document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator, solo = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, INAPP = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(UA), MOB = IOS || /Android/.test(UA);
+let inst = null; const appBtn = () => { $('tapp').hidden = !APP || solo(); if (mode === 'title' && view) size() };
+if (APP) {
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; appBtn() }); addEventListener('appinstalled', () => { inst = null; toast('홈 화면에 추가했어요! 이제 아이콘으로 열어 보세요', 4000) });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); navigator.storage?.persist?.().catch(() => {});
+}
+async function install() {
+  if (inst) { const e = inst; inst = null; e.prompt(); await e.userChoice.catch(() => 0); return }
+  const step = INAPP ? ['지금은 다른 앱 안에서 열려 있어요', `오른쪽 아래나 위의 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러요`, `${IOS ? 'Safari' : 'Chrome'}에서 열리면 이 버튼을 다시 눌러요`]
+    : IOS ? ['아래쪽이나 위쪽의 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 눌러요. 안 보이면 점 세 개 버튼 안에 있어요', '목록을 내려서 <b>홈 화면에 추가</b>를 눌러요', '오른쪽 위 <b>추가</b>를 누르면 끝이에요']
+    : MOB ? ['브라우저의 <b>메뉴 버튼</b>(점 세 개나 줄 세 개)을 눌러요', '<b>홈 화면에 추가</b>나 <b>앱 설치</b>를 눌러요', '<b>추가</b>나 <b>설치</b>를 누르면 끝이에요']
+    : ['Chrome이나 Edge에서 열어요', '주소창 오른쪽의 <b>설치 아이콘</b>을 눌러요', '<b>설치</b>를 누르면 끝이에요'];
+  const has = IOS && SLOTS.some(n => readSlot(n));
+  modal(box('홈 화면에 추가', `<p>앱처럼 아이콘을 눌러 바로 열고, 인터넷이 없어도 할 수 있어요.</p><ol class="how">${step.map(t => `<li>${t}</li>`).join('')}</ol>${has ? '<p class="note">아이폰은 홈 화면 앱과 브라우저의 저장이 따로예요. 하던 가게는 저장 코드를 복사해서, 앱의 저장 칸에서 불러와 주세요.</p><button class="cta alt" id="m4">저장 칸 열기</button>' : ''}<button class="cta" id="next">알겠어요</button>`)); on('next', shut); on('m4', () => slots());
+}
 /* ───── 창: 메뉴, 설정, 저장 칸 ───── */
 const modal = h => { $('modal').innerHTML = h; $('modal').hidden = false; $('modal').scrollTop = 0 }, shut = () => { $('modal').hidden = true };
 const box = (t, h) => `<div role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}</div>`, on = (id, f) => { const e = $(id); if (e) e.onclick = () => { SFX.wake(); SFX.play('tap'); f(e) } };
@@ -167,7 +185,7 @@ function enter(n, given) { const o = given || readSlot(n); if (!o) return slots(
 const DEMO = () => { const o = S.fresh(), st = [1, 2, 3, 6, 8][Math.random() * 5 | 0]; o.day = [3, 10, 17, 24][Math.random() * 4 | 0]; o.lv = 2; o.tables = 6; o.rating = 4.6; o.up.deco = 4; o.up.plate = 6; o.up.fire = 2; o.style = st; o.st = { pot: 2, grill: 2, fry: 1, oven: 0 }; for (const d of ['tteok', 'gimbap', 'rice', 'egg', 'jjigae', 'udon', 'curry', 'tonkatsu', 'pajeon']) o.menu[d] = 1; for (const [r, i] of [['kitchen', 1], ['hall', 2], ['all', 3]]) o.staff.push(S.mkStaff({ id: 'demo' + i, cook: 6, speed: 5, hand: 6, role: r, pay: 1, days: 9 })); return o };
 function title() {
   mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
-  const last = +store.get('bistro-last'), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); s = DEMO(); view.buildShop(s); fresh1(); size();
+  const last = +store.get('bistro-last'), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); appBtn(); s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function fresh1() { demo = new S.Day(s); for (let i = 0; i < 1100; i++) demo.step(1 / 30); demo.ev.length = 0 }
 

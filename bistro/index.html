@@ -3,9 +3,10 @@
 <title>꼬마 식당</title>
 <meta name="claude:search" content="위에서 가게 전체를 내려다보는 아기자기한 3D 음식점 타이쿤 게임. 플레이어는 사장이 되어 든든한 매니저와 함께 이력서를 보고 기간제 알바를 뽑으며, 말풍선을 눌러 주문, 요리, 서빙, 청소, 설거지를 직접 돕는다. 평점에 따라 손님 수가 달라지고 매일 밤 재료비와 알바비를 정산하는 식당 경영 시뮬레이션.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#c8402f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#c8402f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="꼬마 식당">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
 </head><body>
 <canvas id="gl"></canvas>
 <div id="bub"></div>
@@ -30,7 +31,7 @@
 </section>
 <section id="title" hidden>
   <div id="logo"><h1>꼬마 식당</h1><p>오늘도 맛있게, 사장님</p></div>
-  <div id="tm"><button class="cta" id="tgo">이어하기</button><button class="cta alt" id="tslot">저장 칸 고르기</button><button class="cta alt" id="tset">설정</button></div>
+  <div id="tm"><button class="cta" id="tgo">이어하기</button><button class="cta alt" id="tslot">저장 칸 고르기</button><button class="cta alt" id="tset">설정</button><button class="cta alt" id="tapp" hidden>홈 화면에 추가</button></div>
 </section>
 <div id="modal" hidden></div>
 <p id="load">가게 문 여는 중</p>
@@ -48,5 +49,5 @@
 <symbol id="calm" viewBox="0 0 24 24"><path d="M12 21C4 15.500 2 11.500 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3.500-2 7.500-10 13z" fill="#ff6f8a"/></symbol>
 <symbol id="wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#ffd9b8" stroke="#6b3a24" stroke-width="1.600"/><circle cx="8.500" cy="10.500" r="1.400" fill="#3a2a26"/><circle cx="15.500" cy="10.500" r="1.400" fill="#3a2a26"/><path d="M8.500 16h7" stroke="#3a2a26" stroke-width="1.800" stroke-linecap="round"/></symbol>
 </svg>
-<script src="../three.min.js"></script><script src="sim.js"></script><script src="view.js"></script><script src="audio.js"></script><script src="ui.js"></script>
+<script src="../three.min.js"></script><script src="sim.js?v=1"></script><script src="view.js?v=1"></script><script src="audio.js?v=1"></script><script src="ui.js?v=1"></script>
 </body></html>
