@@ -266,7 +266,7 @@ class View {
     this.base = { X, Z, R, S, K, sy, cy }; c.aspect = w / h; c.setViewOffset(w, h, -l, -t, this.w, this.h); if (this.side) { this.side[0].scale.y = this.yaw < -.05 ? .3 : 1; this.side[1].scale.y = this.yaw > .05 ? .3 : 1 } this.place(); // 카메라 쪽 벽은 낮춘다
   }
   close() { // 처음부터 가까이 본다. 큰 가게일수록 더 당긴다. 직접 확대했으면 그대로 둔다
-    if (!this.base || this.own) return; this.zoom = 1; this.place(); this.zoom = this.near === 2 ? clamp((this.w < 760 ? 49 : 66) / this.cell(), this.w < 760 ? 1.15 : 1.08, 1.7) : this.near ? 1.1 : 1; this.place() }
+    if (!this.base || this.own) return; this.zoom = 1; this.place(); this.zoom = this.near === 2 ? clamp((this.w < 760 ? 49 : 66) / this.cell(), this.w < 760 ? 1.15 : 1.08, this.h < 480 ? 2.3 : 1.7) : this.near ? 1.1 : 1; this.place() }
   follow(x, z, dt) { // 가까이 볼 때는 사장을 천천히 따라간다. 손으로 옮기면 다음에 시킬 때까지 멈춘다
     if (this.zoom <= 1.01 || this.hand) return; const k = Math.min(1, dt * 1.8); this.pan[0] += (x - this.base.X - this.pan[0]) * k; this.pan[1] += (z - this.base.Z - this.pan[1]) * k; this.place() }
   turn(a, b) { this.yaw = clamp(this.yaw + a, -1.05, 1.05); this.tilt = clamp(this.tilt + b, .62, 1.35); this.fit() }
@@ -292,10 +292,10 @@ class View {
     for (const v of day.stoves) if (v.item) { const b = v.item.state === 'burnt', y = v.kind === 'pot' ? .96 : v.kind === 'oven' ? .72 : .84, I = v.item, m = this.item('s' + v.i, I.ph < SIM.DISH[I.dish].last || I.state === 'cook' && I.prog < .6 && SIM.DISH[I.dish].last ? 'in:' + I.added.join() : I.dish, v.x, y, v.kind === 'oven' ? .5 : 0, .85); if (Math.random() < dt * (b ? 9 : I.state === 'cook' ? 3 : 5 + I.danger * 8)) this.puff(v.x, 1.15, 0, b || v.item.danger > .6 ? '#5a5350' : '#ffffff') }
     const n = Math.min(6, day.dirty); for (let i = 0; i < n; i++) this.item('w' + i, 'dirty', day.sinks[0].x + (i % 2 ? .1 : -.08), .8 + i * .075, .05, .75);
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } for (const [k, m] of this.items) if (!m.userData.seen) { this.dyn.remove(m); this.items.delete(k) }
-    this.follow(day.boss.x, day.boss.z, dt); this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
+    { const b = day.boss, m = day.actors[1], k = m && !b.job && !b.q.length ? .5 : 0; this.follow(b.x + k * (m ? m.x - b.x : 0), b.z + k * (m ? m.z - b.z : 0), dt) } this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
   }
   idle(s, dt) { // 장사 전: 사장과 알바가 가게에 서 있다
-    const L = this.L; for (const p of this.people.values()) p.seen = false; [{ id: 'boss', look: s.boss.look, k: 'boss' }, ...s.staff.map(p => ({ id: p.id, look: p.look, k: p.mgr ? 'mgr' : 'staff' }))].forEach((a, i) => { const p = this.who(a.id, a.look, a.k); p.setCarry(null); const n = s.staff.length + 1, x = (L.W - 1) / 2 + (i - (n - 1) / 2) * Math.min(1, (L.W - 1.6) / n); p.pose(dt, { x, z: 4 + (i % 2) * .12, ang: Math.sin(i * 2.3) * .4 }) });
+    const L = this.L; for (const p of this.people.values()) p.seen = false; [{ id: 'boss', look: s.boss.look, k: 'boss' }, ...s.staff.map(p => ({ id: p.id, look: p.look, k: p.mgr ? 'mgr' : 'staff' }))].forEach((a, i) => { const p = this.who(a.id, a.look, a.k); p.setCarry(null); const [x, z] = SIM.standAt(L, i, s.staff.length + 1); p.pose(dt, { x, z, ang: Math.sin(i * 2.3) * .4 }) });
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } this.hand = false; this.follow((L.W - 1) / 2, L.D * .42, dt); this.tip(false, dt); this.light(.12); this.stepFx(dt);
   }
   tip(on, dt) { const b = this.bin, t = on ? PI / 2 - .1 : 0; b.rotation.z += (t - b.rotation.z) * Math.min(1, dt * 9); b.position.y = Math.abs(Math.sin(b.rotation.z)) * .24; this.litter.visible = on }

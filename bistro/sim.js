@@ -103,7 +103,9 @@ const pc = v => Math.round(v * 100) + '%', FX = {
 };
 const fxText = (k, l, max) => l >= max ? '지금 ' + FX[k](l) : `${FX[k](l)} → ${FX[k](l + 1)}`;
 /* 처음엔 잠겨 있다가 장사가 궤도에 오르면 열리는 것. f는 [지금, 목표] */
-const OPEN = { learn: { n: '새 요리 배우기', f: s => [Math.min(20, s.cnt.served), 20] }, crew: { n: '알바 뽑기', f: s => [Math.min(35, s.cnt.served), 35] } };
+const OPEN = { learn: { n: '새 요리 배우기', f: s => [Math.min(20, s.cnt.served), 20] }, crew: { n: '알바 뽑기', f: s => [Math.min(35, s.cnt.served), 35] }, me: { n: '사장님과 매니저 강화', f: s => [Math.min(50, s.cnt.served), 50] } };
+// 장사 전에 서 있는 자리. 장사도 여기서 시작해야 사람이 갑자기 다른 데로 옮겨 가지 않는다
+const standAt = (L, i, n) => [(L.W - 1) / 2 + (i - (n - 1) / 2) * Math.min(1, (L.W - 1.6) / n), 4 + (i % 2) * .12];
 const KIND = { hurry: { n: '급해요', p: 1.5 }, slow: { n: '느긋', p: .6 }, gourmet: { n: '미식가', p: 1 }, rude: { n: '진상', p: 1 }, student: { n: '학생', p: .9 }, tourist: { n: '관광객', p: .85 }, rich: { n: '부자', p: 1.2 } };
 // 사장과 매니저만 배우는 영구 강화. 비싼 대신 사라지지 않는다
 const PERK = {
@@ -198,7 +200,7 @@ function sanitize(o) {
   for (const k in PERK) s.perk[k] = int(obj(o.perk)[k], 0, 0, PERK[k].max); for (const k in s.cnt) s.cnt[k] = int(obj(o.cnt)[k], 0); s.met = {}; for (const k in KIND) if (obj(o.met)[k]) s.met[k] = int(o.met[k], 1); s.ach = {}; for (const a of ACH) if (obj(o.ach)[a.id]) s.ach[a.id] = 1; if (Number.isInteger(o.style)) s.style = clamp(o.style, 0, 99);
   let id = 0; const man = (p, mx) => { p = obj(p); const q = { id: 'p' + id++ + Math.random().toString(36).slice(2, 6), name: txt(p.name, '알바', 6), look: int(p.look, 1, 0, 1e6), role: ROLE[p.role] ? p.role : 'all' }; for (const k in STAT) q[k] = int(p[k], SKILL.includes(k) ? 1 : p.mgr ? 8 : 5, 1, SKILL.includes(k) ? mx : 10); if (p.mgr) return { ...q, mgr: true }; if (TRAIT[p.trait]) q.trait = p.trait; q.pay = int(p.pay, 0, 0, 1e6) || Math.round(fair(q) / 500) * 500; q.days = int(p.days, 20, 1, 400); if (Number.isFinite(p.keep)) q.keep = int(p.keep, 1, 1, 9); if (p.intro) q.intro = txt(p.intro, '', 40); if (p.offer) q.offer = p.offer.no ? { no: true } : { pay: int(p.offer.pay, q.pay, 0, 1e6), days: int(p.offer.days, 7, 1, 60) }; return q };
   let one = false; s.staff = o.staff.slice(0, 13).map(p => man(p, 15)).filter(p => !p.mgr || !one && (one = true)); if (!one) migrate(s); s.staff = s.staff.slice(0, Math.max(1, staffMax(s))); if (!s.staff.some(p => p.mgr)) s.staff.unshift(mkManager());
-  s.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(p => p && p.pay && p.intro).map(p => man({ ...p, mgr: false }, 10)); for (const p of s.cands) p.keep = p.keep || 1; const b = obj(o.boss); for (const k of SKILL) s.boss[k] = int(b[k], 3, 1, 15); const op = obj(o.open), old = !o.open && s.day > 3; s.open = {}; if (op.crew || old || s.staff.length > 1 || s.cnt.served >= 35) s.open.crew = 1; if (op.learn || old || own(s) > 2 || s.cnt.served >= 20) s.open.learn = 1; if (!s.open.crew) s.cands = []; s.tut = {}; for (const [k, on] of [['shop', s.day > 2], ['learn', s.open.learn], ['crew', s.open.crew]]) if (o.tut ? obj(o.tut)[k] : on) s.tut[k] = 1;
+  s.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(p => p && p.pay && p.intro).map(p => man({ ...p, mgr: false }, 10)); for (const p of s.cands) p.keep = p.keep || 1; const b = obj(o.boss); for (const k of SKILL) s.boss[k] = int(b[k], 3, 1, 15); const op = obj(o.open), old = !o.open && s.day > 3; s.open = {}; if (op.crew || old || s.staff.length > 1 || s.cnt.served >= 35) s.open.crew = 1; if (op.learn || old || own(s) > 2 || s.cnt.served >= 20) s.open.learn = 1; const mg = s.staff.find(p => p.mgr); if (op.me || old || s.cnt.served >= 50 || SKILL.some(k => s.boss[k] > 3 || mg && mg[k] > 4) || Object.values(s.perk).some(Boolean)) s.open.me = 1; const seenMe = o.tut && s.open.me && op.me === undefined; if (!s.open.crew) s.cands = []; s.tut = {}; for (const [k, on] of [['shop', s.day > 2], ['learn', s.open.learn], ['crew', s.open.crew], ['me', s.open.me]]) if (o.tut && !(k === 'me' && seenMe) ? obj(o.tut)[k] : on) s.tut[k] = 1;
   s.hist = (Array.isArray(o.hist) ? o.hist : []).slice(-30).filter(h => Array.isArray(h) && h.slice(0, 3).every(Number.isFinite)).map(h => h.slice(0, 3)); const g = obj(o.goal); s.goal = ['serve', 'sales', 'five', 'noburn', 'nolost', 'tips', 'dish'].includes(g.k) && DISH[g.dish || 'ramen'] ? { k: g.k, n: int(g.n, 0), dish: g.dish || 'ramen', rw: int(g.rw, 0, 0, 1e7) } : mkGoal(s);
   return s;
 }
@@ -259,8 +261,8 @@ class Day {
     this.spill = []; if (s.day >= 3 && Math.random() < .7) this.spill.push(rnd(50, 150)); if (s.day >= 8 && Math.random() < .45) this.spill.push(rnd(170, DAY_T - 30)); this.rudeN = 0;
 
     this.led = { sales: 0, tips: 0, ing: 0, waste: 0, broke: 0, served: 0, lost: 0, rude: 0, sold: {}, buzz: 0, burn: 0, guests: 0, stars: [0, 0, 0, 0, 0], rev: [], r0: s.rating };
-    const L = this.L, mk = (p, i, boss) => ({ p, boss, x: i % (L.W - 3) + 1.5, z: boss ? 4 : 1.1 + i % 2 * .8, vx: 0, vz: 0, path: [], idle: rnd(0, 2), rest: rnd(3, 8), job: null, carry: null, q: [], brk: null, daze: 0, awe: 0, off: boss || p.mgr ? [] : this.breaks(p), think: rnd(.3, 1), say: '', face: null, id: boss ? 'boss' : p.id });
-    this.actors = [mk(s.boss, 2, true), ...s.staff.map((p, i) => mk(p, i, false))]; this.boss = this.actors[0];
+    const L = this.L, mk = (p, i, boss) => ({ p, boss, x: standAt(L, i, s.staff.length + 1)[0], z: standAt(L, i, s.staff.length + 1)[1], vx: 0, vz: 0, path: [], idle: rnd(0, 2), rest: rnd(3, 8), job: null, carry: null, q: [], brk: null, daze: 0, awe: 0, off: boss || p.mgr ? [] : this.breaks(p), think: rnd(.3, 1), say: '', face: null, id: boss ? 'boss' : p.id });
+    this.actors = [mk(s.boss, 0, true), ...s.staff.map((p, i) => mk(p, i + 1, false))]; this.boss = this.actors[0];
     const n = expect(s); this.arr = []; // 점심과 저녁에 몰린다
     for (let i = 0; i < n; i++) { const u = (i + rnd(.1, .9)) / n; this.arr.push(4 + (DAY_T - 48) * (u + .055 * Math.sin(u * Math.PI * 4))) }
     this.arr.sort((a, b) => a - b); this.vip = s.ev === 'blog' ? Math.floor(n * rnd(.3, .7)) : -1; this.came = 0;
@@ -508,5 +510,5 @@ class Day {
   cheer() { if (this.cheered || this.over) return false; this.cheered = true; this.cheerT = CHEER_T + 5 * this.s.perk.cheer; return true }
   moveBoss(x, z) { const b = this.boss, L = this.L; x = clamp(x, 0, L.W - 1); z = clamp(z, 0, L.D - 1); if (b.job || b.q.length || !L.nav.at(x, z)) return false; b.path = route(L, [b.x, b.z], [x, z]); b.face = null; return true }
 }
-root.SIM = { SKILL, keysOf, iqN, fxText, OPEN, mkCand, stepText, BODY, DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, BRANCH, branchCost, ACH, claim, sanitize, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
+root.SIM = { standAt, SKILL, keysOf, iqN, fxText, OPEN, mkCand, stepText, BODY, DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, BRANCH, branchCost, ACH, claim, sanitize, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
 })(typeof window === 'undefined' ? globalThis : window);
