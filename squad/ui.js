@@ -85,6 +85,7 @@ const PAGE = {
     return `${whoBar()}
 <div class="worn">${C.SLOTS.map(s => { const it = S.eq[who][s]; return `<button data-a="${it ? 'item' : 'filt'}" data-id="${it ? it.id : ''}" data-f="${s}" class="${it && gn.includes(it.id) ? 'new' : ''}">${it ? deco(it) : '<span class="it empty"></span>'}${C.SLOT[s]}</button>` }).join('')}</div>
 <button class="gearb${S.set.gear ? ' on' : ''}" data-a="gear" role="switch" aria-checked="${!!S.set.gear}"><b>알아서 챙기기</b><span>${S.set.gear ? '좋은 장비는 끼우고 남는 건 분해해요' : '켜면 장비를 직접 안 챙겨도 돼요'}</span><i>${S.set.gear ? '켜짐' : '꺼짐'}</i></button>
+${(L => L.length ? `<button class="gearb up5" data-a="upall" data-need="stones:${Math.min(...L.map(C.reinCost))}"><b>낀 장비 모두 강화</b><span>터지지 않는 +${C.SAFEP}까지 한 번에 올려요</span><i>${L.length}개</i></button>` : '')(C.upList(S))}
 ${S.set.gear ? '' : '<div class="row"><button class="go" data-a="auto">좋은 장비 자동 장착</button><button class="fix" data-a="junk">일괄 분해</button></div>'}
 <div class="chips">${[['all', '전체'], ...C.SLOTS.map(s => [s, C.SLOT[s]])].map(([k, n]) => `<button data-a="filt" data-f="${k}" aria-pressed="${filt === k}">${n}</button>`).join('')}</div>
 <div class="row bagbar"><span>가방 ${S.bag.length} / ${C.BAG}</span><button class="fix" data-a="mine" aria-pressed="${mine}">${C.ROLE[who].name} 것만</button><button class="fix" data-a="sort">좋은 순 정렬</button></div>
@@ -404,6 +405,7 @@ const ACTS = {
   scrap: () => { const it = C.find(S, cur), rf = C.refund(it), m = C.salvage(it), sv = () => `<br><br>받는 재료: 강화석 <b>${C.fmt(m.stones)}</b>, 마력 가루 <b>${C.fmt(m.dust)}</b>${rf ? `<br><span class="up1">강화에 쓴 강화석의 절반 ${C.fmt(rf)} 포함</span>` : ''}`, f = () => { const g = C.dismantle(S, [it.id]); snd('scrap'); save(); cur = 0; sheet(); draw(); log(`획득: 강화석 ${C.fmt(g.stones)}, 마력 가루 ${C.fmt(g.dust)}`, 3000) }; if (it.q >= 3 || it.p || it.o.length) ask('정말 분해할까요?', `${C.RAR[it.q].n} ${C.itemName(it)}. 분해하면 되돌릴 수 없어요.${sv()}`, '분해하기', f); else f() },
   toforge: () => { fsel = cur; cur = 0; tab = 'forge'; sheet(); draw(); $('page').scrollTop = 0; const e = document.querySelector('#strip [aria-pressed=true]'); if (e) $('strip').scrollLeft = e.offsetLeft - 120 },
   fsel: d => { if (!busy) { fsel = +d.id; draw() } }, mode: d => { if (!busy) { mode = d.m; draw() } }, rein: () => forge(false), rein5: () => forge(true), ench, keep: () => { C.choose(S, fsel, false); save(); CL && CL.soon(1); draw() }, take: () => { C.choose(S, fsel, true); B.refresh(); save(); CL && CL.soon(1); draw() },
+  upall: () => { if (busy) return; const m = C.upAll(S); B.refresh(); save(); CL && CL.soon(1); draw(); hud(); snd(m.up ? 'equip' : 'no'); log(m.n ? `<span class="up1">${m.up}단계 올랐어요, 강화석 ${C.fmt(m.stones)} 사용</span>` : '강화석이 모자라요', 4000) },
   olock: d => { if (busy) return; if (C.lockLine(S, fsel, +d.i)) { save(); draw() } else { snd('no'); log('한 줄은 잠그지 않고 남겨야 해요', 2500) } },
   save: () => { save(); draw(); msg(saveOK ? '저장했어요' : '저장하지 못했어요. 코드를 보관해 주세요') },
   export: () => { S.t = Date.now(); const c = $('code'); c.value = C.encode(S); c.select(); const p = navigator.clipboard && navigator.clipboard.writeText(c.value); p ? p.then(() => msg('코드를 복사했어요'), () => msg('위 코드를 직접 복사해 주세요')) : msg('위 코드를 직접 복사해 주세요') },
@@ -447,7 +449,7 @@ function on(e) {
   if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.boss) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
-let hudT = 0; const hud = () => { jobLock(); $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); speedBtn(); tabs(); if (B.trial && B.trial.hour) sandHud(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=try]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower(); if ($('modal').hidden && B.phase !== 'end') callHour() } };
+let hudT = 0; const hud = () => { jobLock(); $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); speedBtn(); tabs(); if (B.trial && B.trial.hour) sandHud(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=try]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && B.phase !== 'end') joinNow(); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower(); if ($('modal').hidden && B.phase !== 'end') callHour() } };
 /* 위쪽 줄: 싸우는 동료마다 얼굴, 레벨, 경험치 */
 /* 전투 화면 아래: 동료마다 낀 스킬 아이콘. 쓰면 어두워졌다가 대기 시간이 지난 만큼 아래부터 다시 차오른다 */
 let coolK = ''; function cool() {
@@ -462,8 +464,11 @@ let teamK = ''; function team() {
 }
 const regroup = () => { swr = ''; B.squad(); save(); CL && CL.soon(1); draw(); hud() };
 /* 새 동료가 합류하면 알린다. 자리가 비어 있으면 바로 함께 싸운다 */
+/* 새 동료는 알림 창이 떠 있어도 빈자리가 있으면 바로 들어온다. 알림은 창이 닫힌 뒤 meet 가 한다 */
+const joined = new Set();
+function joinNow() { if (B.trial || S.sq.length >= C.SQUAD) return; const n = C.opened(S).filter(r => !S.met.includes(r) && !joined.has(r) && !S.sq.includes(r) && S.sq.length < C.SQUAD && C.setSquad(S, r)); if (n.length) { n.forEach(r => joined.add(r)); regroup() } }
 function meet() {
-  const n = C.opened(S).filter(r => !S.met.includes(r)); if (!n.length) return; S.met.push(...n); const inn = n.filter(r => S.sq.length < C.SQUAD && C.setSquad(S, r)); if (inn.length) regroup(); else { save(); draw() }
+  const n = C.opened(S).filter(r => !S.met.includes(r)); if (!n.length) return; S.met.push(...n); const inn = n.filter(r => S.sq.includes(r) || joined.has(r)); save(); draw();
   snd('join'); const full = inn.length < n.length;
   ask('새 동료 합류!', `<div class="meet">${n.map(r => `<figure><img src="${V ? V.face(r) : ''}" alt=""><figcaption><b>${C.ROLE[r].name}</b><p>${C.ROLE[r].pas}</p></figcaption></figure>`).join('')}</div><p>${full ? '스쿼드가 꽉 차 있어요. 스쿼드 탭에서 누구와 바꿀지 고를 수 있어요.' : '빈자리가 있어서 바로 스쿼드에 들어왔어요.'} 이제부터 전용 장비도 떨어져요.</p>`, full ? '스쿼드 짜기' : '좋아요', () => { if (full) ACTS.squad() }, full ? '나중에' : '');
 }
@@ -478,7 +483,7 @@ function away() {
 <ul class="gain two">${L.map(u => `<li><small>${C.ROLE[u.r].name}</small><b class="${u.to > u.from ? 'up1' : ''}">${u.to > u.from ? `Lv ${u.from} → ${u.to}` : u.pc < 1 ? '경험치 조금' : `경험치 +${u.pc}%`}</b></li>`).join('')}</ul>
 <p class="gt">장비 ${r.items}개를 주웠어요${out > 0 ? `<br> ${out}개는 재료로 바꿨어요` : ''}</p>${K.length ? `<div class="got">${K.map(deco).join('')}${r.kept.length > 6 ? `<span>+${r.kept.length - 6}</span>` : ''}</div>` : ''}${r.sp > 1 || r.sec > 3600 ? `<p class="tip">${r.sp > 1 ? `${r.sec > 3600 ? '첫 1시간은 ' : ''}${r.sp}배속으로 모았어요` : ''}${r.sp > 1 && r.sec > 3600 ? '<br>' : ''}${r.sec > 3600 ? '1시간 뒤로는 1배의 절반이에요' : ''}</p>` : ''}`, '받기', () => { }, '');
 }
-function begin(s) { S = s; B0 = null; $('quit').hidden = true; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; info = ''; mapS = 0; news = false; tow = ''; nv = ''; gv = ''; swr = ''; if (!C.isOpen(S, who)) who = 'tank'; tabs(); log(S.set.gear ? '사냥 시작! 좋은 장비는 알아서 껴요' : '사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
+function begin(s) { S = s; joined.clear(); B0 = null; $('quit').hidden = true; B = new C.Battle(S); if (V) V.S = S; cur = 0; fsel = 0; logT = 0; swap = ''; info = ''; mapS = 0; news = false; tow = ''; nv = ''; gv = ''; swr = ''; if (!C.isOpen(S, who)) who = 'tank'; tabs(); log(S.set.gear ? '사냥 시작! 좋은 장비는 알아서 껴요' : '사냥 시작! 장비가 나오면 자동 장착을 눌러요', 5000); sheet(); draw(); hud() }
 
 const fit = () => { if (Mini.win) return; const r = $('battle').getBoundingClientRect(); if (V && r.width > 10 && r.height > 10) { V.size(r.width, r.height); V.top = $('hud').getBoundingClientRect().bottom - r.top + 3 } };
 let last = 0, acc = 0, err = 0;

@@ -300,3 +300,4 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 #card.cut,#banner.cut{transition:none!important}
 .jl :is(#tabs,#page){opacity:.4}
 @media(max-width:374px) and (max-aspect-ratio:1/1){.jl:not([data-tab=forge],[data-tab=skill]) #card{padding-top:14px!important}}
+.gearb+.gearb{margin-top:6px}
