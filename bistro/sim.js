@@ -202,7 +202,7 @@ function migrate(s) { // 매니저와 이력서가 없던 때의 저장
 /* ───── 가게 배치. 칸 (x,z), z=0이 주방 벽, z=D-1이 문 쪽 ───── */
 function layout(s) {
   const [W, rows] = SIZE[s.lv - 1], cols = W / 4, D = 5 + rows * 2, door = 4 * Math.ceil(cols / 2) - 1;
-  const L = { W, D, cols, rows, door, boards: [], sinks: [], stoves: [], counter: [], tables: [], fridge: 0, shelf: [-.42, 1.8], bin: [W - .74, 4.4] };
+  const L = { W, D, cols, rows, door, boards: [], sinks: [], stoves: [], counter: [], tables: [], fridge: 0, shelf: [-.42, 1.8], bin: [W - .74, 4.4], RL: 1.4, RR: 2.2 }; // RL, RR: 앞쪽 둥근 모서리의 반지름
   L.boards = s.lv >= 3 ? [1, 2] : [1]; L.sinks = s.lv >= 5 ? [W - 1, W - 2] : [W - 1];
   let x = L.boards.length + 1; for (const k of ['pot', 'grill', 'fry', 'oven']) for (let i = 0; i < s.st[k]; i++) L.stoves.push({ kind: k, x: x++ });
   L.free = []; while (x < W - L.sinks.length) L.free.push(x++);
@@ -215,7 +215,8 @@ function layout(s) {
 const BODY = .23;
 class Nav {
   constructor(L) {
-    const { W, D, door } = L, S = this.solid = [[-.75, -.8, W - .25, .45], [-.75, -.8, -.55, D - .3], [W - .45, -.8, W - .25, D - .3], [-.75, D - .5, door - .6, D - .3], [door + .6, D - .5, W - .25, D - .3], [L.shelf[0] - .13, L.shelf[1] - .38, L.shelf[0] + .13, L.shelf[1] + .38], [L.bin[0] - .2, L.bin[1] - .2, L.bin[0] + .2, L.bin[1] + .2], [door - 1.95, D + .2, door - 1.45, D + .5], [W + 1, D + .05, W + 2.2, D + .4]];
+    const { W, D, door } = L, S = this.solid = [[-.75, -.8, W - .25, .45], [-.75, -.8, -.55, D - .4 - L.RL], [W - .45, -.8, W - .25, D - .4 - L.RR], [-.65 + L.RL, D - .5, door - .6, D - .3], [door + .6, D - .5, W - .35 - L.RR, D - .3], [L.shelf[0] - .13, L.shelf[1] - .38, L.shelf[0] + .13, L.shelf[1] + .38], [L.bin[0] - .2, L.bin[1] - .2, L.bin[0] + .2, L.bin[1] + .2], [door - 1.95, D + .2, door - 1.45, D + .5], [W + 1, D + .05, W + 2.2, D + .4]];
+    for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (const [x, r, k] of [[-.65 + L.RL, L.RL, -1], [W - .35 - L.RR, L.RR, 1]]) S.push([x + k * r * c - .11, D - .4 - r + r * s - .11, x + k * r * c + .11, D - .4 - r + r * s + .11]) } // 둥근 모서리
     for (const c of L.counter) S.push([c - .5, 2.62, c + .5, 3.38]); for (const t of L.tables) S.push([t.x - .5, t.z - .48, t.x + .5, t.z + .48], [t.x - 1.3, t.z - .28, t.x + 1.3, t.z + .28]);
     this.x0 = -7; this.c = .125; this.nx = Math.round((W + 13) / this.c); this.nz = Math.round((D + 3.5) / this.c); this.f = new Uint8Array(this.nx * this.nz).fill(1); // 0 막힘, 1 지나감, 2 넉넉함
     const c = this.c; for (let z = 0; z < this.nz; z++) for (let x = 0; x < this.nx; x++) this.f[z * this.nx + x] = 2;
