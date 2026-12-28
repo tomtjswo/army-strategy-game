@@ -177,7 +177,7 @@ function fresh() {
 // 매니저는 가족 같은 사이라 일당이 없고 계약 기간도 없다. 알바는 이력서에 적힌 일당(pay)과 일할 날(days)을 따른다
 const mkManager = () => mkStaff({ name: '민지', cook: 4, speed: 4, hand: 4, mgr: true });
 const wage = p => p.mgr ? 0 : p.pay;
-const fair = p => 5500 + [p.cook, p.speed, p.hand].reduce((a, v) => a + 1050 * Math.pow(v, 1.18), 0) + 450 * ((p.sin || 5) + (p.iq || 5) - 9);
+const fair = p => 1.12 * (5500 + [p.cook, p.speed, p.hand].reduce((a, v) => a + 1050 * Math.pow(v, 1.18), 0) + 450 * ((p.sin || 5) + (p.iq || 5) - 9));
 const trainCost = (l, perm) => Math.round(14000 * Math.pow(1.5, l - 1) * (perm ? 2.2 : 1) / 1000) * 1000, statMax = perm => perm ? 15 : 10; // 사장과 매니저는 비싸지만 15까지
 const perkCost = (s, k) => Math.round(PERK[k].base * Math.pow(PERK[k].g, s.perk[k]) / 1000) * 1000;
 const upCost = (k, l) => Math.round(UP[k].base * Math.pow(UP[k].g, l) / 1000) * 1000;
@@ -227,7 +227,7 @@ function mkGoal(s) {
 const goalText = g => g.k === 'serve' ? `손님 ${g.n}명 대접하기` : g.k === 'sales' ? `음식 ${g.n.toLocaleString('ko-KR')}원어치 팔기` : g.k === 'five' ? `별 다섯 개 ${g.n}번 받기` : g.k === 'dish' ? `${DISH[g.dish].n} ${g.n}그릇 팔기` : g.k === 'tips' ? `팁 ${g.n.toLocaleString('ko-KR')}원 받기` : g.k === 'noburn' ? '음식 하나도 안 태우기' : '기다리다 떠나는 손님 없애기';
 const goalNow = (g, l) => g.k === 'serve' ? l.served : g.k === 'sales' ? l.sales : g.k === 'five' ? l.stars[4] : g.k === 'dish' ? l.sold[g.dish] || 0 : g.k === 'tips' ? l.tips : g.k === 'noburn' ? l.burn : l.lost;
 const goalOk = (g, l) => g.n ? goalNow(g, l) >= g.n : goalNow(g, l) === 0 && l.served > 0;
-const applyP = s => clamp(.02 + .16 * s.rating, .1, .85); // 하루 세 번의 기회마다 이력서가 올 확률. 평점 1이면 18%, 3이면 50%, 5면 82%
+const applyP = s => clamp(.02 + .13 * s.rating, .08, .7); // 하루 세 번의 기회마다 이력서가 올 확률. 평점 1이면 15%, 3이면 41%, 5면 67%
 function newCands(s) {
   if (!s.open.crew) { s.cands = []; s.fresh = 0; return }
   s.cands = s.cands.filter(p => --p.keep > 0); s.fresh = 0;
@@ -674,6 +674,7 @@ class Day {
     if (!k.help && this.owner(k.key) && this.begun(k.key)) return 'taken'; // 아직 손대기 전이면 먼저 도착한 사람이 한다
     k.type === 'chase' ? b.q.unshift(k) : b.q.push(k); return 'ok';
   }
+  stop() { const b = this.boss, n = b.q.length + (b.job ? 1 : 0); b.q = []; if (b.job) this.drop(b); return n } // 사장이 맡은 일을 모두 놓는다
   cheer() { if (this.cheered || this.over) return false; this.cheered = true; this.cheerT = CHEER_T + 5 * this.s.perk.cheer; return true }
   moveBoss(x, z) { const b = this.boss, L = this.L; x = clamp(x, 0, L.W - 1); z = clamp(z, 0, L.D - 1); if (b.job || b.q.length || !L.nav.at(x, z)) return false; b.path = route(L, [b.x, b.z], [x, z]); b.face = null; return true }
 }
