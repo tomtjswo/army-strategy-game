@@ -189,6 +189,21 @@ const CLOTH = {
   hero: { s: '#2c5fc0', p: '#2c5fc0', b: () => [[rbox(.42, .5, .04, .02), '#e2473c', 0, .34, -.19, .18], [sph(.1, 4), '#ffc933', 0, .45, .12, 0, 0, 0, [1.1, 1.1, .4]], [rbox(.41, .07, .3, .02), '#ffc933', 0, .26, 0], [tor(.15, .04), '#e2473c', 0, .57, -.01]], h: h => [...hairCap(h), [sph(.06, 7), h, .05, .5, .16, 0, 0, .6, [1.6, 1, 1]], [rbox(.42, .1, .06, .03), '#e2473c', 0, .255, .235], [sph(.035, 6), '#ffffff', -.095, .255, .262], [sph(.035, 6), '#ffffff', .095, .255, .262], [sph(.018, 5), '#2b2220', -.095, .255, .292], [sph(.018, 5), '#2b2220', .095, .255, .292]] },
   astro: { s: '#f4f7fa', p: '#f4f7fa', b: () => [[rbox(.34, .4, .2, .06), '#c9d3dc', 0, .42, -.2], [rbox(.18, .12, .04, .01), '#2c7fc0', 0, .42, .14], [sph(.02, 5), '#e2473c', -.05, .43, .165], [sph(.02, 5), '#ffd23e', .05, .43, .165], [rbox(.4, .05, .3, .02), '#f2803a', 0, .27, 0]], h: () => [[half(.36), '#f4f7fa', 0, .27, -.03, -.55], [sph(.34, 14), '#f4f7fa', 0, .27, -.1], [tor(.24, .035), '#f2803a', 0, .02, 0], [cyl(.05, .05, .1, 10), '#f2803a', -.34, .27, -.05, 0, 0, PI / 2], [cyl(.05, .05, .1, 10), '#f2803a', .34, .27, -.05, 0, 0, PI / 2], [cyl(.01, .01, .16, 5), '#7f8890', .2, .62, -.08], [sph(.035, 6), '#e2473c', .2, .71, -.08]] },
 };
+/* 일할 때 손에 드는 도구. 원점은 손잡이가 아니라 일하는 끝이다 */
+const TOOL = {
+  chop: () => [[rbox(.05, .16, .3, .012), '#eef3f6', 0, .1, 0], [rbox(.045, .06, .2, .015), '#40332c', 0, .14, .24]],
+  knead: () => [[cyl(.055, .055, .42, 12), '#e0ae72', 0, .06, 0, 0, 0, PI / 2], [cyl(.025, .025, .64, 8), '#9c6440', 0, .06, 0, 0, 0, PI / 2]],
+  stir: () => [[cyl(.024, .024, .55, 8), '#9c6440', 0, .32, .1, .35], [sph(.075, 10), '#dfe5e9', 0, .06, 0, 0, 0, 0, [1, .6, 1]]],
+  flip: () => [[rbox(.18, .02, .2, .008), '#cfd7dc', 0, .02, 0], [cyl(.022, .022, .46, 8), '#33302f', 0, .14, .28, 1.15]],
+  wash: () => [[cyl(.2, .13, .04, 20), '#ffffff', 0, 0, 0, .9], [cyl(.12, .12, .045, 16), '#dfeaf0', 0, .003, .003, .9]],
+  sponge: () => [[rbox(.17, .08, .11, .025), '#ffd23e', 0, 0, 0], [rbox(.17, .03, .11, .01), '#4aa564', 0, -.045, 0]],
+  wipe: () => [[rbox(.24, .035, .18, .015), '#ff8f7f', 0, 0, 0], [rbox(.24, .037, .04, .01), '#ffffff', 0, .001, 0]],
+  sweep: () => [[cyl(.022, .022, .95, 8), '#b8803f', 0, .62, 0], [rbox(.3, .2, .09, .02), '#ffc933', 0, .1, 0], [rbox(.31, .05, .1, .01), '#e2473c', 0, .2, 0]],
+  write: () => [[rbox(.2, .27, .03, .01), '#ffffff', 0, 0, 0], [rbox(.21, .05, .04, .01), '#e2473c', 0, .13, 0], [rbox(.13, .015, .034, .002), '#b9a48c', 0, .05, 0], [rbox(.13, .015, .034, .002), '#b9a48c', 0, 0, 0]],
+  pen: () => [[cyl(.016, .016, .2, 6), '#3a6fc4', 0, .1, 0], [cyl(.016, 0, .04, 6), '#33302f', 0, -.01, 0]],
+  water: () => [[cyl(.2, .16, .2, 18), '#dbe2e7', 0, 0, 0], [cyl(.17, .17, .01, 18), '#7fd4ee', 0, .1, 0]],
+};
+const CHIP = ['#6bbf5e', '#ff9a3c', '#fff1c4', '#e2573f'], SIDE = new Set(['chop', 'knead', 'stir', 'flip', 'wash', 'scrub', 'put', 'water']), PAIR = { wash: 'sponge', write: 'pen' }, tool = k => { const m = mesh(G('t_' + k, TOOL[k])); m.scale.setScalar(1.25); return m };
 class Person {
   constructor(look, kind, v = {}) { // kind: guest | staff | mgr | boss, v: 손님 종류(k)와 아이(kid)
     let r = look; const n = a => { r = (r * 7919 + 13) % 1000003; return a[r % a.length] }, crew = kind === 'staff' || kind === 'mgr', K = kind === 'guest' ? v.k : null;
@@ -220,6 +235,27 @@ class Person {
     this.sc = kind === 'guest' ? sc : 1.12; this.g.scale.setScalar(this.sc);
   }
   setCarry(a, b) { const k = (a || '') + '|' + (b || ''); if (k === this.carry) return; this.carry = k; this.hold.clear(); [a, b].filter(Boolean).forEach((id, i, l) => { const m = food(id); m.position.x = l.length > 1 ? (i ? .22 : -.22) : 0; this.hold.add(m) }) }
+  // 몸짓마다 도구를 어디서 어떻게 움직일지. 자리는 사람 앞쪽 바깥 기준 길이(미터)로 적는다. [옆, 높이, 앞, 기울임들, 팔 둘, 숙임, 몸 흔들기]
+  motion(k, t, w) {
+    const s = Math.sin, c = Math.cos, q = 1 - Math.pow(Math.abs(s(t * 7)), .6);
+    switch (k) {
+      case 'chop': return { p: [.14 - (t * .22 % .3), .84 + q * .16, .74], r: [q * -.25, 0, 0], a: [-1.35, -1.75 - q * .55], b: .16 - q * .05, y: s(t * 2) * .05 };
+      case 'knead': return { p: [0, .86, .7 + s(t * 5) * .13], r: [0, 0, 0], a: [-1.55 + s(t * 5) * -.25, -1.55 + s(t * 5) * -.25], b: .18 + s(t * 5) * .1, y: 0 };
+      case 'stir': return { p: [c(t * 5) * .13, 1.0, .76 + s(t * 5) * .11], r: [s(t * 5) * .16, 0, -c(t * 5) * .2], a: [-.5, -1.9 + s(t * 5) * .2], b: .08 + s(t * 5) * .03, y: c(t * 5) * .1 };
+      case 'flip': { const h = Math.max(0, s(t * 4.4)); return { p: [.05, .94 + h * .22, .8 - h * .06], r: [-h * .9, 0, h * .3], a: [-.45, -1.6 - h * .7], b: .13 - h * .16, y: 0, h } }
+      case 'wash': return { p: [-.05 + s(t * 3) * .03, 1.0, .68], r: [0, s(t * 1.5) * .3, 0], p2: [-.05 + c(t * 8) * .1, 1.05 + s(t * 8) * .07, .6], a: [-1.7, -1.85 + s(t * 8) * .25], b: .12, y: s(t * 8) * .06 };
+      case 'scrub': return { k: 'sponge', p: [c(t * 9) * .15, .98, .74 + s(t * 9) * .1], r: [0, 0, 0], a: [-1.5, -1.8 + s(t * 9) * .3], b: .2, y: s(t * 9) * .08 };
+      case 'wipe': return { p: [s(t * 4.5) * .34, .69, .72 + s(t * 9) * .08], r: [0, s(t * 4.5) * .4, 0], a: [-.6, -1.45 + s(t * 4.5) * .3], b: .26, y: s(t * 4.5) * .28 };
+      case 'sweep': return { p: [s(t * 4) * .32, .02, .46], r: [.25, 0, s(t * 4) * .3], a: [-1.15 + s(t * 4) * .2, -1.35 - s(t * 4) * .2], b: .12, y: s(t * 4) * .3 };
+      case 'write': return { p: [-.1, .68, .36], r: [-.75, 0, 0], p2: [-.12 + s(t * 11) * .06, .72 + s(t * 3) * .03, .42], a: [-1.35, -1.45 + s(t * 11) * .12], b: .06, y: 0 };
+      case 'water': return { p: [0, .98, .68], r: [0, 0, s(t * 9) * .02], a: [-1.65, -1.65], b: .06, y: 0 };
+      case 'fetch': return { a: [-1.9 + s(t * 6) * .5, -1.9 - s(t * 6) * .5], b: .2 + s(t * 6) * .06, y: s(t * 3) * .16 };
+      case 'put': { const h = Math.min(1, w * 1.3); return { a: [-1.4 - h * .6, -1.4 - h * .6], b: .04 + h * .2, y: 0 } }
+      case 'plate': return { a: [-1.5 + s(t * 5) * .12, -1.7 + s(t * 7) * .3], b: .16, y: s(t * 3.5) * .08 };
+      case 'wave': return { a: [-.2, -2.7 + s(t * 9) * .35], b: 0, y: s(t * 4) * .06 };
+    }
+    return null;
+  }
   pose(dt, o) { // o: x z ang v(빠르기) work sit eat mad cut
     if (!Number.isFinite(o.ang)) o.ang = this.ang; // 방향이 비면 캐릭터가 통째로 사라진다. 보던 쪽을 그대로 본다
     const v = o.v || 0, w = this.w = (this.w || 0) + ((o.move ? Math.min(1, .35 + v / 2.6) : 0) - (this.w || 0)) * Math.min(1, dt * 9); this.ph += dt * (o.move ? 3.4 + v * 3.3 : 3); const p = this.ph, s = Math.sin(p); // 발이 미끄러져 보이지 않게 빠르기에 맞춰 걸음을 뗀다
@@ -228,6 +264,12 @@ class Person {
     this.g.rotation.set(w * .06, this.ang, this.lean + Math.sin(p) * .035 * w, 'YXZ'); this.g.position.set(o.x, this.y + Math.abs(Math.cos(p)) * .045 * w, o.z); this.b.scale.y = 1 + br * .018;
     const to = (m, t) => { m.rotation.x += (t - m.rotation.x) * Math.min(1, dt * 16) }; to(this.l[0], o.sit ? -1.45 : s * .72 * w); to(this.l[1], o.sit ? -1.45 : -s * .72 * w);
     const c = this.carry !== '|' && this.carry, A = o.cut ? [-1.15, -1.25 + Math.sin(p * 5.5) * .5] : c ? [-1.25, -1.25] : o.work ? [-1.1 + Math.sin(p * 4) * .35, -1.1 - Math.sin(p * 4) * .35] : o.eat ? [-.5, -1.2 + Math.sin(p * 2.4) * .6] : [-s * .62 * w + br * .05, s * .62 * w - br * .05]; to(this.a[0], A[0]); to(this.a[1], A[1]);
+    // 정해진 몸짓이 있으면 팔과 몸, 도구를 거기에 맞춘다
+    const t = this.at = o.act && o.act === this.ak ? (this.at || 0) + dt : 0, M = o.act && this.motion(o.act, t, o.done || 0), tk = M ? M.k || (M.p ? o.act : '') : ''; this.ak = o.act;
+    this.bend = (this.bend || 0) + ((M ? M.b : 0) - (this.bend || 0)) * Math.min(1, dt * 14); this.sway = (this.sway || 0) + ((M ? M.y : 0) - (this.sway || 0)) * Math.min(1, dt * 14); this.g.rotation.x += this.bend; this.g.rotation.y += this.sway;
+    if (M) { this.a[0].rotation.x += (M.a[0] - A[0]) * Math.min(1, dt * 16); this.a[1].rotation.x += (M.a[1] - A[1]) * Math.min(1, dt * 16) }
+    if (tk !== (this.tk || '')) { this.tk = tk; if (this.t) { this.dynT.remove(this.t); this.t = null } if (this.t2) { this.dynT.remove(this.t2); this.t2 = null } if (tk && this.dynT) { this.dynT.add(this.t = tool(tk)); if (PAIR[tk]) this.dynT.add(this.t2 = tool(PAIR[tk])) } }
+    if (this.t) { const at = o.tx != null, X = at ? o.tx : o.x, B = at ? PI : this.ang, sa = Math.sin(B), ca = Math.cos(B), set = (m, [x, y, z], r) => { m.position.set(X + x * ca + z * sa, y, o.z - x * sa + z * ca); m.rotation.set(r[0], B + r[1], r[2], 'YXZ') }; set(this.t, M.p, M.r); if (this.t2) set(this.t2, M.p2, [0, 0, tk === 'write' ? -.5 : 0]) } this.M = M;
     this.h.rotation.x = o.eat ? .18 + Math.sin(p * 2.4) * .1 : o.cut ? .34 : o.work ? .22 : 0; this.h.rotation.y = o.sit || o.work || o.cut ? 0 : Math.sin(p * .21 + this.sd * 3) * .45 * (1 - w); this.h.rotation.z = o.mad ? Math.sin(p * 6) * .12 : Math.sin(p) * .05 * w; if (this.ring) { this.ring.rotation.y = -this.ang; this.ring.visible = true }
   }
 }
@@ -240,7 +282,7 @@ class View {
     this.cv = cv; this.r = new T.WebGLRenderer({ canvas: cv, antialias: true }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.fr = 0; this.r.shadowMap.type = T.PCFSoftShadowMap;
     this.sc = new T.Scene(); this.sc.background = new T.Color('#8fc972'); this.cam = new T.PerspectiveCamera(32, 1, 1, 260); this.zoom = 1; this.yaw = this.yaw0 = -.1; this.tilt = this.tilt0 = 54 * PI / 180; this.pan = [0, 0]; this.pad = [0, 0, 0, 0];
     this.hemi = new T.HemisphereLight('#ffffff', '#e0b48c', .72); this.sun = new T.DirectionalLight('#fff2d8', .5); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); this.sun.shadow.bias = -.0008; this.sun.shadow.normalBias = .03; this.sc.add(this.hemi, this.sun, this.sun.target);
-    this.shop = new T.Group(); this.dyn = new T.Group(); this.sc.add(this.shop, this.dyn); this.people = new Map(); this.items = new Map(); this.fx = []; this.icons = this.thumbs();
+    this.shop = new T.Group(); this.dyn = new T.Group(); this.sc.add(this.shop, this.dyn); this.people = new Map(); this.items = new Map(); this.fx = []; this.bits = []; this.icons = this.thumbs();
   }
   thumbs() { // 음식 3D를 작은 그림으로 찍어 메뉴판과 말풍선에 쓴다
     const s = new T.Scene(), c = new T.PerspectiveCamera(24, 1, .1, 10), o = {}; c.position.set(0, 1.25, 1.05); c.lookAt(0, .07, 0); s.add(new T.HemisphereLight('#fff', '#e8c8a8', .8)); const d = new T.DirectionalLight('#fff', .45); d.position.set(-1, 2, 1); s.add(d); const R = this.tr = new T.WebGLRenderer({ antialias: true, alpha: true }); R.setSize(128, 128, false); const shot = this.shot = cam => { R.render(s, cam); return R.domElement.toDataURL() };
@@ -325,17 +367,19 @@ class View {
   cell() { const x = this.L.W / 2, z = this.L.D / 2, a = this.toScreen(x, 0, z), b = this.toScreen(x + this.base.cy, 0, z - this.base.sy); return Math.hypot(b[0] - a[0], b[1] - a[1]) }
 
   /* 매 장면: 규칙 쪽 상태를 그대로 옮겨 그린다 */
-  clearDyn() { for (const p of this.people.values()) this.freeP(p); this.people.clear(); this.items.clear(); this.dyn.clear(); this.fx = [] }
-  freeP(p) { this.dyn.remove(p.g); p.b.geometry.dispose(); p.h.geometry.dispose() }
-  who(id, look, kind, v) { let p = this.people.get(id); if (!p) { p = new Person(look, kind, v); this.people.set(id, p); this.dyn.add(p.g); p.fresh = true } p.seen = true; return p }
+  clearDyn() { this.bits = []; for (const p of this.people.values()) this.freeP(p); this.people.clear(); this.items.clear(); this.dyn.clear(); this.fx = [] }
+  freeP(p) { this.dyn.remove(p.g); if (p.t) this.dyn.remove(p.t); if (p.t2) this.dyn.remove(p.t2); p.b.geometry.dispose(); p.h.geometry.dispose() }
+  who(id, look, kind, v) { let p = this.people.get(id); if (!p) { p = new Person(look, kind, v); p.dynT = this.dyn; this.people.set(id, p); this.dyn.add(p.g); p.fresh = true } p.seen = true; return p }
   item(key, id, x, y, z, k = 1) { let m = this.items.get(key); if (!m || m.userData.id !== id) { if (m) this.dyn.remove(m); m = food(id); m.userData.id = id; this.items.set(key, m); this.dyn.add(m) } m.position.set(x, y, z); m.scale.setScalar(k); m.userData.seen = true; return m }
   sync(day, dt, now) {
     for (const p of this.people.values()) p.seen = false; for (const m of this.items.values()) m.userData.seen = false;
-    for (const a of day.actors) { const p = this.who(a.id, a.p.look, a.boss ? 'boss' : a.p.mgr ? 'mgr' : 'staff', a.boss ? { k: day.s.wear } : undefined), f = a.face && a.job && !a.path.length; p.setCarry(a.carry, a.carry2); if (a.cut) this.item('k' + a.id, a.cut.id, a.cut.x + (a.x - a.cut.x) * .5, .83, .08, .95); p.pose(dt, { x: a.x, z: a.z, ang: f ? Math.atan2(a.face[0] - a.x, a.face[1] - a.z) : a.moving ? a.dir : a.job ? p.ang : 0, v: a.v, move: a.moving && a.path.length, cut: a.cut, work: a.work > 0 && !a.carry || a.work > 0 && !!a.carry && a.job.type !== 'serve' }) }
+    for (const a of day.actors) { const p = this.who(a.id, a.p.look, a.boss ? 'boss' : a.p.mgr ? 'mgr' : 'staff', a.boss ? { k: day.s.wear } : undefined), f = a.face && a.job && !a.path.length; p.setCarry(a.carry, a.carry2); if (a.cut) { const w = a.work || 0, m = this.item('k' + a.id, a.cut.id, a.cut.x + (a.x - a.cut.x) * .5, .83, .08, .95); m.scale.set(.95 + w * .35, .95 - w * .5, .95 + w * .2) } const act = day.act(a); this.sparks(day, a, act, dt);
+      // 조리대 일은 옆으로 비켜 서서 한다. 뒤에서 봐도 손과 도구가 보인다
+      const side = SIDE.has(act) && f && a.face[1] < .1; p.off = (p.off || 0) + ((side ? .54 : 0) - (p.off || 0)) * Math.min(1, dt * 9); const ox = a.x - p.off; p.pose(dt, { act, done: a.work, tx: side ? a.face[0] : null, x: ox, z: a.z, ang: side ? Math.atan2(a.face[0] - ox, -a.z) : f ? Math.atan2(a.face[0] - a.x, a.face[1] - a.z) : a.moving ? a.dir : a.job ? p.ang : 0, v: a.v, move: a.moving && a.path.length, cut: a.cut, work: a.work > 0 && !a.carry || a.work > 0 && !!a.carry && a.job.type !== 'serve' }) }
     for (const q of day.parties) q.guests.forEach((g, i) => { const p = this.who(g.id, g.look, 'guest', { k: q.vip ? 'vip' : q.togo ? 'togo' : q.kind, kid: g.kid }), t = q.table; p.setCarry(null); p.pose(dt, { x: g.sit ? t.x + (i ? .92 : -.92) : g.x, v: g.v, z: g.z, ang: g.sit ? (i ? -PI / 2 : PI / 2) : g.moving ? g.dir : q.state === 'queue' ? PI + .5 : p.ang, move: g.moving, sit: g.sit, eat: q.state === 'eat', work: q.state === 'rude', mad: q.pat < .25 || q.mad || q.state === 'rude' }); if (q.state === 'rude' && Math.random() < dt * 4) this.puff(g.x, 1.3, g.z, '#e2473c'); if (g.served && q.state !== 'leave') this.item('g' + g.id, q.state === 'eat' && q.eat < 2 ? 'dirty' : g.dish, t.x + (i ? .27 : -.27), .6, t.z, .85) });
     for (const t of day.tables) if (t.dirty && !t.party) for (let i = 0; i < t.dirty; i++) this.item('d' + t.i + i, 'dirty', t.x + (i ? .26 : -.26), .6, t.z + (i ? .1 : -.06), .8);
     for (const k of day.tickets) if (k.state === 'counter') this.item('c' + k.id, k.dish, day.slotX(k.slot), .78, KZ);
-    for (const v of day.stoves) if (v.item) { const b = v.item.state === 'burnt', y = v.kind === 'pot' ? .96 : v.kind === 'oven' ? .72 : .84, I = v.item, m = this.item('s' + v.i, I.ph < SIM.DISH[I.dish].last || I.state === 'cook' && I.prog < .6 && SIM.DISH[I.dish].last ? 'in:' + I.added.join() : I.dish, v.x, y, v.kind === 'oven' ? .5 : 0, .85); if (Math.random() < dt * (b ? 9 : I.state === 'cook' ? 3 : 5 + I.danger * 8)) this.puff(v.x, 1.15, 0, b || v.item.danger > .6 ? '#5a5350' : '#ffffff') }
+    for (const v of day.stoves) if (v.item) { const b = v.item.state === 'burnt', y = v.kind === 'pot' ? .96 : v.kind === 'oven' ? .72 : .84, I = v.item, m = this.item('s' + v.i, I.ph < SIM.DISH[I.dish].last || I.state === 'cook' && I.prog < .6 && SIM.DISH[I.dish].last ? 'in:' + I.added.join() : I.dish, v.x, y, v.kind === 'oven' ? .5 : 0, .85); const c = day.actors.find(o => o.job && o.work > 0 && o.job.steps[o.job.i].x === v.x), q = c && this.people.get(c.id), A = c && day.act(c); m.rotation.y = A === 'stir' ? q.at * 5 : 0; m.rotation.x = 0; if (A === 'flip' && q.M) { m.position.y += q.M.h * .3; m.rotation.x = q.at * 4.4 % 6.283 < PI ? -(q.at * 4.4 % PI) * 2 : 0 } else if (I.state === 'cook') m.position.y += Math.abs(Math.sin(now * .012 + v.x)) * .012; if (Math.random() < dt * (b ? 9 : I.state === 'cook' ? 3 : 5 + I.danger * 8)) this.puff(v.x, 1.15, 0, b || v.item.danger > .6 ? '#5a5350' : '#ffffff') }
     const n = Math.min(6, day.dirty); for (let i = 0; i < n; i++) this.item('w' + i, 'dirty', day.sinks[0].x + (i % 2 ? .1 : -.08), .8 + i * .075, .05, .75);
     for (const [k, p] of this.people) if (!p.seen) { this.freeP(p); this.people.delete(k) } for (const [k, m] of this.items) if (!m.userData.seen) { this.dyn.remove(m); this.items.delete(k) }
     this.tip(day.mess, dt); this.light(day.t / SIM.DAY_T); this.stepFx(dt);
@@ -347,8 +391,15 @@ class View {
   tip(on, dt) { const b = this.bin, t = on ? PI / 2 - .1 : 0; b.rotation.z += (t - b.rotation.z) * Math.min(1, dt * 9); b.position.y = Math.abs(Math.sin(b.rotation.z)) * .24; this.litter.visible = on }
   light(t) { const e = clamp((t - .62) / .38, 0, 1); this.sun.color.set('#fff4de').lerp(col.set('#ff9a5c'), e); this.sun.intensity = .42 - e * .14; this.hemi.color.set('#ffffff').lerp(col.set('#c3b4f2'), e * .75); this.hemi.intensity = .6 - e * .05; GLOW.emissiveIntensity = e * .75; this.sc.background.set('#cfe2ea').lerp(col.set(e > .6 ? '#8d83b5' : '#f3c3a0'), e * .8); if (this.sc.fog) this.sc.fog.color.copy(this.sc.background) }
   outside() { const o = []; for (const p of this.people.values()) if (p.g.position.z > this.L.D - .2) o.push(p.g.position); return o } // 가게 앞에 나와 있는 사람은 행인이 비켜 간다
+  /* 일하는 티가 나는 작은 조각: 채소 부스러기, 거품, 물방울, 기름. 모양과 색을 돌려 써서 가볍다 */
+  bit(x, y, z, c, up = 1.4, k = 1) { if (this.bits.length > 70) return; const M = this.bm || (this.bm = {}), m = new T.Mesh(geo.bit || (geo.bit = new T.SphereGeometry(.035, 6, 4)), M[c] || (M[c] = new T.MeshBasicMaterial({ color: c }))); m.position.set(x, y, z); m.scale.setScalar(k); this.dyn.add(m); this.bits.push({ m, vx: (Math.random() - .5) * 1.1, vz: (Math.random() - .5) * .8, vy: up * (.6 + Math.random() * .6), t: 0 }) }
+  sparks(day, a, act, dt) { if (!act) return; const r = Math.random, n = k => r() < dt * k, x = a.x, j = a.job, s = j && j.steps[j.i], fx = s && s.x != null ? s.x : a.face ? a.face[0] : x;
+    if (act === 'chop') { if (n(11)) this.bit(a.cut ? a.cut.x : x, .9, .1, CHIP[a.cut ? a.cut.id.length % CHIP.length : 0], 1.3, .8) } else if (act === 'knead') { if (n(5)) this.bit(x, .9, .12, '#fff7e6', .8, .9) }
+    else if (act === 'wash' || act === 'scrub') { if (n(12)) this.bit(x + (r() - .5) * .3, 1.0, .15, r() < .4 ? '#a8e0f5' : '#ffffff', .9, 1 + r() * 1.2) } else if (act === 'water') { if (n(16)) this.bit(x + (r() - .5) * .1, 1.12, .1, '#7fd4ee', .2, .9) }
+    else if (act === 'stir') { if (n(7)) this.puff(fx, 1.15, 0, '#ffffff') ; if (n(4)) this.bit(fx, 1.05, 0, '#ffd9a0', 1.1, .7) } else if (act === 'flip') { if (n(12)) this.bit(fx, .95, 0, r() < .5 ? '#ffc04d' : '#ff8a3c', 1.8, .7) } else if (act === 'put') { if (n(8)) this.puff(fx, 1.1, 0, '#ffffff') }
+    else if (act === 'sweep') { if (n(7)) this.puff(a.face ? a.face[0] : x, .15, a.face ? a.face[1] : a.z, '#d9c9b0') } else if (act === 'wipe') { if (n(5) && a.face) this.bit(a.face[0] + (r() - .5) * .6, .72, a.face[1], '#ffffff', .6, .9) } }
   puff(x, y, z, c) { const m = new T.Mesh(geo.puff || (geo.puff = new T.SphereGeometry(.1, 7, 5)), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55 })); m.position.set(x + (Math.random() - .5) * .3, y, z + (Math.random() - .5) * .3); this.dyn.add(m); this.fx.push({ m, t: 0, T: 1.1 }) }
-  stepFx(dt) { this.city.step(dt, this.near ? this.outside() : []); this.fx = this.fx.filter(f => { f.t += dt; const k = f.t / f.T; f.m.position.y += dt * .7; f.m.scale.setScalar(.6 + k * 1.5); f.m.material.opacity = .5 * (1 - k); if (k >= 1) { this.dyn.remove(f.m); f.m.material.dispose() } return k < 1 }) }
+  stepFx(dt) { this.bits = this.bits.filter(b => { b.t += dt; b.vy -= dt * 5.5; const p = b.m.position; p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; if (b.t < .7) return true; this.dyn.remove(b.m); return false }); this.city.step(dt, this.near ? this.outside() : []); this.fx = this.fx.filter(f => { f.t += dt; const k = f.t / f.T; f.m.position.y += dt * .7; f.m.scale.setScalar(.6 + k * 1.5); f.m.material.opacity = .5 * (1 - k); if (k >= 1) { this.dyn.remove(f.m); f.m.material.dispose() } return k < 1 }) }
   /* 모든 사람의 팔다리를 세 번만에 그린다. 원래 조각은 자리만 알려 주고 숨는다 */
   limbs() {
     if (!this.lim) { const W = '#ffffff', leg = build([[rbox(.13, .22, .14, .05), W, 0, -.1, 0], [rbox(.14, .07, .2, .03), '#5d504a', 0, -.2, .03]]), slv = build([[rbox(.11, .24, .12, .05), W, 0, -.1, 0]]), hand = build([[sph(.06, 8), W, 0, -.24, 0]]); this.lim = [leg, slv, hand].map((g, i) => { const m = new T.InstancedMesh(g, MAT, 260); m.frustumCulled = false; m.castShadow = i < 2; m.setColorAt(0, col.set(W)); this.sc.add(m); return m }) }
