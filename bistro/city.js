@@ -1,6 +1,6 @@
 /* 가게 바깥 도시: 건물, 인도, 사거리, 신호등, 차, 행인. view.js가 모양 도구(kit)를 넘겨 준다 */
 window.CITY = kit => {
-const T = THREE, { rbox, cyl, sph, build, mesh, G, MAT, FURN, TREE, FLOWER, CAR, PET, canvasTex, clamp, Person } = kit, PI = Math.PI;
+const T = THREE, { rbox, cyl, sph, build, mesh, G, MAT, FURN, TREE, FLOWER, CAR, PET, canvasTex, clamp, Person, PALM, HANOK } = kit, PI = Math.PI;
 const GLOW = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ffc566', emissiveIntensity: 0 }); // 해가 지면 불이 켜지는 창문
 const GLASS = new T.MeshLambertMaterial({ color: '#d5f2fb', transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide });
 const box = (w, h, d) => new T.BoxGeometry(w, h, d);
@@ -15,8 +15,17 @@ function label(text, bg, fg, w, h) {
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, color: '#f2ece6' }));
 }
 
+// 지역마다 다른 거리: 벽 색, 간판 이름, 높이 배수, 땅 색
+const TOWN = {
+  home: {}, hanok: { wall: ['#f4ead6', '#efe2c8', '#e8d8b8'], name: ['전통찻집', '한지공방', '떡집', '한복집', '엿가게', '도자기'], h: .55, floor: ['#cdbf9f', '#b9aa88'] },
+  uni: { wall: ['#c4785d', '#d6a07e', '#e9d9b8', '#b9cdb0', '#cf8f73'], name: ['복사집', '서점', '떡볶이집', '카페 과제', '오락실', '문구점', '만화방', '빵집'], h: .9 },
+  beach: { wall: ['#ffffff', '#d9f1fb', '#ffe9c9', '#ffd9cc', '#cfeee4'], name: ['튜브 빌려요', '조개구이', '서핑 학교', '기념품', '횟집', '아이스크림'], h: .7, floor: ['#ecdcb8', '#dcc89c'] },
+  office: { wall: ['#8fb0c8', '#a9c3d4', '#7d97ae', '#c3d0d8', '#93a7b5'], name: ['은행', '커피 회사', '우체국', '편의점', '세무사', '빌딩약국'], h: 1.7, floor: ['#cfd4d8', '#bcc3c9'], glass: 1 },
+  city: { wall: ['#5b4d80', '#7a5f94', '#45507d', '#8a5a80', '#4f5f86'], name: ['극장', '노래방', '백화점', '패션몰', '볼링장', '야시장', '클럽 달'], h: 1.55, floor: ['#a9a3b5', '#968fa5'], neon: 1 },
+};
 function building(A, B, o) { // A 벽 조각, B 창문 조각
-  const { x, z, w, d, h, c, k, sn } = o, snow = sn === 3, fl = Math.max(1, Math.round(h / 1.45)), fh = h / fl, tr = k % 2 ? '#fff6e6' : '#7a5a48', roof = snow ? '#f4f8fa' : ['#8d9aa3', '#a99b8c', '#7f9a7c', '#b06b52'][k % 4];
+  if (o.th === 'hanok') { const { x, z, w, d, k, h } = o; for (const q of HANOK(w * .82, Math.min(d, 3.2) * .8, Math.min(1.5, h), k)) { const c = q.slice(); c[2] += x; c[4] += z; A.push(c) } if (o.shop) o.put(label(o.shop, '#6b4630', '#fff6e2', Math.min(w * .6, 1.9), .36), x, z + Math.min(d, 3.2) * .4 + .35, 1.2); return }
+  const { x, z, w, d, h, c, sn } = o, k = o.th === 'office' || o.th === 'city' ? o.k * 5 + 3 - (o.k % 3) : o.k, snow = sn === 3, fl = Math.max(1, Math.round(h / 1.45)), fh = h / fl, tr = k % 2 ? '#fff6e6' : '#7a5a48', roof = snow ? '#f4f8fa' : ['#8d9aa3', '#a99b8c', '#7f9a7c', '#b06b52'][k % 4];
   A.push([box(w, h, d), c, x, h / 2, z]);
   if (k % 5 === 4) { const r = w > d ? d : w; A.push([new T.CylinderGeometry(.01, r * .74, r * .42, 4, 1), snow ? '#ffffff' : '#b5563f', x, h + r * .21, z, 0, PI / 4, 0, w > d ? [w / d, 1, 1.02] : [1.02, 1, d / w]]) } // 지붕 있는 집
   else {
@@ -27,8 +36,10 @@ function building(A, B, o) { // A 벽 조각, B 창문 조각
   }
   for (let f = 0; f < fl; f++) { const y = f * fh, g = f === 0;
     if (f) A.push([box(w + .08, .07, d + .08), tr, x, y, z]);
-    const n = Math.max(1, Math.floor(w / 1.15)); if (!(g && o.shop)) for (let i = 0; i < n; i++) { const X = x + (i - (n - 1) / 2) * w / n; A.push([box(.66, .84, .06), tr, X, y + fh * .56, z + d / 2]); B.push([box(.54, .72, .09), '#a9d8ea', X, y + fh * .56, z + d / 2]) }
+    if (o.th === 'office' && !(g && o.shop)) { B.push([box(w - .3, fh * .62, .1), '#8fd4f2', x, y + fh * .54, z + d / 2]); for (let i = 1; i < 4; i++) A.push([box(.05, fh * .62, .14), '#eef4f7', x - w / 2 + w * i / 4, y + fh * .54, z + d / 2]) }
+    const n = Math.max(1, Math.floor(w / 1.15)); if (!(g && o.shop) && o.th !== 'office') for (let i = 0; i < n; i++) { const X = x + (i - (n - 1) / 2) * w / n; A.push([box(.66, .84, .06), tr, X, y + fh * .56, z + d / 2]); B.push([box(.54, .72, .09), '#a9d8ea', X, y + fh * .56, z + d / 2]) }
     const m = Math.max(1, Math.floor(d / 1.3)); for (let i = 0; i < m; i++) for (const s of [-1, 1]) { const Z = z + (i - (m - 1) / 2) * d / m; A.push([box(.06, .84, .66), tr, x + s * w / 2, y + fh * .56, Z]); B.push([box(.09, .72, .54), '#a9d8ea', x + s * w / 2, y + fh * .56, Z]) } }
+  if (o.th === 'city' && h > 4) { const N = ['#ff5f9e', '#5fe0d0', '#ffd23e', '#ff8a3a']; B.push([box(.5, h * .4, .1), N[k % 4], x + w * .3, h * .6, z + d / 2 + .12], [box(w * .55, .7, .1), N[(k + 1) % 4], x - w * .12, h * .82, z + d / 2 + .12], [box(w + .1, .08, .1), N[(k + 2) % 4], x, h - .1, z + d / 2 + .08]) }
   if (o.shop) { const s = SIGN[k % 6], F = z + d / 2; // 1층 가게: 통유리, 문, 줄무늬 차양
     B.push([box(w * .56, .8, .08), '#bfe6f2', x - w * .14, .62, F]); A.push([box(w * .6, .2, .1), tr, x - w * .14, .12, F], [box(.62, 1.05, .1), s, x + w * .32, .53, F]); B.push([box(.4, .6, .12), '#d9f1f7', x + w * .32, .68, F]);
     const n = Math.round(w / .4); for (let i = 0; i < n; i++) A.push([box(w / n, .05, .6), i % 2 ? '#fffaf0' : s, x + (i - (n - 1) / 2) * w / n, 1.16, F + .26, .42]);
@@ -38,10 +49,11 @@ function building(A, B, o) { // A 벽 조각, B 창문 조각
 class City {
   constructor(view) { this.v = view; this.t = 0; this.g = new T.Group(); view.sc.add(this.g); this.cars = []; this.peds = []; this.pets = []; this.max = 14 }
   /* 가게 크기에 맞춰 도시를 다시 놓는다 */
-  build(L, sn, put, flat) {
+  build(L, sn, put, flat, th = 'home') {
+    const TW = TOWN[th], WL = TW.wall || WALL, NM = TW.name || NAME, hk = TW.h || 1, sea = th === 'beach', hill = th === 'hanok';
     const { W } = L, D = L.F + .8, cx = W / 2 - .5, R0 = D + 2.6, R1 = D + 6.6, C0 = W + 6.4, C1 = W + 10.4, A = [], B = []; Object.assign(this, { W, D, C0, C1, AZ: D + 1.15, BZ: D + 7.5, EX: W + 5.5, FX: W + 11.3 });
     const tile = (a, b, n) => canvasTex(128, 128, g => { g.fillStyle = a; g.fillRect(0, 0, 128, 128); g.strokeStyle = b; g.lineWidth = 3; for (const y of [0, 64]) for (const x of [0, 64]) g.strokeRect(x + (y ? 32 : 0), y, 64, 64), g.strokeRect(x - 32, 64, 64, 64) }, n, n);
-    flat(240, 240, cx, D / 2, -.07, tile(sn === 3 ? '#e6ebee' : '#d9d2c6', sn === 3 ? '#d6dde1' : '#c9c0b2', 170));
+    flat(240, 240, cx, D / 2, -.07, tile(sn === 3 ? '#e6ebee' : TW.floor ? TW.floor[0] : '#d9d2c6', sn === 3 ? '#d6dde1' : TW.floor ? TW.floor[1] : '#c9c0b2', 170));
     const road = '#6d737e', line = '#fdfdfb', yel = '#ffcf4a';
     flat(240, 4, cx, D + 4.6, -.05, null, road); flat(4, 240, W + 8.4, D / 2, -.049, null, road);
     const curb = (w, d, x, z) => A.push([box(w, .1, d), '#eee9df', x, -.03, z]); // 연석
@@ -51,15 +63,23 @@ class City {
     for (let i = 0; i < 6; i++) { const o = .42 + i * .63; for (const x of [this.EX, this.FX]) P(1.15, .36, x, R0 + o, line); for (const z of [this.AZ - .1, this.BZ + .1]) P(.36, 1.15, C0 + o, z, line) }
     P(.16, 1.8, W + 4.45, D + 5.6, line); P(.16, 1.8, W + 12.35, D + 3.6, line); P(1.8, .16, C0 + 1, D + .3, line); P(1.8, .16, C1 - 1, D + 8.65, line);
     // 건물: 뒤쪽은 높고, 카메라가 도는 옆쪽과 앞쪽은 낮다
-    const H = (i, a, b) => a + (i * 7 % 5) / 4 * (b - a), at = (o, i) => building(A, B, { c: WALL[(i * 3 + 1) % 10], k: i, sn, put, ...o });
-    let i = 0; for (let x = -26; x < W + 5; i++) { const w = 3 + (i * 5 % 4) * .7; if (x + w > W + 5.2) break; at({ x: x + w / 2, z: -6.2, w: w - .15, d: 4.4, h: H(i, 3.6, 7.2) }, i); x += w } // 뒷골목 건너
+    const H = (i, a, b) => a + (i * 7 % 5) / 4 * (b - a), at = (o, i) => { o.h *= hk; if (o.shop) o.shop = NM[NAME.indexOf(o.shop) % NM.length]; building(A, B, { c: WL[(i * 3 + 1) % WL.length], k: sea ? i * 5 + 4 : i, sn, put, th, ...o }) };
+    // 가게 뒤: 바다, 산, 학교는 건물 대신 풍경을 놓는다
+    if (sea) { const s = sn === 3 ? '#f0ece0' : '#f3dfae'; for (const [a, b] of [[-60, C0 - .3], [C1 + .3, 70]]) { const x = (a + b) / 2, w = b - a; A.push([box(w, .05, 6), s, x, -.05, -6.4], [box(w, .06, 90), '#3fa9d6', x, -.05, -54], [box(w, .062, 1.6), '#7fd0ea', x, -.045, -9.6], [box(w, .066, .35), '#ffffff', x, -.043, -8.9]); for (let i = 0; i < 26; i++) { const X = a + (i * 37 % 100) / 100 * w; A.push([box(1.2 + i % 3 * .5, .02, .1), '#bfeaf7', X, -.005, -11 - i * 1.1]) } }
+      for (let i = 0; i < 7; i++) { const x = -15 + i * 4.3; if (x > C0 - 1.4) break; const c = ['#ff7f5a', '#ffd23e', '#3fb6a8', '#e2574a'][i % 4]; A.push([cyl(.03, .03, 1.3, 6), '#ffffff', x, .6, -6], [cyl(.04, .85, .32, 8), c, x, 1.3, -6], [cyl(.05, .45, .17, 8), '#ffffff', x, 1.4, -6], [box(.6, .06, 1.3), i % 2 ? '#ffffff' : c, x + .9, .06, -6, 0, .1]); if (i % 2) put(mesh(PALM(1.35)), x + 2.1, -4.6, 0, i) }
+      for (const [x, z, c] of [[-9, -17, '#e2473c'], [1, -23, '#ffffff'], [W + 1, -15, '#ffb52e'], [W + 17, -20, '#3fb6a8']]) A.push([box(1.9, .4, .8), c, x, .15, z], [box(.7, .4, .6), '#fffaf0', x - .3, .5, z], [cyl(.03, .03, 1.7, 6), '#7a4e32', x + .3, 1, z], [new T.CylinderGeometry(.01, .7, 1.3, 3, 1), '#ffffff', x + .55, 1.2, z, 0, 0, 0, [1, 1, .1]]);
+      A.push([cyl(.55, .75, 3.6, 14), '#ffffff', -13, 1.8, -13], [cyl(.63, .68, .6, 14), '#e2473c', -13, 1.6, -13], [cyl(.4, .4, .5, 12), '#ffe38f', -13, 3.8, -13], [cyl(.03, .55, .4, 12), '#e2473c', -13, 4.2, -13], [sph(1.6, 10), '#a99b8c', -13, -.6, -13]) }
+    if (hill) { const g = [['#8cc46f', '#6faa5c'], ['#5fa552', '#4a8c45'], ['#d59a4a', '#c0763a'], ['#eef4f6', '#dbe6ea']][sn]; [[-20, -21, 11, 7], [-7, -25, 12, 9.5], [6, -23, 11, 7.5], [W + 6, -27, 14, 10], [W + 20, -22, 11, 7], [W + 33, -26, 13, 9], [-34, -24, 13, 8]].forEach(([x, z, r, h], i) => A.push([new T.ConeGeometry(r, h, 9, 1), g[i % 2], x, h / 2 - .2, z, 0, i]));
+      A.push([box(120, .1, 13), g[0], cx, -.08, -12.2]); for (let i = 0; i < 6; i++) { const x = -17 + i * 5.3; if (x < C0 - 2.4 || x > C1 + 2.4) at({ x, z: -6.6 - (i % 2) * 1.6, w: 4.4, d: 3.4, h: 2.4 }, i) } for (let i = 0; i < 15; i++) { const x = -19 + i * 2.6, z = -9.8 - (i * 7 % 5) * .8; if (x < C0 - 1 || x > C1 + 1) put(mesh(G('tree' + sn + 3, () => TREE(sn, 3))), x, z, 0, i, 1.2 + (i % 3) * .25) } }
+    if (th === 'uni') { const g = ['#9bd47c', '#83cc62', '#d8c272', '#f2f7f9'][sn], x0 = Math.min(cx - 2, C0 - 9.5); A.push([box(34, .1, 7), g, C0 - 18, -.03, -6.2], [box(2.4, .12, 7), '#e9d8b8', x0, -.03, -6.2]); building(A, B, { x: x0, z: -11.6, w: 15, d: 4, h: 4.4, c: '#c4785d', k: 7, sn, put, th }); A.push([box(3, 7.4, 3), '#d08a6e', x0, 3.7, -9.8], [box(3.3, .25, 3.3), '#fff6e6', x0, 7.4, -9.8], [new T.CylinderGeometry(.01, 2.3, 2.2, 4, 1), '#4f7f68', x0, 8.6, -9.8, 0, PI / 4], [cyl(.85, .85, .1, 22), '#fffaf0', x0, 5.9, -8.28, PI / 2], [box(.07, .6, .06), '#43231a', x0, 6.15, -8.2], [box(.45, .07, .06), '#43231a', x0 + .2, 5.9, -8.2], [box(1.5, 1.8, .1), '#7a4e32', x0, .9, -8.28]); put(label('꼬마 대학교', '#2f6b52', '#fffaf0', 3.4, .62), x0, -8.2, 2.5); for (let i = 0; i < 8; i++) { const x = x0 - 8.4 + i * 2.4; if (Math.abs(x - x0) > 1.5 && x < C0 - 1.2) put(mesh(G('tree' + sn + i % 3, () => TREE(sn, i % 3))), x, -4.7 - (i % 2) * 2, 0, i, 1.15) } }
+    let i = 0; if (!sea && !hill && th !== 'uni') for (let x = -26; x < W + 5; i++) { const w = 3 + (i * 5 % 4) * .7; if (x + w > W + 5.2) break; at({ x: x + w / 2, z: -6.2, w: w - .15, d: 4.4, h: H(i, 3.6, 7.2) }, i); x += w } // 뒷골목 건너
     for (let x = -4.6, j = 0; x > -30; j++) { const w = 3.6 + (j % 3) * .6; at({ x: x - w / 2, z: D - 3.1, w: w - .12, d: 4.6, h: H(j + 2, 2.9, 3.8), shop: NAME[j % 12] }, j + 1); if (D > 9) at({ x: x - w / 2, z: D - 8.6, w: w - .3, d: 3.6, h: H(j, 2.4, 3.4) }, j + 4); x -= w }
     for (let x = W + 12.6, j = 0; x < W + 38; j++) { const w = 3.8 + (j % 3) * .6; at({ x: x + w / 2, z: D - 1.9, w: w - .12, d: 4.8, h: H(j + 1, 2.9, 4), shop: NAME[(j + 6) % 12] }, j + 3); at({ x: x + w / 2, z: D + 11.2, w: w - .15, d: 4.4, h: H(j, 2.4, 3) }, j + 2); x += w }
-    for (let z = D - 7.4, j = 0; z > -20; j++, z -= 4.6) at({ x: W + 15.2, z, w: 4.6, d: 4.4, h: H(j + 3, 3, 4.6) }, j + 5);
+    for (let z = D - 7.4, j = 0; z > (sea || hill ? -1 : -20); j++, z -= 4.6) at({ x: W + 15.2, z, w: 4.6, d: 4.4, h: H(j + 3, 3, 4.6) }, j + 5);
     for (let x = -17, j = 0; x > -34; j++, x -= 4.4) at({ x, z: D + 11.4, w: 4.2, d: 4.4, h: H(j + 1, 2.2, 3) }, j + 6);
     // 길 건너 공원
     const GR = ['#9bd47c', '#83cc62', '#d8c272', '#f2f7f9'][sn], pw = W + 17, px = (W + 3.6 - 13.4) / 2; A.push([box(pw, .12, 11), GR, px, -.02, D + 14.2], [box(pw, .14, 1.1), '#e9d8b8', px, -.02, D + 12.6], [cyl(1.9, 1.9, .16, 28), '#d5cbbb', cx, 0, D + 12.6], [cyl(1.6, 1.6, .18, 28), '#7cc8e6', cx, .01, D + 12.6], [cyl(.3, .4, .5, 14), '#d5cbbb', cx, .25, D + 12.6], [sph(.2, 10), '#dff4fb', cx, .6, D + 12.6]);
-    const tree = (x, z, k = 1) => { const q = Math.abs(Math.round(x * 7 + z * 13)) % 8; put(mesh(G('tree' + sn + q, () => TREE(sn, q))), x, z, 0, x * 3, k) }, fl = (x, z) => { const q = Math.abs(Math.round(x * 5 + z * 3)) % 3; put(mesh(G('fl' + sn + q, () => FLOWER(sn, q))), x, z, 0, z) }, furn = (k, x, z, r = 0, s = 1) => put(mesh(G(k, FURN[k])), x, z, 0, r, s);
+    const tree = (x, z, k = 1) => { if (sea) return put(mesh(G('palm', () => PALM(1))), x, z, 0, x * 3, k * 1.15); const q = Math.abs(Math.round(x * 7 + z * 13)) % 8; put(mesh(G('tree' + sn + q, () => TREE(sn, q))), x, z, 0, x * 3, k) }, fl = (x, z) => { const q = Math.abs(Math.round(x * 5 + z * 3)) % 3; put(mesh(G('fl' + sn + q, () => FLOWER(sn, q))), x, z, 0, z) }, furn = (k, x, z, r = 0, s = 1) => put(mesh(G(k, FURN[k])), x, z, 0, r, s);
     for (let j = 0; j < 9; j++) { tree(-11.5 + j * (pw - 3) / 8, D + 10.2 + (j % 2) * .3, 1.05); if (j % 2) tree(-10 + j * (pw - 3) / 8, D + 16, 1.25) } for (const s of [-3.4, 3.4]) furn('bench', cx + s, D + 11.6, PI, .95); fl(cx - 2.5, D + 14); fl(cx + 2.6, D + 14.2); fl(cx - 5, D + 11);
     // 인도의 가로수, 가로등, 버스 정류장. 문 앞은 비운다
     const pit = (x, z, k) => { A.push([box(.95, .05, .95), '#8a6a4c', x, -.03, z], [box(1.08, .04, 1.08), '#f3eee4', x, -.035, z]); tree(x, z, k) };
