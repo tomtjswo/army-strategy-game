@@ -470,7 +470,7 @@ function meet() {
 
 /* 돌아왔을 때: 3분이 안 되면 한 줄로, 넘으면 얻은 것을 창으로 보여 준다 */
 function away() {
-  const r = C.offline(S, (Date.now() - S.t) / 1000); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save();
+  const r = C.offline(S, (Date.now() - S.t) / 1000, spd > 1 ? spd : undefined); S.t = Date.now(); if (!r) return; B.refresh(); dirty = true; save();
   const h = Math.floor(r.sec / 3600), m = Math.floor(r.sec / 60) % 60, tm = h ? `${h}시간${m ? ` ${m}분` : ''}` : m ? m + '분' : Math.floor(r.sec) + '초';
   if (r.sec < 180) { log(`<span class="up1">${tm} 동안 강화석 ${C.fmt(r.stones)}, 가루 ${C.fmt(r.dust)}${r.items ? `, 장비 ${r.items}개` : ''}</span>`, 5000); return }
   snd('reward'); const L = r.ups.filter(u => S.sq.includes(u.r)), K = r.kept.slice(0, 6), out = r.items - r.kept.length;
