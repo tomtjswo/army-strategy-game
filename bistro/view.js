@@ -314,7 +314,7 @@ class View {
     this.pk = clamp(this.w / (this.w - l - r) * 21 / (w / (2 * R * tx)), 1, 1.25); this.base = { X, Z, R, S, K, sy, cy }; // 작은 화면에서 큰 가게를 볼 때는 사람을 조금 크게 그린다
     c.aspect = w / h; c.setViewOffset(w, h, -l, -t, this.w, this.h); if (this.side) { this.side[0].scale.y = this.yaw < -.05 ? .3 : 1; this.side[1].scale.y = this.yaw > .05 ? .3 : 1 } this.place(); // 카메라 쪽 벽은 낮춘다
   }
-  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = 1; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
+  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = this.w < 600 && this.h > this.w ? 1.15 : 1; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
   turn(a, b) { this.yaw = clamp(this.yaw + a, -1.05, 1.05); this.tilt = clamp(this.tilt + b, .62, 1.35); this.fit() }
   home() { this.yaw = this.yaw0; this.tilt = this.tilt0; this.own = false; this.pan = [0, 0]; this.fit(); this.close() }
   slide(dx, dy) { const { sy, cy, S } = this.base, k = 1 / this.cell(); dx *= k; dy *= k / S; this.pan[0] -= dx * cy + dy * sy; this.pan[1] -= -dx * sy + dy * cy; this.place() }

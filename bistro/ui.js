@@ -246,7 +246,7 @@ const easy = () => { const l = INAPP ? [['menu', '메뉴 버튼'], ['web', '다�
 const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0;
 // 메인 화면이면 바로 새로 연다. 같은 버전으로 두 번은 안 해서 끝없이 다시 열리는 일이 없다
 function autoUp() { let k; try { k = +sessionStorage.getItem('bistro-up') } catch (e) { k = newV } if (!newV || mode !== 'title' || !$('modal').hidden || k === newV) return false; try { sessionStorage.setItem('bistro-up', newV) } catch (e) { return false } location.reload(); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['구글로 로그인하면 아이디마다 가게가 저장돼요', '다른 기기에서도 이어서 할 수 있어요', '기다리는 손님 표시가 작아졌어요', '폰에서는 PC 버전을 고르는 버튼이 안 나와요']], ['지난번에 바뀐 것', ['게임이 빨라지고 하루가 2분 40초쯤으로 짧아졌어요', '먼저 도착한 사람이 일해요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['폰에서 가게가 조금 더 크게 보여요']], ['지난번에 바뀐 것', ['구글로 로그인하면 아이디마다 가게가 저장돼요', '다른 기기에서도 이어서 할 수 있어요', '기다리는 손님 표시가 작아졌어요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
