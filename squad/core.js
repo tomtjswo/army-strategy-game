@@ -300,8 +300,10 @@ const MSK = {
 };
 const MFIRST = [1, 1.6], MNEXT = [6, 2.5], MGAP = .8; // 첫 스킬까지, 다음 스킬까지 [최소, 더해지는 무작위] 초, 다른 괴물과의 간격
 /* 자리: 앞줄부터 순서대로 선다. MPOS 는 근접 캐릭터가 서는 곳(앞에서부터), LINE 은 화면에서 보이는 가로 자리 */
-const POS = { heal: [-3.3, .1], bow: [-1.7, -1.8], mage: [-1.6, 1.8], gun: [-2.3, -1.4], chro: [-2.4, 1.5] }, MPOS = [[.9, 0], [.2, 1.3], [-1.2, -1.3]], LINE = [1, -.65, -1.8, -3.05], ORDER = ['tank', 'rogue', 'drag', 'heal', 'chro', 'gun', 'bow', 'mage'];
-const formation = sq => { let m = 0; return ORDER.filter(r => sq.includes(r)).map((r, i) => { const [x, z] = MELEE[r] ? MPOS[m++] : i ? POS[r] : MPOS[0]; return { r, px: x, pz: z, sf: LINE[i] - x - (MELEE[r] && i ? .45 : 0) } }) };
+/* 배치: 탱커, 근거리, 원거리, 특수, 힐러 순서로 앞에서부터 저절로 선다. 원거리 클래스를 고른 암살자와 용기사는 원거리 줄로 간다 */
+const POS = { rogue: [-1.2, 1.2], drag: [-1.2, -1.2], gun: [-1.9, -1.4], bow: [-1.7, -1.8], mage: [-1.8, 1.8], chro: [-2.1, 1.5], heal: [-2.3, .1] }, MPOS = [[.9, 0], [.2, 1.3], [-1.2, -1.3]], LINE = [1, -.65, -1.8, -3.05], ORDER = ['tank', 'rogue', 'drag', 'gun', 'bow', 'mage', 'chro', 'heal'];
+const close = (S, r) => { if (!MELEE[r]) return false; const A = S && S.hs[r].job && (clsInfo(S, r) || {}).A; return !(A && A.range > 4) };
+const formation = (sq, S) => { let m = 0; const k = r => { const i = ORDER.indexOf(r); return MELEE[r] && !close(S, r) ? 2 + i / 10 : i }; return sq.filter(r => ORDER.includes(r)).sort((a, b) => k(a) - k(b)).map((r, i) => { const c = close(S, r), [x, z] = c ? MPOS[m++] : i ? POS[r] : MPOS[0]; return { r, near: c, px: x, pz: z, sf: LINE[i] - x - (c && i ? .45 : 0) } }) };
 /* 동작 시간표: [전체 길이(초), 타격·발사 순간(0~1)]. 화면 동작과 피해가 같은 표를 쓴다. */
 const ACT = {
   tank: [.66, .5], heal: [.8, .5], bow: [.72, .62], mage: [.85, .56],
@@ -328,11 +330,15 @@ class Battle {
   /* 스쿼드가 바뀌면 다시 줄을 세우고 그 스테이지를 처음부터 */
   /* 피해 기록: t 싸운 시간(초), h[직업][무엇] 실제로 깎은 체력. atk 기본 공격, burn 패시브 지속 피해, 그 밖은 스킬. heal[직업] 회복량. 저장하지 않는다 */
   zero() { this.dm = { t: 0, h: {}, heal: {} } }
-  squad() { this.zero(); this.heroes = formation(this.S.sq).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
+  squad() { this.zero(); this.heroes = formation(this.S.sq, this.S).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   refresh(full) {
     this.heroes.forEach(h => { const k = full ? 1 : h.hp / h.max; h.st = heroStats(this.S, h.r); h.max = h.st.hp; h.hp = h.max * k; if (full) { h.dead = 0; h.cd = rnd() * .5; h.cds = {}; h.gap = .8 + rnd(); h.guard = 0; h.sh = 0; h.bf = []; h.busy = 0; h.combo = 0; h.stun = 0; h.slow = 0; h.burn = null; h.lst = 0 } this.S.sk[h.r].forEach((id, i) => { if (h.cds[id] === undefined) h.cds[id] = full ? SKILL[id].cd * (.25 + rnd() * .3) : SKILL[id].cd * .6 }); this.buffs(h, 0) });
   }
-  start() { this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
+  /* 클래스를 바꿔 근거리와 원거리가 바뀌면 다음 판부터 자리도 바뀐다 */
+  place() { const f = formation(this.heroes.map(h => h.r), this.S); this.heroes = f.map(p => Object.assign(this.heroes.find(h => h.r === p.r), p)) }
+  /* 뒷줄이 앞으로 나올 수 있는 거리: 바로 앞 동료보다 많이 나오면 화면에서 겹치고 순서가 뒤집힌다 */
+  step(h) { const i = this.heroes.indexOf(h), a = this.heroes.slice(0, i).reverse().find(u => !u.dead && !u.near); return a ? Math.min(1.5, Math.max(0, a.x - a.px) + .5) : 1.5 }
+  start() { this.place(); this.rv = 0; this.mon = []; this.wave = 0; this.time = 0; this.fx = []; this.refresh(true); this.heroes.forEach(h => { h.x = h.px - 8; h.z = h.pz }); this.intro = 0; this.phase = 'march'; this.pt = 2.3; this.ev.push({ e: 'start', stage: this.S.stage }) }
   /* 스테이지 s의 괴물 능력치. rank: 0 일반, 1 대장, 2 보스 */
   static stat(s, rank, ranged, S) { const e = ease(S, s), G = 1.05 * Math.pow(1.05, s - 1) * shape(s) * CURVE.th[tierOf(s) % CURVE.th.length], q = 1 - CURVE.late * Math.min(1, Math.max(0, s - 100) / 70), B = [CURVE.boss[0] * q, CURVE.boss[1] * q], far = !ranged ? [1, 1] : rank === 1 ? [.92, .95] : [.8, .85]; return { hp: 36 * G * e[0] * [1, 4.2, B[0]][rank] * far[0], atk: 12.5 * G * e[1] * shape(s, CURVE.a) * [1, 1.7, B[1]][rank] * far[1], def: 3 * G * e[0] } }
   spawn() {
@@ -465,7 +471,7 @@ class Battle {
       if (h.gap <= 0 && t.x < 5.8) { const k = this.ready(h), far = k && MELEE[h.r] && (k.t === 'self' || (k.t === 'near' || k.t === 'line') && reach < 4) && d > (k.t === 'self' ? Math.min(reach + .4, k.r - .3) : reach + .4); if (k && !far) { this.cast(h, k); continue } if (far && d <= reach) { this.go(h, t.x, t.z, 3.4 * dt); h.moving = 1; continue } }
       if (h.r === 'heal') { const w = al.reduce((b, a) => a.hp / a.max < b.hp / b.max ? a : b); if (h.cd <= 0 && w.hp / w.max < (A && A.hl || .88) && (al.length > 1 || !(h.alt = ((h.alt || 0) + 1) % 3))) { // 혼자 남으면 두 번 공격하고 한 번 치료한다
          h.cd = R.cd; this.act(h, 'heal', () => this.shot(h, w, 'heal', .3, () => { const v = a => (h.st.atk * h.b.atk * 2.4 + a.max * .03) * (1 + (h.st.ps.hl || 0) / 100); this.heal(w, v(w), h.r); if (A && A.ha) this.heroes.forEach(a => { if (a !== w && !a.dead) this.heal(a, v(a) * A.ha, h.r) }) }), spd); continue } }
-      if (d > reach) { if (t.x < 6.4 && (MELEE[h.r] || h.x < h.px + 1.5)) { this.go(h, t.x, t.z, 2.4 * dt); h.moving = 1 } }
+      if (d > reach) { if (t.x < 6.4 && (h.near || h.x < h.px + this.step(h))) { this.go(h, t.x, t.z, 2.4 * dt); h.moving = 1 } }
       else if (h.cd <= 0) {
         h.cd = R.cd * (A && A.cd || 1);
         if (A) this.classAtk(h, t, A, spd);
@@ -507,7 +513,7 @@ class Battle {
 const KPOW = { tank: [[[1.6, 0.91], [1.59, 1], [1.39, 1.04]], [[1.1, 1.15], [0.99, 1], [0.9, 1.22]]], heal: [[[1.89, 1.04], [1.96, 1.05], [1.54, 1.1]], [[0.93, 1.04], [0.98, 1.17], [0.78, 1.21]]], bow: [[[1.08, 1.1], [1.08, 1.11], [0.88, 1.27]], [[1.1, 1.18], [1.13, 1.4], [0.95, 1.31]]], mage: [[[1.11, 1.1], [1.12, 1.23], [0.95, 0.96]], [[1.09, 1.03], [1.11, 1.03], [0.9, 0.89]]], rogue: [[[0.98, 0.96], [1.15, 1.04], [0.92, 0.85]], [[1.27, 2.22], [1.02, 1.46], [0.92, 1.37]]], drag: [[[1.03, 1.06], [1.01, 1.02], [1.44, 0.84]], [[1.08, 1.11], [1.08, 1.02], [1.11, 0.78]]], gun: [[[1.04, 1.12], [1.14, 1.2], [1.04, 1.02]], [[0.99, 1.1], [1.12, 1.32], [0.72, 1.3]]], chro: [[[1.03, 1.06], [0.87, 0.82], [0.9, 0.93]], [[0.98, 1.48], [1.05, 1.41], [0.66, 1.7]]] };
 const TPOW = { tank: [[.6, 2.53], [.98, 2.46], [1.1, 4.23], [1.22, 3.1]], heal: [[.51, 2.6], [1.07, 3.1], [.75, 2.3], [0.78, 2.13]], bow: [[2.92, .58], [4.59, .72], [6.26, .6], [6.7, 0.99]], mage: [[2.52, .64], [4.5, .47], [4.23, .67], [6.93, 0.94]], rogue: [[6.51, 1.7], [8.2, 1.57], [11, 2.7], [11.13, 2.81]], drag: [[2.7, 1.7], [3.95, 2.2], [5.33, 1.5], [6.09, 2.58]], gun: [[2.28, .46], [3.49, .44], [8.98, .69], [10.84, 0.55]], chro: [[.61, .88], [2.93, 1.32], [4.24, 1.29], [5.22, 1.27]] }; // 차수마다 [체력, 공격력]
 class Trial extends Battle {
-  constructor(S, r) { super(S, r); this.uid = 1e6; this.trial = { r, t: nextJob(S, r) }; this.waves = 3; this.limit = 120; this.land = 1e6 + this.trial.t; this.ev = []; this.heroes = formation([r]).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
+  constructor(S, r) { super(S, r); this.uid = 1e6; this.trial = { r, t: nextJob(S, r) }; this.waves = 3; this.limit = 120; this.land = 1e6 + this.trial.t; this.ev = []; this.heroes = formation([r], S).map(f => ({ id: this.uid++, side: 0, ...f, x: f.px, z: f.pz, hp: 1, max: 1, st: null })); this.start() }
   start() { super.start(); this.ev[this.ev.length - 1].trial = this.trial }
   loot() { }
   after() { this.done = 1 }
