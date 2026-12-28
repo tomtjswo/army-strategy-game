@@ -186,3 +186,4 @@ summary{min-height:calc(44px*var(--k));display:flex;align-items:center;cursor:po
 .gst.od{height:auto;padding:3px 4px;border-radius:12px;gap:1px;border:2px solid #ffc933;background:#fff}
 .gst.od img{transform:scale(1.4)}.gst.od{padding:4px 6px}.gst.od img+img{margin-left:5px}
 .gst.od.sm{padding:2px 4px;border-width:1.5px}
+.gst.od b{margin-left:6px}

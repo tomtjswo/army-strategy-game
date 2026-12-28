@@ -201,6 +201,7 @@ const TOOL = {
   sweep: () => [[cyl(.022, .022, .95, 8), '#b8803f', 0, .62, 0], [rbox(.3, .2, .09, .02), '#ffc933', 0, .1, 0], [rbox(.31, .05, .1, .01), '#e2473c', 0, .2, 0]],
   write: () => [[rbox(.2, .27, .03, .01), '#ffffff', 0, 0, 0], [rbox(.21, .05, .04, .01), '#e2473c', 0, .13, 0], [rbox(.13, .015, .034, .002), '#b9a48c', 0, .05, 0], [rbox(.13, .015, .034, .002), '#b9a48c', 0, 0, 0]],
   pen: () => [[cyl(.016, .016, .2, 6), '#3a6fc4', 0, .1, 0], [cyl(.016, 0, .04, 6), '#33302f', 0, -.01, 0]],
+  smoke: () => [[cyl(.014, .014, .13, 8), '#ffffff', 0, 0, .03, PI / 2], [cyl(.015, .015, .04, 8), '#e0a060', 0, 0, -.055, PI / 2], [sph(.018, 6), '#ff5a2e', 0, 0, .1]],
   water: () => [[cyl(.2, .16, .2, 18), '#dbe2e7', 0, 0, 0], [cyl(.17, .17, .01, 18), '#7fd4ee', 0, .1, 0]],
 };
 const CHIP = ['#6bbf5e', '#ff9a3c', '#fff1c4', '#e2573f'], SIDE = new Set(['chop', 'knead', 'stir', 'flip', 'wash', 'scrub', 'put', 'water']), PAIR = { wash: 'sponge', write: 'pen' }, tool = k => { const m = mesh(G('t_' + k, TOOL[k])); m.scale.setScalar(1.25); return m };
@@ -252,6 +253,7 @@ class Person {
       case 'fetch': return { a: [-1.9 + s(t * 6) * .5, -1.9 - s(t * 6) * .5], b: .2 + s(t * 6) * .06, y: s(t * 3) * .16 };
       case 'put': { const h = Math.min(1, w * 1.3); return { a: [-1.4 - h * .6, -1.4 - h * .6], b: .04 + h * .2, y: 0 } }
       case 'plate': return { a: [-1.5 + s(t * 5) * .12, -1.7 + s(t * 7) * .3], b: .16, y: s(t * 3.5) * .08 };
+      case 'smoke': { const h = Math.max(0, Math.min(1, s(t * 1.1) * 2 + .4)); return { p: [.17 - h * .11, .5 + h * .28, .34 + h * .03], r: [0, 0, 0], a: [-.1, -.7 - h * 1.35], b: -h * .04, y: 0 } }
       case 'wave': return { a: [-.2, -2.7 + s(t * 9) * .35], b: 0, y: s(t * 4) * .06 };
     }
     return null;
@@ -392,7 +394,7 @@ class View {
   outside() { const o = []; for (const p of this.people.values()) if (p.g.position.z > this.L.D - .2) o.push(p.g.position); return o } // 가게 앞에 나와 있는 사람은 행인이 비켜 간다
   /* 일하는 티가 나는 작은 조각: 채소 부스러기, 거품, 물방울, 기름. 모양과 색을 돌려 써서 가볍다 */
   bit(x, y, z, c, up = 1.4, k = 1) { if (this.bits.length > 70) return; const M = this.bm || (this.bm = {}), m = new T.Mesh(geo.bit || (geo.bit = new T.SphereGeometry(.035, 6, 4)), M[c] || (M[c] = new T.MeshBasicMaterial({ color: c }))); m.position.set(x, y, z); m.scale.setScalar(k); this.dyn.add(m); this.bits.push({ m, vx: (Math.random() - .5) * 1.1, vz: (Math.random() - .5) * .8, vy: up * (.6 + Math.random() * .6), t: 0 }) }
-  sparks(day, a, act, dt) { if (!act) return; const r = Math.random, n = k => r() < dt * k, x = a.x, j = a.job, s = j && j.steps[j.i], fx = s && s.x != null ? s.x : a.face ? a.face[0] : x;
+  sparks(day, a, act, dt) { if (!act) return; if (act === 'smoke') { if (Math.random() < dt * 1.6) this.puff(a.x, 1.25, a.z + .35, '#f4f4f4'); return } const r = Math.random, n = k => r() < dt * k, x = a.x, j = a.job, s = j && j.steps[j.i], fx = s && s.x != null ? s.x : a.face ? a.face[0] : x;
     if (act === 'chop') { if (n(11)) this.bit(a.cut ? a.cut.x : x, .9, .1, CHIP[a.cut ? a.cut.id.length % CHIP.length : 0], 1.3, .8) } else if (act === 'knead') { if (n(5)) this.bit(x, .9, .12, '#fff7e6', .8, .9) }
     else if (act === 'wash' || act === 'scrub') { if (n(12)) this.bit(x + (r() - .5) * .3, 1.0, .15, r() < .4 ? '#a8e0f5' : '#ffffff', .9, 1 + r() * 1.2) } else if (act === 'water') { if (n(16)) this.bit(x + (r() - .5) * .1, 1.12, .1, '#7fd4ee', .2, .9) }
     else if (act === 'stir') { if (n(7)) this.puff(fx, 1.15, 0, '#ffffff') ; if (n(4)) this.bit(fx, 1.05, 0, '#ffd9a0', 1.1, .7) } else if (act === 'flip') { if (n(12)) this.bit(fx, .95, 0, r() < .5 ? '#ffc04d' : '#ff8a3c', 1.8, .7) } else if (act === 'put') { if (n(8)) this.puff(fx, 1.1, 0, '#ffffff') }
