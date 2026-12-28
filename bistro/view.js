@@ -203,7 +203,7 @@ class View {
     { const m = tableMesh(0, 1); m.rotation.y = .4; m.scale.setScalar(.72); m.position.y = .2; s.add(m); o.k_table = shot(c); s.remove(m) }
     this.ps = s; this.pc = new T.PerspectiveCamera(30, 1, .1, 20); this.pc.position.set(0, 1.45, 2.4); this.pc.lookAt(0, .74, 0); this.faces = {}; return o;
   }
-  face(look, kind) { const k = kind + look; if (this.faces[k]) return this.faces[k]; const p = new Person(look, kind); p.pose(0, { x: 0, z: 0, ang: 0 }); p.g.rotation.y = 0; if (p.ring) p.ring.visible = false; this.ps.add(p.g); this.faces[k] = this.shot(this.pc); this.ps.remove(p.g); return this.faces[k] }
+  face(look, kind, v) { const k = kind + look + (v || ''); if (this.faces[k]) return this.faces[k]; const p = new Person(look, kind, { k: v }); p.pose(0, { x: 0, z: 0, ang: 0 }); p.g.rotation.y = 0; if (p.ring) p.ring.visible = false; this.ps.add(p.g); this.faces[k] = this.shot(this.pc); this.ps.remove(p.g); return this.faces[k] }
 
   /* 가게 짓기 */
   buildShop(s) {
@@ -237,7 +237,8 @@ class View {
   }
 
   /* 카메라: 가게 전체가 pad 안쪽에 꼭 차게 */
-  resize(w, h, pad) { this.w = w; this.h = h; this.pad = pad; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false); this.fit() }
+  resize(w, h, pad) { this.w = w; this.h = h; this.pad = pad; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.q || 2)); this.r.setSize(w, h, false); this.fit() }
+  quality(q, shadow) { this.q = q; this.sun.castShadow = shadow; if (this.w) { this.r.setPixelRatio(Math.min(devicePixelRatio || 1, q)); this.r.setSize(this.w, this.h, false) } }
   fit() {
     if (!this.L || !this.w) return; const { W, D } = this.L, [t, r, b, l] = this.pad, w = Math.max(80, this.w - l - r), h = Math.max(80, this.h - t - b), c = this.cam, th = 63 * PI / 180, F = c.fov * PI / 360;
     // 방향 고정, 거리와 중심만 푼다

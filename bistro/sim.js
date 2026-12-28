@@ -96,7 +96,7 @@ const DAY_T = 135, TASK_N = { order: '주문받기', cook: '요리하기', take:
 const mkStaff = (o = {}) => ({ id: Math.random().toString(36).slice(2, 8), name: pick(NAMES), cook: 1, speed: 1, hand: 1, role: 'all', look: Math.random() * 1e6 | 0, ...o });
 function fresh() {
   const s = { v: 1, day: 1, money: 60000, rating: 3, lv: 1, tables: 3, st: { grill: 1, pot: 1, fry: 0, oven: 0 }, up: {}, menu: { ramen: 1, pork: 1 }, off: {},
-    staff: [mkManager()], boss: { cook: 3, speed: 3, hand: 3, look: 7 }, cands: [], goal: null, ev: 'normal', hist: [], total: 0, best: 0, perk: { cheer: 0, talk: 0, lead: 0, eye: 0 } };
+    staff: [mkManager()], boss: { cook: 3, speed: 3, hand: 3, look: 7 }, cands: [], goal: null, ev: 'normal', hist: [], total: 0, best: 0, perk: { cheer: 0, talk: 0, lead: 0, eye: 0 }, name: '꼬마 식당', branch: 0, ach: {}, met: {}, cnt: { served: 0, five: 0, rude: 0, goal: 0, clean: 0 } };
   for (const k in UP) s.up[k] = 0;
   s.cands = [mkCand(s), mkCand(s)]; s.goal = mkGoal(s); return s;
 }
@@ -149,6 +149,32 @@ const applyP = s => clamp(.02 + .16 * s.rating, .1, .85); // 하루 세 번의 �
 function newCands(s) {
   s.cands = s.cands.filter(p => --p.keep > 0); s.fresh = 0;
   for (let i = 0; i < 3; i++) if (Math.random() < applyP(s)) { if (s.cands.length >= BOX) s.cands.shift(); s.cands.push(mkCand(s)); s.fresh++ }
+}
+/* 지점: 대식당이 된 뒤의 마지막 목표. 날마다 알아서 돈을 벌어 온다 */
+const BRANCH = { max: 8, pay: 500000 }, branchCost = s => Math.round(8000000 * Math.pow(1.35, s.branch) / 100000) * 100000;
+/* 업적. f는 [지금, 목표] */
+const own = s => Object.keys(s.menu).length, ACH = [
+  ['first', '첫 장사', '하루 장사를 마쳐요', 10000, s => [s.day - 1, 1]], ['week', '일주일 버티기', '7일 동안 장사해요', 30000, s => [s.day - 1, 7]], ['month', '한 달 사장님', '30일 동안 장사해요', 200000, s => [s.day - 1, 30]], ['hundred', '백일잔치', '100일 동안 장사해요', 2000000, s => [s.day - 1, 100]],
+  ['s50', '단골이 생겼어요', '손님 50명을 대접해요', 20000, s => [s.cnt.served, 50]], ['s500', '동네 사랑방', '손님 500명을 대접해요', 200000, s => [s.cnt.served, 500]], ['s3000', '밥심의 전설', '손님 3000명을 대접해요', 2000000, s => [s.cnt.served, 3000]],
+  ['f20', '맛있다고 소문났어요', '별 다섯 개를 20번 받아요', 50000, s => [s.cnt.five, 20]], ['f300', '별이 쏟아져요', '별 다섯 개를 300번 받아요', 1000000, s => [s.cnt.five, 300]], ['r45', '믿고 먹는 집', '평점 4.5를 넘겨요', 150000, s => [Math.floor(Math.max(s.rating, s.top || 0) * 10) / 10, 4.5]],
+  ['d8', '요리 연구가', '요리 8가지를 배워요', 80000, s => [own(s), 8]], ['d16', '요리 박사', '요리 16가지를 배워요', 500000, s => [own(s), 16]], ['dall', '못 하는 요리가 없어요', '모든 요리를 배워요', 3000000, s => [own(s), Object.keys(DISH).length]],
+  ['rude', '말로 해결해요', '진상 손님 10명을 겪어요', 100000, s => [s.cnt.rude, 10]], ['goal', '계획적인 사장님', '오늘의 목표를 15번 이뤄요', 150000, s => [s.cnt.goal, 15]], ['clean', '하나도 안 태웠어요', '안 태운 날을 10번 만들어요', 120000, s => [s.cnt.clean, 10]],
+  ['met', '모두 다 만났어요', '특별한 손님을 모두 만나요', 200000, s => [Object.keys(KIND).filter(k => s.met[k]).length, Object.keys(KIND).length]], ['lv3', '소문난 식당', '가게를 3단계로 넓혀요', 100000, s => [s.lv, 3]], ['lv6', '전설의 대식당', '가게를 6단계로 넓혀요', 2000000, s => [s.lv, 6]], ['b1', '2호점 사장님', '첫 지점을 내요', 1000000, s => [s.branch, 1]], ['b8', '전국 맛집', '지점을 8개 내요', 20000000, s => [s.branch, 8]],
+].map(([id, n, d, rw, f]) => ({ id, n, d, rw, f }));
+function claim(s) { const got = ACH.filter(a => { const [x, y] = a.f(s); return !s.ach[a.id] && x >= y }); for (const a of got) { s.ach[a.id] = s.day; s.money += a.rw } return got }
+/* 불러온 저장은 남이 준 코드일 수도 있으니, 아는 칸만 알맞은 값으로 옮겨 담는다 */
+function sanitize(o) {
+  if (!o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.staff)) return null;
+  const f = fresh(), num = (v, d, a = 0, b = 1e12) => Number.isFinite(v) ? clamp(v, a, b) : d, int = (v, d, a, b) => Math.round(num(v, d, a, b)), txt = (v, d, n) => typeof v === 'string' ? v.replace(/[<>&"'`\\]/g, '').slice(0, n) || d : d, obj = v => v && typeof v === 'object' ? v : {};
+  const s = { ...f, day: int(o.day, 1, 1, 99999), money: int(o.money, 0, -1e10, 1e12), rating: num(o.rating, 3, 1, 5), lv: int(o.lv, 1, 1, 6), total: num(o.total, 0), best: num(o.best, 0, -1e12), top: num(o.top, 0, 0, 5), buzz: int(o.buzz, 0, 0, 4), name: txt(o.name, '꼬마 식당', 12), branch: int(o.branch, 0, 0, BRANCH.max), ev: EVENT[o.ev] ? o.ev : 'normal' };
+  s.tables = int(o.tables, 3, 1, tableMax(s)); for (const k in UP) s.up[k] = int(obj(o.up)[k], 0, 0, UP[k].max); for (const k in ST) s.st[k] = int(obj(o.st)[k], k === 'pot' || k === 'grill' ? 1 : 0, 0, 14); while (slotUsed(s) > slotMax(s)) { const k = Object.keys(ST).sort((a, b) => s.st[b] - s.st[a])[0]; s.st[k]-- }
+  s.menu = {}; s.off = {}; for (const k in DISH) { if (obj(o.menu)[k]) s.menu[k] = int(o.menu[k], 1, 1, 6); if (obj(o.off)[k] && s.menu[k]) s.off[k] = 1 } if (!own(s)) s.menu = { ramen: 1, pork: 1 }; if (!menuOn(s).length) s.off = {};
+  for (const k in PERK) s.perk[k] = int(obj(o.perk)[k], 0, 0, PERK[k].max); for (const k in s.cnt) s.cnt[k] = int(obj(o.cnt)[k], 0); s.met = {}; for (const k in KIND) if (obj(o.met)[k]) s.met[k] = int(o.met[k], 1); s.ach = {}; for (const a of ACH) if (obj(o.ach)[a.id]) s.ach[a.id] = 1; if (Number.isInteger(o.style)) s.style = clamp(o.style, 0, 99);
+  let id = 0; const man = (p, mx) => { p = obj(p); const q = { id: 'p' + id++ + Math.random().toString(36).slice(2, 6), name: txt(p.name, '알바', 6), look: int(p.look, 1, 0, 1e6), role: ROLE[p.role] ? p.role : 'all' }; for (const k in STAT) q[k] = int(p[k], 1, 1, mx); if (p.mgr) return { ...q, mgr: true }; if (TRAIT[p.trait]) q.trait = p.trait; q.pay = int(p.pay, 0, 0, 1e6) || Math.round(fair(q) / 500) * 500; q.days = int(p.days, 20, 1, 400); if (Number.isFinite(p.keep)) q.keep = int(p.keep, 1, 1, 9); if (p.intro) q.intro = txt(p.intro, '', 40); if (p.offer) q.offer = p.offer.no ? { no: true } : { pay: int(p.offer.pay, q.pay, 0, 1e6), days: int(p.offer.days, 7, 1, 60) }; return q };
+  let one = false; s.staff = o.staff.slice(0, 13).map(p => man(p, 15)).filter(p => !p.mgr || !one && (one = true)); if (!one) migrate(s); s.staff = s.staff.slice(0, Math.max(1, staffMax(s))); if (!s.staff.some(p => p.mgr)) s.staff.unshift(mkManager());
+  s.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(p => p && p.pay && p.intro).map(p => man({ ...p, mgr: false }, 10)); for (const p of s.cands) p.keep = p.keep || 1; const b = obj(o.boss); for (const k in STAT) s.boss[k] = int(b[k], 3, 1, 15);
+  s.hist = (Array.isArray(o.hist) ? o.hist : []).slice(-30).filter(h => Array.isArray(h) && h.slice(0, 3).every(Number.isFinite)).map(h => h.slice(0, 3)); const g = obj(o.goal); s.goal = ['serve', 'sales', 'five', 'noburn', 'nolost', 'tips', 'dish'].includes(g.k) && DISH[g.dish || 'ramen'] ? { k: g.k, n: int(g.n, 0), dish: g.dish || 'ramen', rw: int(g.rw, 0, 0, 1e7) } : mkGoal(s);
+  return s;
 }
 function migrate(s) { // 매니저와 이력서가 없던 때의 저장
   s.perk = { cheer: 0, talk: 0, lead: 0, eye: 0, ...s.perk };
@@ -212,7 +238,8 @@ class Day {
   finish() {
     this.over = true; const s = this.s, l = this.led; l.wage = s.staff.reduce((a, p) => a + wage(p), 0); l.rent = SIZE[s.lv - 1][3];
     l.goal = s.goal; l.goalOk = goalOk(s.goal, l); l.reward = l.goalOk ? s.goal.rw : 0;
-    l.net = l.sales + l.tips + l.reward - l.ing - l.broke - l.wage - l.rent; s.money += l.net; s.total += l.sales + l.tips; s.best = Math.max(s.best, l.net);
+    l.branch = s.branch * BRANCH.pay; l.net = l.sales + l.tips + l.reward + l.branch - l.ing - l.broke - l.wage - l.rent; s.money += l.net; s.total += l.sales + l.tips; s.best = Math.max(s.best, l.net);
+    s.cnt.served += l.served; s.cnt.five += l.stars[4]; s.cnt.rude += l.rude; s.cnt.goal += l.goalOk ? 1 : 0; s.cnt.clean += l.burn ? 0 : 1; s.top = Math.max(s.top || 0, s.rating);
     l.day = s.day; l.r1 = s.rating; s.hist.push([s.day, l.net, +s.rating.toFixed(2)]); if (s.hist.length > 30) s.hist.shift();
     s.day++; const r = Math.random(); s.ev = s.day % 7 === 6 || s.day % 7 === 0 ? 'week' : s.day < 3 ? 'normal' : r < .1 ? (season(s) === 1 ? 'heat' : 'rain') : r < .18 ? 'blog' : r < .26 ? 'fest' : r < .34 ? 'exam' : r < .42 ? 'sale' : r < .49 ? 'star' : r < .55 ? 'heat' : 'normal'; s.buzz = Math.min(4, l.buzz); l.bye = []; for (const p of s.staff) if (!p.mgr && --p.days <= 0) l.bye.push(p.name); s.staff = s.staff.filter(p => p.mgr || p.days > 0); for (const p of s.staff) if (!p.mgr && p.days <= 3 && !p.offer) p.offer = mkOffer(s, p); newCands(s); s.goal = mkGoal(s); this.emit('over', {});
   }
@@ -224,7 +251,7 @@ class Day {
     const u = Math.random(), rude = !vip && this.s.day >= 4 && this.rudeN < 1 + (this.s.lv > 2) + (this.s.lv > 4) && Math.random() < .07 && ++this.rudeN, kind = rude ? 'rude' : vip || this.s.day < 2 ? null : s.ev === 'exam' && u < .45 ? 'student' : s.ev === 'star' && u < .3 ? 'tourist' : u < .1 ? 'hurry' : u < .18 ? 'slow' : u < .27 ? 'student' : u < .34 && s.day > 3 ? 'gourmet' : u < .41 && s.day > 3 ? 'tourist' : u < .46 && s.day > 5 ? 'rich' : null;
     const p = { id: this.id++, n, vip, kind, tipx: 0, state: 'queue', pat: 1, table: null, t: 0, taste: 0, got: 0, calm: false, guests: [] };
     for (let i = 0; i < n; i++) p.guests.push({ id: p.id + '_' + i, look: Math.random() * 1e6 | 0, x: side + (side < 0 ? -i : i) * .7, z: L.D + 1.7, path: [], sit: false, dish: null, kid: i > 0 && !kind && Math.random() < .3 });
-    this.parties.push(p); this.led.guests += n;
+    this.parties.push(p); this.led.guests += n; if (kind) s.met[kind] = (s.met[kind] || 0) + 1;
   }
   spot(p, k) { const L = this.L; p.guests.forEach((g, i) => { g.path = [[L.door + k * .95, L.D + .55 + i * .6]] }) }
   stepParties(dt) {
@@ -387,5 +414,5 @@ class Day {
   cheer() { if (this.cheered || this.over) return false; this.cheered = true; this.cheerT = CHEER_T + 5 * this.s.perk.cheer; return true }
   moveBoss(x, z) { const b = this.boss, L = this.L; x = clamp(x, 0, L.W - 1); z = clamp(z, 0, L.D - 1); if (b.job || b.q.length || L.block.has(L.key(Math.round(x), Math.round(z)))) return false; b.path = route(L, [b.x, b.z], [x, z]); b.face = null; return true }
 }
-root.SIM = { DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
+root.SIM = { DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, BRANCH, branchCost, ACH, claim, sanitize, ING, SEASON, season, TRAIT, KIND, PERK, perkCost, statMax, RUDE_T, ROLE_T, renew, mkOffer, goalText, goalNow, goalOk, CHEER_T, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
 })(typeof window === 'undefined' ? globalThis : window);
