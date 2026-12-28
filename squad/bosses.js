@@ -53,6 +53,22 @@ const B = {
     { id: 'jump', n: '대지 짓밟기', m: 'bJump', t: 'all', x: .58, c: '#d8c07a', d: '높이 뛰어올라 땅을 울려 모두를 쳐요' },
     { id: 'steam', n: '태고의 숨결', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .09, c: '#ff9a4a', d: '불타는 숨으로 모두를 세 번 치고 화상을 입혀요' },
     { id: 'erupt', n: '용맥 폭발', m: 'bRoot', t: 'multi', ct: 4, x: .56, fl: .15, burn: .12, c: '#ff6a2a', d: '모두의 발밑에서 불기둥이 솟아 3초 동안 타올라요' }] },
+  '도깨비 대왕': { c: '#7ab8ff', rage: '도깨비 대왕이 방망이를 고쳐 쥔다!', sk: [
+    { id: 'coin', n: '금 나와라 뚝딱', m: 'bRaise', t: 'rand', x: .44, ht: 8, gap: .13, fl: .35, c: '#ffd84a', d: '하늘에서 금덩이 여덟 개를 아무 데나 쏟아요' },
+    { id: 'steam', n: '푸른 도깨비불', m: 'bBreath', t: 'all', x: .22, ht: 3, gap: .28, fl: .15, burn: .09, c: '#6ab8ff', d: '파란 불길로 모두를 세 번 치고 화상을 입혀요' },
+    { id: 'punch', n: '방망이 난타', m: 'bRush', t: 'one', x: .62, ht: 3, gap: .34, fl: 0, stun: .8, c: '#ffc87a', d: '맞서는 병사를 방망이로 세 번 두들기고 0.8초 기절시켜요' }] },
+  '은하 함장': { c: '#6affe0', rage: '은하 함장이 총공격을 명령한다!', sk: [
+    { id: 'beam', n: '광자포', m: 'bBeam', t: 'all', x: .62, fl: .25, c: '#6affe0', d: '한 줄기 빛으로 모두를 꿰뚫어요' },
+    { id: 'bomb', n: '유도 폭격', m: 'bRoar', t: 'rand', x: .5, ht: 6, gap: .16, fl: .5, c: '#ff8a5a', d: '폭탄 6개를 아무 데나 떨어뜨려요' },
+    { id: 'sun', n: '초신성', m: 'bSun', t: 'all', x: .86, fl: .5, stun: .5, c: '#c8a0ff', d: '별을 터뜨려 모두를 치고 0.5초 기절시켜요' }] },
+  '곰인형 대장': { c: '#ffc88a', rage: '곰인형 대장의 단추 눈이 번쩍인다!', sk: [
+    { id: 'saw', n: '팽이 던지기', m: 'bThrow', t: 'multi', ct: 4, x: .52, fl: .34, c: '#ff6a5a', d: '커다란 팽이를 돌려 네 명까지 쳐요' },
+    { id: 'jump', n: '포근한 엉덩방아', m: 'bJump', t: 'all', x: .58, slow: 2, c: '#ffe0b0', d: '높이 뛰어 내려앉아 모두를 치고 2초 동안 느리게 해요' },
+    { id: 'storm', n: '장난감 상자 쏟기', m: 'bRoar', t: 'rand', x: .42, ht: 9, gap: .13, fl: .1, c: '#8ad8ff', d: '장난감 아홉 개를 아무 데나 와르르 쏟아요' }] },
+  '태초의 신': { c: '#fff0a0', rage: '태초의 신이 눈을 뜬다!', sk: [
+    { id: 'judge', n: '하늘의 심판', m: 'bRaise', t: 'multi', ct: 4, x: .58, fl: .3, c: '#fff0a0', d: '빛기둥으로 네 명까지 내리쳐요' },
+    { id: 'wood', n: '생명의 빛', m: 'bRaise', t: 'self', heal: .06, guard: 2.5, c: '#c8ffd0', d: '체력을 6% 되찾고 잠시 단단해져요' },
+    { id: 'orbs', n: '창조의 별', m: 'bCast', t: 'rand', x: .46, ht: 7, gap: .13, fl: .42, c: '#e0c0ff', d: '쫓아가는 별 7개를 날려요' }] },
   /* 전직 시련의 탑 */
   '시련의 문지기': { c: '#bcd0f0', rage: '문지기가 힘을 드러낸다!', sk: [
     { id: 'rock', n: '돌덩이 던지기', m: 'bThrow', t: 'zone', r: 1.9, x: 1.2, fl: .42, c: '#d8e0f0', d: '큰 돌을 던져요' },

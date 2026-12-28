@@ -74,7 +74,11 @@ const THEMES = [
   { n: '산호 바다', mon: [['해파리 젤리', 'slime', '#8ad8f0'], ['소라 병정', 'golem', '#e8a08a'], ['밤바다 가오리', 'bat', '#4a7ac8', 1]], boss: ['심해 군주', 'golem', '#3f6ac0'] },
   { n: '과자 왕국', mon: [['딸기 푸딩', 'slime', '#ff8ab0'], ['쿠키 병정', 'golem', '#c8864a'], ['솜사탕 유령', 'ghost', '#ffc8f0', 1]], boss: ['과자 여왕', 'golem', '#ff9ac8'] },
   { n: '유령 마을', mon: [['꼬마 호박', 'slime', '#f08a2a'], ['그림자 고양이', 'beast', '#3a3248'], ['촛불 유령', 'ghost', '#c8ffd0', 1]], boss: ['호박 대왕', 'golem', '#e8741a'] },
-  { n: '고대 정글', mon: [['꼬마 공룡', 'beast', '#5ab84a'], ['식인 꽃', 'plant', '#c84a7a', 1], ['이끼 석상', 'golem', '#7a9a6a']], boss: ['태고의 용왕', 'golem', '#4a9a4a'] }
+  { n: '고대 정글', mon: [['꼬마 공룡', 'beast', '#5ab84a'], ['식인 꽃', 'plant', '#c84a7a', 1], ['이끼 석상', 'golem', '#7a9a6a']], boss: ['태고의 용왕', 'golem', '#4a9a4a'] },
+  { n: '달빛 기와성', mon: [['꼬마 도깨비불', 'ghost', '#6ab8ff', 1], ['복주머니 젤리', 'slime', '#e84a5a'], ['장승 병정', 'golem', '#a8704a']], boss: ['도깨비 대왕', 'golem', '#3f6ac8'] },
+  { n: '별빛 기지', mon: [['초록 외계 젤리', 'slime', '#5ae88a'], ['정찰 비행정', 'bat', '#b0bcd8', 1], ['로봇 개', 'beast', '#d8dce8']], boss: ['은하 함장', 'golem', '#5a6ac0'] },
+  { n: '장난감 나라', mon: [['태엽 생쥐', 'beast', '#b8a0d8'], ['블록 병정', 'golem', '#e8b83a'], ['풍선 유령', 'ghost', '#ff8ac0', 1]], boss: ['곰인형 대장', 'golem', '#c0824e'] },
+  { n: '신들의 정원', mon: [['황금 새끼 사자', 'beast', '#f0c860'], ['천상의 꽃', 'plant', '#f0a0d8', 1], ['대리석 파수병', 'golem', '#ece4d4']], boss: ['태초의 신', 'golem', '#f4ead0'] }
 ];
 
 const rnd = Math.random, pickW = (a, w) => { let s = 0; for (const x of a) s += w(x); let r = rnd() * s; for (let i = 0; i < a.length; i++) { r -= w(a[i]); if (r < 0) return i } return a.length - 1 };
@@ -340,7 +344,7 @@ const ACT = {
 /* 난이도 곡선. k: [스테이지, 세기] 사이를 부드럽게 잇는다(여기에 스테이지마다 5%가 더 붙는다). boss: 보스의 체력·공격력 배수.
    a: 공격력에만 더 곱하는 값. th: 지역마다 괴물 조합이 달라 생기는 차이를 메운다. wave: 라운드마다의 세기.
    재도전 보상: 같은 스테이지에서 질 때마다 bonus[0] 씩, 최대 bonus[1] 까지 더 받는다. 깨면 사라진다. 진 횟수는 S.grit 에 센다 */
-const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.95], [30, 2.95], [45, 2.65], [60, 2.2], [80, 2.15], [100, 2], [130, 1.55], [200, .55]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1, 1, 1, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [5.6, 1.7], late: .3, bonus: [.06, .6] };
+const CURVE = { k: [[1, .75], [8, 1.9], [11, 2.37], [20, 2.95], [30, 2.95], [45, 2.65], [60, 2.2], [80, 2.15], [100, 2], [130, 1.55], [200, .55]], a: [[1, 1], [60, 1], [110, .85], [160, .85]], th: [1, .96, 1, 1, 1, 1.03, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], wave: [.8, .93, 1.05, 1.1], boss: [5.6, 1.7], late: .3, bonus: [.06, .6] };
 const shape = (s, K = CURVE.k) => { let i = 0; while (i < K.length - 2 && s >= K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return x * Math.pow(y / x, (s - a) / (b - a)) };
 const lost = S => S.grit && S.grit.s === S.stage ? S.grit.n : 0, bonus = S => Math.min(CURVE.bonus[1], CURVE.bonus[0] * lost(S));
 const WAVES = 4, LIMIT = 100, GAP = 1.5, BGAP = [4.2, 3.4]; // 보스 스킬 사이 쉬는 시간: 평소, 분노
