@@ -69,7 +69,11 @@ const B = {
   '탑의 주인': { c: '#ffe07a', rage: '탑의 주인이 왕관을 벗는다!', sk: [
     { id: 'beam', n: '왕의 시선', m: 'bBeam', t: 'all', x: .36, ht: 4, gap: .2, fl: .05, c: '#ffe07a', d: '눈빛으로 네 번 태워요' },
     { id: 'blink', n: '왕의 걸음', m: 'bBlink', t: 'blink', x: 1.35, fl: .2, c: '#fff6d8', d: '눈앞에 나타나 크게 베어요' },
-    { id: 'sun', n: '황금 태양', m: 'bSun', t: 'all', x: 1.75, fl: .5, c: '#ffc83a', d: '황금 태양을 떨어뜨려요' }] }
+    { id: 'sun', n: '황금 태양', m: 'bSun', t: 'all', x: 1.75, fl: .5, c: '#ffc83a', d: '황금 태양을 떨어뜨려요' }] },
+  '시간의 파수꾼': { c: '#7ae8e0', rage: '파수꾼의 바늘이 거꾸로 돈다!', sk: [
+    { id: 'spear', n: '시곗바늘 던지기', m: 'bThrow', t: 'one', x: 1.1, fl: .32, slow: 2, c: '#ffe07a', d: '커다란 바늘을 던져 2초 느리게 해요' },
+    { id: 'orbs', n: '흩어진 초침', m: 'bCast', t: 'rand', x: .34, ht: 6, gap: .13, fl: .42, c: '#7ae8e0', d: '쫓아가는 초침 6개를 날려요' },
+    { id: 'judge', n: '열두 시 종', m: 'bRaise', t: 'all', x: 1, fl: .12, slow: 2.5, c: '#b8fff8', d: '종을 울려 모두 2.5초 느리게 해요' }] }
 };
 if (typeof module !== 'undefined') module.exports = B; else g.Bosses = B;
 })(typeof window === 'undefined' ? globalThis : window);

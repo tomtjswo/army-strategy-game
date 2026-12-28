@@ -2,14 +2,14 @@
 (function () {
 'use strict';
 const C = Core, $ = i => document.getElementById(i), KEY = 'block-squad-1';
-let S, B, V, tab = 'hero', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, halt = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false, swr = '', tow = '', tcl = 0, B0 = null, skp = false;
+let S, B, V, tab = 'hero', who = 'tank', filt = 'all', mine = false, cur = 0, fsel = 0, mode = 'rein', dirty = true, busy = false, saveOK = true, frozen = false, held = false, halt = false, swap = '', fresh = false, info = '', mapS = 0, mapA = 0, news = false, swr = '', hs = 'tank', tow = '', tcl = 0, B0 = null, skp = false;
 
 /* 저장 */
 const save = () => { if (frozen || halt) return; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true } catch (e) { saveOK = false } };
 const read = () => { let raw = null; try { raw = localStorage.getItem(KEY) } catch (e) { saveOK = false } if (!raw) return C.fresh(); try { return C.load(raw) } catch (e) { try { localStorage.setItem(KEY + '-broken', raw) } catch (_) { } return C.fresh() } };
 
 /* 소리는 audio.js. 단추마다 알맞은 소리를 낸다 */
-const SD = window.Snd, snd = (n, x) => SD.play(n, x), BTN = { map: 'map', node: 'tap', area: 'map', close: 'close', mno: 'close', item: 'open', info: 'open', news: 'open', slot: 'open', lock: 'lock', auto: '', wear: '', rein: '', rein5: '', ench: '', take: 'skill', keep: 'close', sk: 'skill', sq: 'squad', sqslot: 'squad', tower: 'open', tgo: '', climb: 'open', tquit: 'close' };
+const SD = window.Snd, snd = (n, x) => SD.play(n, x), BTN = { map: 'map', node: 'tap', area: 'map', close: 'close', mno: 'close', item: 'open', info: 'open', news: 'open', slot: 'open', lock: 'lock', auto: '', wear: '', rein: '', rein5: '', ench: '', take: 'skill', keep: 'close', sk: 'skill', sq: 'squad', sqslot: 'squad', tower: 'open', speed: 'open', spset: 'ok', hour: 'open', hsel: 'tap', tgo: '', climb: 'open', tquit: 'close' };
 addEventListener('pointerdown', () => { held = true }, true);
 ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => setTimeout(() => held = false, 60), true));
 
@@ -40,6 +40,15 @@ const xpc = r => Math.min(100, S.hs[r].exp / C.needExp(C.lvOf(S, r)) * 100), xpt
 
 /* 무한의 탑 단추 */
 const climbBtn = () => { const ok = C.towerOpen(S), on = B.trial; return `<button class="climb" data-a="climb" ${ok && !on ? '' : 'disabled'}><b>무한의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : ok ? S.tower ? `${S.tower}층까지 깸, 모두 +${C.towerUp(S)}%` : '올라갈수록 모두 강해져요' : `${C.stageName(C.TOWER_OPEN)}에 도착하면 열려요`}</span><i>${on ? '탑에 있어요' : ok ? `${S.tower + 1}층 도전` : '잠김'}</i></button>` };
+/* 시간의 탑 단추 */
+const X = i => C.SPDS[i] + '배';
+const hourBtn = () => { const ok = C.hourOpen(S), on = B.trial, end = S.tt >= C.hourMax; return `<button class="climb" data-a="hour" ${ok && !on && !end ? '' : 'disabled'}><b>시간의 탑</b><span>${on ? '끝나면 하던 사냥으로 돌아가요' : !ok ? `${C.stageName(C.HOUR_OPEN)}에 도착하면 열려요` : end ? '가장 빠른 8배까지 열었어요' : `이기면 게임이 최대 ${X(S.tt + 1)}까지 빨라져요`}</span><i>${on ? '탑에 있어요' : !ok ? '잠김' : end ? '모두 깸' : `${S.tt + 1}층 도전`}</i></button>` };
+/* 배속 창: 고르면 바로 바뀌고 닫힌다 */
+let spOpen = false; function speedBox(on) {
+  spOpen = on; const e = $('spbox'); $('sp').setAttribute('aria-expanded', on); e.hidden = !on; if (!on) return; const end = S.tt >= C.hourMax;
+  e.innerHTML = `<h3>게임 배속</h3><div class="spg">${C.SPDS.map((v, i) => `<button data-a="spset" data-i="${i}" aria-pressed="${i === S.sp}" ${i > S.tt ? 'disabled' : ''}>${i ? X(i) : '끄기'}</button>`).join('')}</div><p>${end ? '가장 빠른 8배까지 모두 열었어요' : `시간의 탑 ${S.tt + 1}층을 이기면 ${X(S.tt + 1)}가 열려요`}</p>${end || B.trial ? '' : `<button class="pick" data-a="hour">시간의 탑 도전하기</button>`}`;
+}
+const speedBtn = () => { const e = $('sp'); e.hidden = !C.hourOpen(S); const t = S.sp ? X(S.sp) : '끔'; if (e.lastChild.textContent !== t) e.lastChild.textContent = t; e.classList.toggle('on', !!S.sp); e.classList.toggle('new', !S.tt) };
 /* 피해 순위: 줄은 그대로 두고 숫자와 순서만 바꾼다 */
 const dmSum = r => Object.values(B.dm.h[r] || {}).reduce((a, v) => a + v, 0), dmPct = (v, t) => t ? Math.round(v / t * 100) : 0;
 const dmBox = () => `<div class="loadout"><h3>피해 순위 <button class="mini" data-a="dmz">다시 재기</button></h3><div class="dm">${B.heroes.map(({ r }) => `<button data-a="dmi" data-r="${r}" aria-label="${C.ROLE[r].name} 스킬별 피해"><img src="${V ? V.face(r) : ''}" alt=""><em>${C.ROLE[r].name}</em><span class="xx"><span class="xb"><i></i></span>${r === 'heal' ? '<span class="xb hl"><i></i></span>' : ''}</span><b></b><small><span></span>${r === 'heal' ? '<span class="hl"></span>' : ''}</small></button>`).join('')}</div><p class="hint">누르면 스킬별 비율이 나와요. <span class="hl">초록은 힐러의 초당 회복</span></p></div>`;
@@ -89,9 +98,12 @@ ${bag.length ? `<div class="bag">${bag.map(i => cell(i, 'item')).join('')}</div>
 <div class="sklist">${ls.map((k, i) => { const on = a.includes(k.id), lock = !C.canUse(S, k), hd = i && ls[i - 1].jt === k.jt ? '' : `<h3 class="jt${k.jt > S.hs[who].job ? ' no' : ''}">${k.jt ? k.jt + '차 전직' : '기본'} <b>${k.jt && !J ? '클래스 셋 중 하나' : C.JOB.nm(who, k.jt, S.hs[who].cl)}</b></h3>`; return `${hd}<article class="${lock ? 'lock' : on ? 'on' : ''}"><div class="inf" role="button" tabindex="0" data-a="info" data-id="${k.id}" aria-label="${k.n} 자세히"><span class="sk"><img src="${sic(k)}" alt=""></span><div><h3>${k.n}${k.kind ? `<em class="kd${k.main ? ' m' : ''}">${k.kind}</em>` : ''}${k.ps ? '' : `<small>${sec(k.cd * hs.cdr)}마다</small>`}</h3><p>${k.d}</p></div></div>${lock ? `<span class="lv">${k.lv <= C.lvOf(S, who) ? k.jt + '차<br>전직' : 'Lv ' + k.lv}</span>` : k.ps ? '<span class="lv up1">적용</span>' : `<button data-a="sk" data-id="${k.id}" class="${on ? '' : 'pick'}">${on ? '빼기' : '쓰기'}</button>`}</article>` }).join('')}</div>`;
   },
   hero() {
-    const l = C.formation(S.sq, S).map(f => f.r), open = C.opened(S), shut = C.ROLES.filter(r => !open.includes(r));
-    return `<div class="loadout"><h3>내 스쿼드 <b>${l.length} / ${C.SQUAD}</b></h3><div class="slots four">${Array.from({ length: C.SQUAD }, (_, i) => l[i] ? `<button data-a="sqslot" data-r="${l[i]}" class="${swr ? 'swap' : ''}"><img src="${V ? V.face(l[i]) : ''}" alt=""><em>${C.jobName(S, l[i])}</em><small>Lv <b data-lv="${l[i]}">${C.lvOf(S, l[i])}</b></small><span class="xb"><i data-xp="${l[i]}" style="width:${xpc(l[i])}%"></i></span></button>` : '<div class="none"><em>빈자리</em></div>').join('')}</div>
-<p class="${swr ? 'up1' : 'hint'}">${swr ? `${C.ROLE[swr].name}${josa(C.ROLE[swr].name)} 바꿀 동료를 눌러 주세요 <button class="mini" data-a="sqno">취소</button>` : '바꾸면 지금 스테이지를 처음부터 싸워요. 쉬는 동료도 경험치를 4분의 1 받고, 장비는 절반 확률로 나와요.'}</p></div>${dmBox()}${climbBtn()}<div class="cards">` + [...l, ...open.filter(r => !l.includes(r))].map(r => { const s = C.heroStats(S, r), R = C.ROLE[r], lv = C.lvOf(S, r), nx = C.skList(S, r).filter(k => k.lv > lv && k.jt <= S.hs[r].job).sort((a, b) => a.lv - b.lv)[0], on = l.includes(r), x = S.hs[r].exp / C.needExp(lv) * 100; return `<article class="card${on ? ' on' : ''}" data-r="${r}"><img src="${V ? V.face(r) : ''}" alt=""><div class="top"><h2>${R.name} <small>Lv <b data-lv="${r}">${lv}</b></small></h2><button data-a="sq" data-r="${r}" class="${on ? '' : 'pick'}">${on ? '쉬기' : '넣기'}</button></div><div class="xp"><i data-xp="${r}" style="width:${x}%"></i><span data-xt="${r}">${xpt(r)}</span></div>${jobBtn(r)}<p class="pas">${R.pas}</p><p class="pow">전투력 <b>${C.fmt(s.power)}</b>${nx ? `다음 스킬 ${nx.n}, 레벨 ${nx.lv}` : C.nextJob(S, r) ? '전직하면 새 스킬이 열려요' : '모든 스킬을 배웠어요'}</p><div class="mysk">${S.sk[r].map(id => `<button data-a="info" data-id="${id}" aria-label="${C.SKILL[id].n} 자세히"><img src="${sic(C.SKILL[id])}" alt=""></button>`).join('')}</div><div class="stats">${[['공격력', C.fmt(s.atk)], ['체력', C.fmt(s.hp)], ['방어력', C.fmt(s.def)], ['치명타', Math.round(s.cri) + '%'], ['치명 피해', Math.round(s.crd) + '%'], ['공격 속도', Math.round(s.spd * 100) + '%']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div></article>` }).join('') + shut.map(r => `<article class="card shut" data-r="${r}"><img src="${V ? V.face(r) : ''}" alt=""><div class="top"><h2>???</h2><b class="lv">비밀</b></div><p class="pas">아직 만나지 못한 동료예요</p></article>`).join('') + `</div><p class="note">지금까지 ${C.fmt(S.kills)}마리를 잡고 장비 ${C.fmt(S.broken)}개를 터뜨렸어요.</p>`;
+    const l = C.formation(S.sq, S).map(f => f.r), open = C.opened(S), rest = open.filter(r => !l.includes(r)), shut = C.ROLES.filter(r => !open.includes(r)); if (!open.includes(hs)) hs = l[0];
+    const tile = (r, on) => `<button data-a="${swr && on ? 'sqslot' : 'hsel'}" data-r="${r}" class="${swr ? on ? 'swap' : r === swr ? 'sel' : '' : r === hs ? 'sel' : ''}" ${swr ? '' : `aria-pressed="${r === hs}"`}><img src="${V ? V.face(r) : ''}" alt=""><em>${C.jobName(S, r)}</em><small>Lv <b data-lv="${r}">${C.lvOf(S, r)}</b></small><span class="xb"><i data-xp="${r}" style="width:${xpc(r)}%"></i></span></button>`;
+    const r = hs, s = C.heroStats(S, r), R = C.ROLE[r], lv = C.lvOf(S, r), nx = C.skList(S, r).filter(k => k.lv > lv && k.jt <= S.hs[r].job).sort((a, b) => a.lv - b.lv)[0], on = l.includes(r);
+    return `<div class="loadout sqd"><h3>싸우는 동료 <b>${l.length} / ${C.SQUAD}</b></h3><div class="sqg">${l.map(r => tile(r, 1)).join('')}${'<div class="none"><em>빈자리</em></div>'.repeat(C.SQUAD - l.length)}</div>
+${swr ? `<p class="up1">${C.ROLE[swr].name}${josa(C.ROLE[swr].name)} 바꿀 동료를 위에서 눌러 주세요 <button class="mini" data-a="sqno">취소</button></p>` : `<h3 class="mid">쉬는 동료 <button data-a="sq" data-r="${r}" class="${on ? '' : 'pick'}">${R.name} ${on ? '쉬게 하기' : '넣기'}</button></h3>`}<div class="sqg out">${rest.map(r => tile(r, 0)).join('')}${shut.map(r => `<div class="shut" data-r="${r}"><img src="${V ? V.face(r) : ''}" alt=""><em>???</em><small>비밀</small></div>`).join('')}</div></div>
+<article class="card${on ? ' on' : ''}" data-r="${r}"><img src="${V ? V.face(r) : ''}" alt=""><div class="top"><h2>${R.name} <small>Lv <b data-lv="${r}">${lv}</b></small></h2><b class="adv">${R.adv}</b></div><div class="xp"><i data-xp="${r}" style="width:${xpc(r)}%"></i><span data-xt="${r}">${xpt(r)}</span></div>${jobBtn(r)}<p class="pas">${R.pas}</p><p class="pow">전투력 <b>${C.fmt(s.power)}</b>${nx ? `다음 스킬 ${nx.n}, 레벨 ${nx.lv}` : C.nextJob(S, r) ? '전직하면 새 스킬이 열려요' : '모든 스킬을 배웠어요'}</p><div class="mysk">${S.sk[r].map(id => `<button data-a="info" data-id="${id}" aria-label="${C.SKILL[id].n} 자세히"><img src="${sic(C.SKILL[id])}" alt=""></button>`).join('')}</div><div class="stats">${[['공격력', C.fmt(s.atk)], ['체력', C.fmt(s.hp)], ['방어력', C.fmt(s.def)], ['치명타', Math.round(s.cri) + '%'], ['치명 피해', Math.round(s.crd) + '%'], ['공격 속도', Math.round(s.spd * 100) + '%']].map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div></article>${climbBtn()}${hourBtn()}${dmBox()}<p class="note">바꾸면 지금 스테이지를 처음부터 싸워요. 쉬는 동료도 경험치를 4분의 1 받고, 장비는 절반 확률로 나와요. 지금까지 ${C.fmt(S.kills)}마리를 잡고 장비 ${C.fmt(S.broken)}개를 터뜨렸어요.</p>`;
   },
   set() {
     return `<div class="set"><div class="line"><span>${saveOK ? '5초마다 자동으로 저장됩니다' : '<span class="dn1">이 브라우저는 저장을 막고 있어요. 저장 코드를 보관하세요</span>'}</span><button data-a="save">지금 저장</button></div>
@@ -181,10 +193,26 @@ function onClimb(e) {
   if (e.e === 'start' || e.e === 'floor') { $('round').textContent = `${n}층`; $('waves').innerHTML = `<small>${boss ? '보스 층' : `보스 ${n - n % 10 + 10}층`}</small>` }
   SD.ev(e, C.MELEE);
 }
+/* 시간의 탑 */
+function goHour() { if (B.trial || !C.hourOpen(S) || S.tt >= C.hourMax) return; speedBox(false); $('modal').hidden = true; ACTS.close(); B0 = B; B = new C.Hour(S); acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log('모래가 떨어지기 전에 파수꾼을 잡아요', 5000); draw(); hud() }
+function endHour(stop) {
+  const b = B, f = b.floor, won = b.won; if (won) b.after(); B = B0; B0 = null; $('quit').hidden = true; save(); if (won) CL && CL.soon(1); B.start(); SD.music(S.stage, false); draw(); hud();
+  climbEnd = `<small>시간의 탑</small><b>${won ? `${f}층 성공!` : stop ? '탑에서 나옴' : `${f}층 실패`}</b><span>${won ? `이제 최대 ${X(S.tt)}까지 빨라져요` : '잃은 건 없어요'}</span>`; log(won ? `<span class="up1">배속 상한이 ${X(S.tt)}로 올랐어요</span>` : `시간의 탑 ${f}층 ${stop ? '나옴' : '실패'}. 잃은 건 없어요`, 7000); if (won) snd('promote');
+}
+const sandHud = () => { const t = Math.ceil(B.sand), e = $('waves').querySelector('.sand i'); $('round').textContent = B.phase === 'end' ? B.won ? '성공!' : '실패' : `${t}초`; $('round').classList.toggle('dn1', t <= 10); if (e) { e.style.width = B.sand / C.SAND[1] * 100 + '%'; $('waves').lastChild.textContent = B.guard ? '파수꾼' : `${Math.min(B.killed, B.need)}/${B.need}` } };
+function onHour(e) {
+  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `시간의 탑 ${B.floor}층`; $('waves').innerHTML = '<span class="sand"><i></i></span><small></small>'; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>시간의 탑</small><b>${B.floor}층</b><span>잡으면 모래가 차고, 쓰러지면 줄어요</span>`; c.className = 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1800) }
+  if (e.e === 'guard') { banner('시간의 파수꾼!', '#7ae8e0', 1400); snd('last') }
+  if (e.e === 'sand') banner(`모래 -${e.d}초`, '#ffb1a0', 900);
+  if (e.e === 'clear') banner(`${B.floor}층 성공!`, '#8dffb0', 2000);
+  if (e.e === 'fail') banner(e.late ? '모래가 다 떨어졌어요' : '모두 쓰러졌어요', '#ff9a8a');
+  sandHud(); SD.ev(e, C.MELEE);
+}
+function callHour() { if (S.htn || !C.hourOpen(S)) return; S.htn = 1; save(); snd('join'); ask('시간의 탑이 열렸어요!', '<p>모래시계가 다 떨어지기 전에 몰려오는 괴물과 <b>시간의 파수꾼</b>을 잡아요. 괴물을 잡으면 모래가 차고, 동료가 쓰러지면 줄어요.</p><p>한 층을 이길 때마다 <b>게임을 더 빠르게</b> 돌릴 수 있어요. 배속은 재화 왼쪽의 단추로 켜고 꺼요.</p>', '도전하기', goHour, '나중에') }
 /* 탑이 열리면 한 번 알린다 */
 function callTower() { if (S.twn || !C.towerOpen(S)) return; S.twn = 1; save(); snd('join'); ask('무한의 탑이 열렸어요!', '<p>지금 스쿼드로 한 층씩 올라가요. 질 때까지 저절로 싸우고, 져도 잃는 건 없어요.</p><p>한 층마다 강화석과 마력 가루를 받고, <b>10층마다 모두의 공격력과 체력이 1%씩</b> 올라요.</p>', '도전하기', goClimb, '나중에') }
 function endTrial(stop) {
-  if (B.trial.climb) return endClimb(stop);
+  if (B.trial.climb) return endClimb(stop); if (B.trial.hour) return endHour(stop);
   const { r, cl } = B.trial, won = B.won && !stop, was = V ? V.body(r) : '', old = C.jobName(S, r); B = B0; B0 = null; $('quit').hidden = true; let p = null; if (won) { p = C.promote(S, r, cl); save(); CL && CL.soon(1) }
   B.start(); SD.music(S.stage, false); draw(); hud(); if (stop) return;
   if (!p) { ask('시련을 넘지 못했어요', '<p>잃은 건 없어요. 장비를 강화하거나 레벨을 올리고 다시 도전해 보세요.</p>', '다시 도전', () => { tcl = cl; tryJob(r) }, '돌아가기'); return }
@@ -200,7 +228,7 @@ function callJob() {
   ask('전직할 수 있어요!', `<div class="jup">${img(r, t - 1, '')}<i>▶</i>${img(r, t, ' class="n"')}</div><p>${C.jobName(S, r)}의 레벨이 ${C.JOB.CUT[t]}에 닿았어요. 시련의 탑에서 혼자 이기면 <b>${C.JOB.nm(r, t, cl)}</b> 전직!</p>`, '탑으로 가기', () => ACTS.tower({ r }), '나중에');
 }
 /* 월드맵: 테마 하나(10곳)를 풍경 한 장으로 보여 준다. 그림은 world.js */
-const nowTxt = () => B.trial && B.trial.climb ? `무한의 탑 ${B.floor}층` : B.trial ? B.phase === 'end' ? B.won ? '시련 통과!' : '시련 실패' : `시련 ${Math.max(1, B.wave)}/${B.waves}` : B.phase === 'end' ? B.won ? '클리어! 다음으로 이동 중' : '다시 도전 준비 중' : B.wave ? `라운드 ${B.wave}/${C.WAVES}` + (B.tries ? `, ${B.tries + 1}번째 도전` : '') : '이동 중';
+const nowTxt = () => B.trial && B.trial.climb ? `무한의 탑 ${B.floor}층` : B.trial && B.trial.hour ? `시간의 탑 ${B.floor}층, ${Math.ceil(B.sand)}초` : B.trial ? B.phase === 'end' ? B.won ? '시련 통과!' : '시련 실패' : `시련 ${Math.max(1, B.wave)}/${B.waves}` : B.phase === 'end' ? B.won ? '클리어! 다음으로 이동 중' : '다시 도전 준비 중' : B.wave ? `라운드 ${B.wave}/${C.WAVES}` + (B.tries ? `, ${B.tries + 1}번째 도전` : '') : '이동 중';
 const MKEY = KEY + '-map'; try { if (!localStorage.getItem(MKEY)) document.querySelector('.stg').classList.add('hint') } catch (e) { }
 let mapLand = null, mapT = 0; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function drawMap() { const c = $('mapc'); if (c && window.World) World.draw(c.getContext('2d'), mapA, S.stage, calm ? 1 : performance.now() / 1000) }
@@ -334,10 +362,10 @@ const ACTS = {
   sk: d => { const k = C.SKILL[d.id]; if (info) { info = ''; sheet(); if (tab !== 'skill') { tab = 'skill'; tabs() } who = k.job } if (C.setSkill(S, d.id)) { swap = ''; B.refresh(); save() } else { swap = k.id; $('page').scrollTop = 0 } draw() }, noswap: () => { swap = ''; draw() },
   slot: d => { const i = +d.i; if (!swap) return ACTS.info({ id: S.sk[who][i] }); C.setSkill(S, swap, i); swap = ''; B.refresh(); save(); draw() },
   squad: () => { cur = 0; info = ''; mapS = 0; news = false; tow = ''; swap = ''; tab = 'hero'; sheet(); draw() }, sqno: () => { swr = ''; draw() },
-  sq: d => { if (B.trial) return log('탑에서 나온 뒤에 바꿀 수 있어요', 2500); if (C.setSquad(S, d.r)) return regroup(); if (S.sq.length >= C.SQUAD) { swr = d.r; draw(); $('page').scrollTop = 0 } else log('스쿼드에는 적어도 한 명이 있어야 해요', 2500) },
-  sqslot: d => { if (swr && B.trial) return log('탑에서 나온 뒤에 바꿀 수 있어요', 2500); if (swr) { C.setSquad(S, swr, d.r); regroup() } else { const e = document.querySelector(`.card[data-r=${d.r}]`); e && e.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }) } },
+  sq: d => { if (B.trial) return log('탑에서 나온 뒤에 바꿀 수 있어요', 2500); if (C.setSquad(S, d.r)) return regroup(); if (S.sq.length >= C.SQUAD) { swr = d.r; draw() } else log('스쿼드에는 적어도 한 명이 있어야 해요', 2500) },
+  sqslot: d => { if (swr && B.trial) return log('탑에서 나온 뒤에 바꿀 수 있어요', 2500); if (swr) { hs = swr; C.setSquad(S, swr, d.r); regroup() } else ACTS.hsel(d) },
   tower: d => { cur = 0; info = ''; mapS = 0; news = false; tow = d.r; tcl = C.clsOf(S, d.r); sheet(); $('sheet').scrollTop = 0; $('sheet').querySelector('.x').focus({ preventScroll: true }) }, tgo: d => tryJob(d.r), cls: d => { tcl = +d.c; sheet(); const e = $('sheet').querySelector('.cls [aria-pressed=true]'); e && e.focus({ preventScroll: true }) },
-  cswap: () => { const r = tow, q = tcl, n = C.JOB.nm(r, S.hs[r].job, q), c = C.swapCost(S, r), fr = S.hs[r].fr; ask(`${n}${ro(n)} 바꿀까요?`, fr ? '이번 한 번은 무료예요. 다음부터는 재화가 많이 들어요.' : `강화석 <b>${C.fmt(c.stones)}</b>, 마력 가루 <b>${C.fmt(c.dust)}</b>를 써요. 되돌릴 때도 비용이 들어요.`, '바꾸기', () => { if (!C.swapClass(S, r, q)) return; B.refresh(); save(); CL && CL.soon(1); snd('promote'); B.ev.push({ e: 'promote', r }); ACTS.close(); draw(); hud(); log(`${n}${ro(n)} 바꿨어요!`, 4000) }) }, climb: goClimb, tquit: () => B.trial && B.trial.climb ? endTrial(true) : ask('시련을 그만할까요?', '하던 사냥으로 돌아가요. 잃는 건 없어요.', '그만하기', () => { if (B.trial) endTrial(true) }, '계속하기'),
+  cswap: () => { const r = tow, q = tcl, n = C.JOB.nm(r, S.hs[r].job, q), c = C.swapCost(S, r), fr = S.hs[r].fr; ask(`${n}${ro(n)} 바꿀까요?`, fr ? '이번 한 번은 무료예요. 다음부터는 재화가 많이 들어요.' : `강화석 <b>${C.fmt(c.stones)}</b>, 마력 가루 <b>${C.fmt(c.dust)}</b>를 써요. 되돌릴 때도 비용이 들어요.`, '바꾸기', () => { if (!C.swapClass(S, r, q)) return; B.refresh(); save(); CL && CL.soon(1); snd('promote'); B.ev.push({ e: 'promote', r }); ACTS.close(); draw(); hud(); log(`${n}${ro(n)} 바꿨어요!`, 4000) }) }, climb: goClimb, hour: goHour, speed: () => speedBox(!spOpen), spset: d => { C.setSpeed(S, +d.i); save(); speedBox(false); speedBtn() }, hsel: d => { hs = d.r; swr = ''; draw() }, tquit: () => B.trial && (B.trial.climb || B.trial.hour) ? endTrial(true) : ask('시련을 그만할까요?', '하던 사냥으로 돌아가요. 잃는 건 없어요.', '그만하기', () => { if (B.trial) endTrial(true) }, '계속하기'),
   who: d => { who = d.r; swap = ''; draw() }, filt: d => { filt = d.f; draw() }, item: d => { cur = +d.id; const it = C.find(S, cur); if (it) it.n = 0; sheet(); draw() }, close: () => { cur = 0; info = ''; mapS = 0; news = false; tow = ''; sheet() },
   safe: () => { S.set.safe = S.set.safe ? 0 : 1; save(); draw(); snd('ok') },
   gear: () => {
@@ -361,7 +389,7 @@ const ACTS = {
   cback: () => { let raw, n; try { raw = localStorage.getItem(BKEY); n = C.load(raw) } catch (e) { return ask('되살리기', '남겨 둔 저장을 읽지 못했어요.', '확인', () => { }, '') } ask('이 저장으로 바꿀까요?', `${sumUp(n)}. 지금 저장(${sumUp(S)})은 대신 남겨 둬요.`, '되살리기', () => { backup(JSON.stringify(S)); n.t = Date.now(); begin(n); save(); if (CL) CL.now() }) },
   mno: () => { $('modal').hidden = true }, myes: () => { $('modal').hidden = true; const f = mcb; mcb = null; f && f() }
 };
-document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'), nm = a && !a.disabled && a.dataset.a; if (t) snd('tab'); else if (e.target.id === 'mapw') { snd('close'); ACTS.close() } else if (nm && BTN[nm] !== '') snd(BTN[nm] || 'tap'); if (t) { tab = t.dataset.t; swap = swr = ''; info = ''; mapS = 0; news = false; tow = ''; if (tab === 'skill') { fresh = false; tabs() } cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
+document.addEventListener('click', e => { if (spOpen && !e.target.closest('#spbox,#sp')) speedBox(false); const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'), nm = a && !a.disabled && a.dataset.a; if (t) snd('tab'); else if (e.target.id === 'mapw') { snd('close'); ACTS.close() } else if (nm && BTN[nm] !== '') snd(BTN[nm] || 'tap'); if (t) { tab = t.dataset.t; swap = swr = ''; info = ''; mapS = 0; news = false; tow = ''; if (tab === 'skill') { fresh = false; tabs() } cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
 document.addEventListener('input', e => { const i = e.target.id; if (i === 'vs' || i === 'vm') { SD.change(i[1], +e.target.value); $('n' + i[1]).textContent = e.target.value } });
 document.addEventListener('change', e => { const i = e.target.id; if (i === 'snd' || i === 'sq') { SD.change(i === 'snd' ? 'on' : 'q', e.target.checked ? 1 : 0); setTimeout(() => { const m = $('smsg'); if (m) m.textContent = SD.set.on ? sndMsg() : ''; ['vs', 'vm'].forEach(k => { if ($(k)) $(k).disabled = !SD.set.on }); document.querySelectorAll('.stest button').forEach(b => b.disabled = !SD.set.on); snd('ok') }, 120); return } else if (i === 'vs') return snd('ok'); else if (i === 'shadow') S.set[i] = e.target.checked ? 1 : 0; else if (i === 'auto') S.set.auto = +e.target.value; else return; save() });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) ACTS.mno(); else if (cur) ACTS.close() } });
@@ -370,7 +398,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hid
 let wonAt = 0, cardT; const rounds = done => { const W = B.waves, n = done ? W + 1 : B.wave, boss = B.trial || S.stage % C.AREA === 0; $('round').textContent = done ? '클리어!' : n ? `라운드 ${n}/${W}` : '이동 중'; $('waves').innerHTML = Array.from({ length: W }, (_, i) => `<i class="${i + 1 < n ? 'ok' : i + 1 === n ? 'now' : ''}${i === W - 1 ? boss ? ' end boss' : ' end' : ''}"></i>`).join('') };
 let banT; const banner = (t, c, ms = 1400) => { const b = $('banner'); b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), ms) };
 function onTrial(e) {
-  if (B.trial.climb) return onClimb(e);
+  if (B.trial.climb) return onClimb(e); if (B.trial.hour) return onHour(e);
   const { r, t } = B.trial, nm = C.JOB.nm(r, t, B.trial.cl);
   if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `${nm} 시련`; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>전직 시련</small><b>${C.JOB.TRIAL[t].n}</b><span>${nm}에 도전</span>`; c.className = 'on boss'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1450) }
   if (e.e === 'wave') banner(B.wave === B.waves ? C.JOB.TRIAL[t].boss[0] + ' 등장!' : `라운드 ${B.wave}`, B.wave === B.waves ? '#ffb1a0' : '#fff6e6', 1100); if (e.e === 'clear') banner('시련 통과!', '#ffe36e', 1900); if (e.e === 'fail') banner(e.late ? '시간 초과' : '쓰러졌어요', '#ff9a8a'); if (e.e === 'roar' && e.rage) banner(e.txt, '#ff8a7a', 1500);
@@ -391,7 +419,7 @@ function on(e) {
   if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.cur > 11) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
-let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=hero]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower() } };
+let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); speedBtn(); if (B.trial && B.trial.hour) sandHud(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=hero]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower(); if ($('modal').hidden && B.phase !== 'end') callHour() } };
 /* 위쪽 줄: 싸우는 동료마다 얼굴, 레벨, 경험치 */
 /* 전투 화면 아래: 동료마다 낀 스킬 아이콘. 쓰면 어두워졌다가 대기 시간이 지난 만큼 아래부터 다시 차오른다 */
 let coolK = ''; function cool() {
@@ -422,7 +450,7 @@ let spd = 1, tapN = 0, tapT = 0; const setSpd = d => { spd = d === 2 ? 8 : 1; $(
 try { setSpd(+localStorage.getItem(KEY + '-spd') || 0) } catch (e) { }
 document.querySelector('#hud .res').addEventListener('click', () => { const t = performance.now(); tapN = t - tapT < 600 ? tapN + 1 : 1; tapT = t; if (tapN > 3) { tapN = 0; setSpd($('spd').hidden ? 2 : 0) } });
 function frame() {
-  next(); const t = performance.now(); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 } dt *= spd;
+  next(); const t = performance.now(); let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (V && V.stop > 0) { V.stop -= dt; dt *= .08 } dt *= spd > 1 ? spd : C.speedOf(S);
   if (halt) dt = 0; acc += dt; while (acc >= 1 / 60) { B.update(1 / 60); acc -= 1 / 60; if (B.done) { endTrial(); break } } const ev = B.ev.splice(0); if (V) V.top0 = V.top0 || V.top;
   try { ev.forEach(e => { on(e); if (V) { if (!V.units.size) V.sync(B); V.event(e, B) } }); if (V) { const k = V.top; if (!Mini.win && $('banner').classList.contains('on')) V.top = k + ( $('banner').offsetHeight + 12); V.render(B, dt); V.top = k; Mini.draw($('gl'), $('ov'), V.cw, V.ch) } } catch (x) { if (err++ < 3) console.error(x) }
   if (t - hudT > 200) { hudT = t; hud(); if (Mini.win) { SD.feed(); Mini.hud($('stage').textContent, nowTxt(), $('team').innerHTML, halt ? $('lock').querySelector('h2')?.textContent || '잠시 멈췄어요' : !$('modal').hidden ? '원래 창에서 확인할 것이 있어요' : '') } if (dirty && !held && !busy && !cur && (tab === 'gear' || tab === 'forge' || tab === 'skill' && !swap) && $('modal').hidden) draw() }
