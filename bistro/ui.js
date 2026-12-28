@@ -76,12 +76,12 @@ const ACT = {
 function pay(c, f, rebuild) { if (s.money < c) return SFX.play('no'); s.money -= c; f(); SFX.play('buy'); if (rebuild) view.buildShop(s); done() }
 function done() { cheerAch(); save(); page(1) }
 function cheerAch() { const g = S.claim(s); if (g.length) { SFX.play('win'); toast(`업적 달성: ${g.map(a => a.n).join(', ')}! 보상 ${short(g.reduce((a, b) => a + b.rw, 0))}`, 4200) } return g }
-function prep() { day = null; mode = 'play'; $('title').hidden = true; $('hud').hidden = false; SFX.music('calm'); document.body.classList.add('p'); $('prep').hidden = false; $('work').hidden = $('goal').hidden = $('cheer').hidden = true; $('ord').innerHTML = ''; clearBub(); page(); size() }
+function prep() { day = null; mode = 'play'; $('title').hidden = true; $('hud').hidden = false; SFX.music('calm'); document.body.classList.add('p'); $('prep').hidden = false; $('work').hidden = $('goal').hidden = $('cheer').hidden = true; $('ord').innerHTML = ''; clearBub(); page(); size(); if ($('modal').hidden) guide() }
 
 /* ───── 장사 ───── */
 function start() {
-  if (!S.menuOn(s).length) return toast('메뉴판에 올린 음식이 없어요'); dawn = JSON.parse(JSON.stringify(s)); view.clearDyn(); day = new S.Day(s); paused = false; SFX.music('day'); ctl(); document.body.classList.remove('p'); $('prep').hidden = true; $('work').hidden = $('goal').hidden = $('cheer').hidden = false; $('cheer').className = ''; extraK = ''; crew(1); size(); SFX.play('open');
-  if (s.day === 1) hints = [[1, s.staff.length > 1 ? '손님이 와요. 매니저와 알바가 알아서 일해요' : '손님이 와요. 매니저가 알아서 일하지만 혼자라 바빠요'], [9, '화면을 끌면 가게를 돌려 볼 수 있어요. 두 손가락이나 휠로는 가까이 볼 수 있고요'], [20, '말풍선을 누르면 사장님이 대신 가서 해요. 한번 눌러 보세요!'], [48, '요리는 여러 단계예요. 재료 말풍선이 뜨면 다음 재료를 넣어 주세요'], [90, '불 위 음식은 빨리 꺼내야 해요. 늦으면 타서 재료비를 날려요'], [130, '기다리다 지친 손님을 누르면 사장님이 달래 줘요']]; else hints = [];
+  if (!S.menuOn(s).length) return toast('메뉴판에 올린 음식이 없어요'); unguide(); dawn = JSON.parse(JSON.stringify(s)); view.clearDyn(); day = new S.Day(s); paused = false; SFX.music('day'); ctl(); document.body.classList.remove('p'); $('prep').hidden = true; $('work').hidden = $('goal').hidden = $('cheer').hidden = false; $('cheer').className = ''; extraK = ''; crew(1); size(); SFX.play('open');
+  if (s.day === 1) hints = [[1, s.staff.length > 1 ? '손님이 와요. 매니저와 알바가 알아서 일해요' : '손님이 와요. 매니저가 알아서 일하지만 혼자라 바빠요'], [14, '말풍선을 누르면 사장님이 대신 가서 해요. 한번 눌러 보세요!'], [48, '요리는 여러 단계예요. 재료 말풍선이 뜨면 다음 재료를 넣어 주세요'], [90, '불 위 음식은 빨리 꺼내야 해요. 늦으면 타서 재료비를 날려요'], [130, '기다리다 지친 손님을 누르면 사장님이 달래 줘요']]; else hints = s.day === 2 ? [[6, '화면을 끌면 가게를 돌려 볼 수 있어요. 두 손가락이나 휠로는 가까이 볼 수 있고요']] : [];
 }
 const HV = { pot: '끓이기', grill: '굽기', fry: '튀기기', oven: '굽기' }; let hints = [], ch = '', extraK = '';
 function extra() { const g = s.goal, l = day.led, n = S.goalNow(g, l), ok = g.n && n >= g.n, no = !g.n && n > 0, c = day.cheerT > 0 ? Math.ceil(day.cheerT) : day.cheered ? -1 : 0, k = [n, c].join(); if (k === extraK) return; extraK = k;
@@ -131,11 +131,33 @@ function settle() {
   $('modal').innerHTML = `<div role="dialog" aria-modal="true" aria-label="하루 정산"><h2>${l.day}일차 정산</h2><p>손님 ${l.guests}명 가운데 ${l.served}명이 먹고 갔어요.${lose ? ` ${lose}명은 기다리다 떠났어요.` : ''}${l.rude ? ` 진상 손님도 ${l.rude}명 있었어요.` : ''}${left > 0 ? ` ${left}명은 마감 때문에 못 들어왔어요.` : ''}</p>
   <div class="stars">${svg('star')}<b>${l.r1.toFixed(2)}</b><span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}</span></div><div class="rv">${rv.map(r => `<div>${r[2] ? '블로거: ' : ''}${r[1]}${stars(r[0])}</div>`).join('')}</div>
   <div class="bill"><div>음식 판 돈<b>${won(l.sales)}</b></div><div>팁<b>${won(l.tips)}</b></div>${l.goalOk ? `<div class="up">목표 달성 보상<b>${won(l.reward)}</b></div>` : ''}${l.branch ? `<div>지점에서 온 돈<b>${won(l.branch)}</b></div>` : ''}<div class="m"><span>재료비${l.waste ? ` <small>태우거나 버린 것 ${won(l.waste)}</small>` : ''}</span><b>${won(-l.ing)}</b></div>${l.broke ? `<div class="m">깨진 접시<b>${won(-l.broke)}</b></div>` : ''}<div class="m">알바비<b>${won(-l.wage)}</b></div><div class="m">가게 월세<b>${won(-l.rent)}</b></div><div class="sum ${l.net < 0 ? 'm' : ''}">오늘 남은 돈<b>${won(l.net)}</b></div></div>
-  ${ach.map(a => `<p class="up">업적 달성! ${a.n}, 보상 ${short(a.rw)}</p>`).join('')}${l.open.map(k => `<p class="up new">${k === 'crew' ? '가게가 바빠졌어요. 이제 알바를 뽑을 수 있어요!' : '단골이 생겼어요. 이제 새 요리를 배울 수 있어요!'}</p>`).join('')}${l.bye.length ? `<p>${l.bye.join(', ')} 알바가 약속한 날을 다 채우고 떠났어요.</p>` : ''}${!l.goalOk ? `<p>오늘의 목표는 아쉽게 놓쳤어요: ${S.goalText(l.goal)}</p>` : ''}${s.staff.filter(p => p.offer && !p.offer.no && p.days <= 3).map(p => `<p class="up">${p.name} 알바가 재계약하고 싶대요. ${p.days}일 남았어요.</p>`).join('')}${s.fresh ? `<p>새 이력서가 ${s.fresh}장 들어왔어요.</p>` : '<p>오늘은 새 이력서가 없어요.</p>'}${s.money < 0 ? `<p class="dn">빚이 ${won(-s.money)} 있어요. 갚을 때까지는 새로 살 수 없어요. 알바비를 줄이고 직접 뛰어 보세요.</p>` : ''}<button class="cta" id="next">${s.day}일차 준비하기</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.play('tap'); $('modal').hidden = true; if (l.open.length) tab = l.open.includes('crew') ? 'crew' : 'menu'; view.sn === S.season(s) ? view.clearDyn() : view.buildShop(s); prep(); if (l.open.includes('crew')) $('page').querySelector('.cv')?.scrollIntoView() }; $('next').focus({ preventScroll: true });
+  ${ach.map(a => `<p class="up">업적 달성! ${a.n}, 보상 ${short(a.rw)}</p>`).join('')}${l.open.map(k => `<p class="up new">${k === 'crew' ? '가게가 바빠졌어요. 이제 알바를 뽑을 수 있어요!' : '단골이 생겼어요. 이제 새 요리를 배울 수 있어요!'}</p>`).join('')}${l.bye.length ? `<p>${l.bye.join(', ')} 알바가 약속한 날을 다 채우고 떠났어요.</p>` : ''}${!l.goalOk ? `<p>오늘의 목표는 아쉽게 놓쳤어요: ${S.goalText(l.goal)}</p>` : ''}${s.staff.filter(p => p.offer && !p.offer.no && p.days <= 3).map(p => `<p class="up">${p.name} 알바가 재계약하고 싶대요. ${p.days}일 남았어요.</p>`).join('')}${s.fresh ? `<p>새 이력서가 ${s.fresh}장 들어왔어요.</p>` : '<p>오늘은 새 이력서가 없어요.</p>'}${s.money < 0 ? `<p class="dn">빚이 ${won(-s.money)} 있어요. 갚을 때까지는 새로 살 수 없어요. 알바비를 줄이고 직접 뛰어 보세요.</p>` : ''}<button class="cta" id="next">${l.day === 1 ? '번 돈으로 가게 키우기' : s.day + '일차 준비하기'}</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.play('tap'); $('modal').hidden = true; if (l.open.length) tab = l.open.includes('crew') ? 'crew' : 'menu'; view.sn === S.season(s) ? view.clearDyn() : view.buildShop(s); prep(); if (l.open.includes('crew') && !tut) $('page').querySelector('.cv')?.scrollIntoView() }; $('next').focus({ preventScroll: true });
 }
-function intro(back) {
-  modal(`<div role="dialog" aria-modal="true" aria-label="하는 법"><h2>사장님, 어서 오세요!</h2><p>작은 분식집과 솜씨 좋은 매니저 한 명으로 시작해요. 매니저와 알바는 스스로 일하고, 바쁠 때는 사장님이 도와주면 돼요.</p><div class="how"><div>${svg('order')}<span>말풍선을 누르면 사장님이 가서 그 일을 해요. 여러 개를 미리 눌러 둘 수도 있어요</span></div><div>${svg('take')}<span>다 익은 음식은 얼른 꺼내요. 타면 재료비가 날아가요</span></div><div>${svg('wash')}<span>깨끗한 그릇이 없으면 요리를 못 해요</span></div><div style="color:#ffb21f">${svg('star')}<span style="color:var(--ink)">맛있고 빠르면 평점이 올라 손님이 늘어요. 손님이 늘면 그만큼 바빠져요</span></div></div><button class="cta" id="next">${back ? '돌아가기' : '시작할게요'}</button></div>`); $('next').onclick = () => { SFX.wake(); SFX.play('tap'); back ? back() : shut() };
+function intro(back) { // back이 없으면 첫날: 짧게 보여 주고 바로 장사를 시작한다
+  modal(`<div role="dialog" aria-modal="true" aria-label="하는 법"><h2>${back ? '하는 법' : '사장님, 어서 오세요!'}</h2><p>요리와 서빙은 매니저가 알아서 해요. 사장님은 바쁜 곳을 도와주세요.</p><div class="how"><div>${svg('order')}<span>말풍선을 누르면 사장님이 가서 해요</span></div><div>${svg('take')}<span>다 익은 음식은 타기 전에 꺼내요</span></div><div style="color:#ffb21f">${svg('star')}<span style="color:var(--ink)">맛있고 빠르면 손님이 늘어요</span></div></div><button class="cta" id="next">${back ? '돌아가기' : '첫 장사 시작!'}</button></div>`); $('next').onclick = () => { SFX.wake(); SFX.play('tap'); if (back) return back(); shut(); start() };
 }
+
+/* ───── 길잡이: 번 돈으로 할 수 있는 일을 준비 화면에서 하나씩 짚어 준다 ───── */
+const TUT = {
+  shop: () => [
+    ['shop', '[data-a=table]', `첫 장사 수고했어요! 이제 <b>${short(s.money)}</b>이 있어요. 이 돈으로 가게를 키워요.<br>테이블을 놓으면 손님을 더 받을 수 있어요.`],
+    ['cook', '[data-a="up:fire"]', '주방 장비를 사면 일이 빨라져요. 초록 글씨가 사고 나서 달라지는 점이에요.'],
+    ['menu', '[data-a^=recipe]', '요리를 연구하면 더 비싸게 팔 수 있고 맛도 좋아져요.'],
+    ['me', '[data-a^=train]', '사장님과 매니저도 강화할 수 있어요. 비싸지만 영원히 남아요.'],
+    ['shop', '#open', '마음에 드는 걸 사고, 준비되면 장사를 시작해요!']],
+  learn: () => [['menu', '[data-a^=learn]', '이제 새 요리를 배울 수 있어요! 메뉴가 많을수록 손님도 늘어요.']],
+  crew: () => [['crew', '.cv', '가게가 바빠져서 이력서가 들어왔어요! 마음에 드는 사람을 뽑아요.'], ['crew', '.cv .gs', '성실이 낮으면 몰래 쉬고, IQ가 낮으면 실수가 잦아요. 대신 일당이 싸요.'], ['crew', '.cv footer', '일당은 장사가 끝날 때마다 나가요. 일할 날이 끝나면 떠나요.']],
+};
+let tut = null; // { l: 남은 단계, i, el }
+function guide() { if (tut || s.day < 2) return; const ks = ['shop', 'learn', 'crew'].filter(k => !s.tut[k] && (k === 'shop' || s.open[k])); if (!ks.length) return; const l = ks.flatMap(k => TUT[k]()); for (const k of ks) s.tut[k] = 1; save(); tut = { l, i: 0 }; step() }
+function step() { const [t, , txt] = tut.l[tut.i], end = tut.i === tut.l.length - 1; if (tab !== t) { tab = t; seen = {}; page() } $('coach').hidden = $('spot').hidden = false;
+  $('coach').innerHTML = `<p>${txt}</p><div>${end ? '' : '<button id="tx">그만 보기</button>'}<span>${tut.i + 1}/${tut.l.length}</span><button id="tn" class="buy">${end ? '알겠어요' : '다음'}</button></div>`; on('tn', () => { SFX.play('tap'); ++tut.i < tut.l.length ? step() : unguide() }); on('tx', () => { SFX.play('tap'); unguide() }); aim(1) }
+function unguide() { tut = null; $('coach').hidden = $('spot').hidden = true }
+function aim(first) { // 짚어 줄 칸을 따라다닌다. 물건을 사서 화면이 다시 그려져도 맞게 찾는다
+  if (!tut) return; const q = tut.l[tut.i], e = document.querySelector(q[1]), b = e && (e.closest('.row') || e); if (!b || tab !== q[0]) { $('spot').hidden = true; if (!first) return } if (!b) return;
+  if (first) { const p = $('page'); if (p.contains(b)) p.scrollTop += b.getBoundingClientRect().top - p.getBoundingClientRect().top - (q[1] === '.cv .gs' ? p.clientHeight - b.offsetHeight - 8 : Math.max(8, (p.clientHeight - b.offsetHeight) / 2)) }
+  const o = b.getBoundingClientRect(), c = $('page').contains(b) ? $('page').getBoundingClientRect() : { top: 0, bottom: innerHeight }, t = Math.max(o.top - 4, c.top), m = Math.min(o.bottom + 4, c.bottom), h = $('coach').offsetHeight; $('spot').hidden = tab !== q[0] || m - t < 12;
+  Object.assign($('spot').style, { left: o.left - 5 + 'px', top: t + 'px', width: o.width + 10 + 'px', height: Math.max(0, m - t) + 'px' }); const up = t - h - 14 > 66; Object.assign($('coach').style, { left: S.clamp(o.left + o.width / 2 - $('coach').offsetWidth / 2, 10, innerWidth - $('coach').offsetWidth - 10) + 'px', top: (up ? t - h - 14 : Math.min(m + 14, innerHeight - h - 10)) + 'px' }); $('coach').className = up ? 'ca' : 'cb'; $('coach').style.setProperty('--a', S.clamp(o.left + o.width / 2 - $('coach').offsetLeft, 24, $('coach').offsetWidth - 24) + 'px') }
 
 
 /* ───── 홈 화면에 추가 ───── */
@@ -185,13 +207,13 @@ function slots(sure) { // sure: 지우기를 한 번 누른 칸
   modal(box('저장 칸', SLOTS.map(n => { const o = readSlot(n); return o ? `<div class="slot"><button class="go" data-go="${n}"><b>${o.name}</b><span>${o.day}일차, 평점 ${o.rating.toFixed(1)}, ${short(o.money)}</span><small>${n}번 칸. ${S.SIZE_N[o.lv - 1]}. ${ago(o.at)}</small></button><div><button data-out="${n}">코드 복사</button><button data-del="${n}" class="${sure === n ? 'dng' : ''}">${sure === n ? '정말 지울까요?' : '지우기'}</button></div></div>` : `<div class="slot"><button class="go new" data-new="${n}"><b>새 가게 열기</b><small>${n}번 칸은 비어 있어요</small></button><div><button data-in="${n}">저장 코드로 불러오기</button></div></div>` }).join('') + '<button class="sub" id="next">돌아가기</button>'));
   const each = (k, f) => { for (const b of $('modal').querySelectorAll(`[data-${k}]`)) b.onclick = () => { SFX.wake(); SFX.play('tap'); f(+b.dataset[k]) } }; each('go', enter); each('new', naming); each('in', codeIn); each('out', n => codeOut(readSlot(n), slots)); each('del', n => { if (sure !== n) return slots(n); store.del(SK(n)); slots() }); on('next', title);
 }
-function naming(n) { modal(box('새 가게', `<p>가게 이름을 지어 주세요.</p><input id="nm" type="text" maxlength="10" value="꼬마 식당" aria-label="가게 이름" autocomplete="off"><button class="cta" id="cp">문 열기</button><button class="sub" id="next">돌아가기</button>`)); on('next', slots); on('cp', () => { const o = S.fresh(); o.name = $('nm').value.trim() || '꼬마 식당'; store.set(SK(n), JSON.stringify({ ...S.sanitize(o), at: Date.now() })); enter(n); intro() }) }
-function enter(n, given) { const o = given || readSlot(n); if (!o) return slots(); slot = n; s = o; seen = {}; demo = null; day = null; moneyNow = s.money; tab = 'shop'; speed = Math.min(set.speed, fastest()); shut(); view.buildShop(s); prep(); cheerAch(); save(); page(); SFX.play('open') }
+function naming(n) { modal(box('새 가게', `<p>가게 이름을 지어 주세요.</p><input id="nm" type="text" maxlength="10" value="꼬마 식당" aria-label="가게 이름" autocomplete="off"><button class="cta" id="cp">문 열기</button><button class="sub" id="next">돌아가기</button>`)); on('next', slots); on('cp', () => { const o = S.fresh(); o.name = $('nm').value.trim() || '꼬마 식당'; store.set(SK(n), JSON.stringify({ ...S.sanitize(o), at: Date.now() })); enter(n) }) }
+function enter(n, given) { const o = given || readSlot(n); if (!o) return slots(); slot = n; s = o; seen = {}; demo = null; day = null; moneyNow = s.money; tab = 'shop'; speed = Math.min(set.speed, fastest()); shut(); view.buildShop(s); prep(); cheerAch(); save(); page(); SFX.play('open'); if (s.day === 1) intro() }
 
 /* 메인 화면: 뒤에서는 시범 가게가 진짜로 장사한다 */
 const DEMO = () => { const o = S.fresh(), st = [1, 2, 3, 6, 8][Math.random() * 5 | 0]; o.day = [3, 10, 17, 24][Math.random() * 4 | 0]; o.lv = 2; o.tables = 6; o.rating = 4.6; o.up.deco = 4; o.up.plate = 6; o.up.fire = 2; o.style = st; o.st = { pot: 2, grill: 2, fry: 1, oven: 0 }; for (const d of ['tteok', 'gimbap', 'rice', 'egg', 'jjigae', 'udon', 'curry', 'tonkatsu', 'pajeon']) o.menu[d] = 1; for (const [r, i] of [['kitchen', 1], ['hall', 2], ['all', 3]]) o.staff.push(S.mkStaff({ id: 'demo' + i, cook: 6, speed: 5, hand: 6, role: r, pay: 1, days: 9 })); return o };
 function title() {
-  mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
+  unguide(); mode = 'title'; day = null; slot = 0; clearBub(); $('ord').innerHTML = ''; for (const id of ['prep', 'work', 'goal', 'cheer', 'hud']) $(id).hidden = true; document.body.classList.remove('p'); $('title').hidden = false; shut(); SFX.music('calm');
   const last = +store.get('bistro-last'), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); appBtn(); s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function fresh1() { demo = new S.Day(s); for (let i = 0; i < 1300; i++) demo.step(1 / 20); demo.ev.length = 0 }
@@ -212,7 +234,7 @@ function line(h) { const W = 320, H = 70, X = i => 8 + i * (W - 16) / Math.max(1
 
 /* ───── 조작 ───── */
 $('gear').onclick = () => { SFX.play('tap'); if (mode === 'play' && $('modal').hidden) menu() };
-$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { tab = t; seen = {}; page(); SFX.play('tap') } };
+$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { unguide(); tab = t; seen = {}; page(); SFX.play('tap') } };
 $('page').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); ACT[a](...r) };
 $('open').onclick = start; $('pause').onclick = () => { paused = !paused; ctl() }; $('spd').onclick = () => { speed = speed % fastest() + 1; set.speed = speed; applySet(); ctl() };
 addEventListener('pointerdown', () => SFX.wake(), true);
@@ -236,8 +258,8 @@ let last = 0, slowN = 0, frN = 0, rushT = 0; function frame(now) {
   requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.1, raw / 1000 || 0); last = now;
   if (set.q === 'auto' && raw < 400) { frN++; if (raw > 30) slowN++; if (frN >= 150) { if (slowN > 95 && autoQ > 0) { autoQ--; applySet() } frN = slowN = 0 } } // 느린 기기면 한 단계씩 가볍게
   if (mode === 'title') { for (let i = 0; i < 3; i++) demo.step(dt / 3); demo.ev.length = 0; view.sync(demo, dt, now); if (demo.over || demo.t > S.DAY_T - 6) { s = DEMO(); view.buildShop(s); fresh1() } }
-  else if (day) { const n = paused || !$('modal').hidden ? 0 : speed; for (let i = 0, k = day.closed ? 1 : .5; i < n * 2; i++) day.step(dt * k); events(); if (day) { if (hints[0] && day.t > hints[0][0]) { const h = hints.shift(); if (!(h[0] === 20 && seen.cmd)) toast(h[1], 5000) } view.sync(day, n ? dt * Math.min(n, 2) : 0, now); bubbles(); crew(); extra(); if ((rushT -= dt) < 0) { rushT = 4; if ($('modal').hidden) { const q = day.parties.filter(p => p.state === 'queue').length; SFX.music(q >= 3 || day.parties.some(p => p.state === 'rude') ? 'rush' : 'day') } } } } // 줄이 길면 음악도 바빠진다
-  else view.idle(s, dt);
+  else if (day) { const n = paused || !$('modal').hidden ? 0 : speed; for (let i = 0, k = day.closed ? 1 : .5; i < n * 2; i++) day.step(dt * k); events(); if (day) { if (hints[0] && day.t > hints[0][0]) { const h = hints.shift(); if (!(h[0] === 14 && seen.cmd)) toast(h[1], 5000) } view.sync(day, n ? dt * Math.min(n, 2) : 0, now); bubbles(); crew(); extra(); if ((rushT -= dt) < 0) { rushT = 4; if ($('modal').hidden) { const q = day.parties.filter(p => p.state === 'queue').length; SFX.music(q >= 3 || day.parties.some(p => p.state === 'rude') ? 'rush' : 'day') } } } } // 줄이 길면 음악도 바빠진다
+  else { view.idle(s, dt); aim() }
   if (mode === 'play') hud(); view.render();
 }
 function boot(h) {
