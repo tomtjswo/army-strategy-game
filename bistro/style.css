@@ -64,6 +64,13 @@ button:focus-visible{outline:3px solid #2c7fc0;outline-offset:2px}
 .pr{padding:10px 0;border-bottom:2px dotted var(--line)}.pr .row{border:0;padding:0}
 .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}.st button,.st div{border-radius:12px;background:#ffeccd;padding:6px 8px;text-align:left;font-size:15px;line-height:1.2}.st button{min-height:52px}.st small{display:block;font-size:13px;color:var(--mint)}.st button[disabled]{cursor:default}.st button[disabled] small{color:#a08672}
 .rl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}.rl button{height:44px;border-radius:11px;background:#f5e8d5;font-size:15px}.rl button.on{background:var(--ink);color:#fff}
+#tabs em{font-style:normal;font-size:13px;background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}
+.note{margin:4px 0 8px;font-size:15px;color:var(--soft);word-break:keep-all}
+.cv{background:#fff;border:2px solid var(--line);border-radius:6px;margin:10px 0 14px;padding:0 14px 12px;box-shadow:0 3px 0 #ead3b5}
+.cv header{display:flex;justify-content:space-between;align-items:baseline;margin:0 -14px;padding:7px 14px;font-size:17px;border-bottom:2px solid var(--line)}.cv small{font-size:13px;color:var(--soft)}
+.cv .id{display:flex;gap:12px;align-items:center;padding:10px 0 8px}.cv .id img{width:66px;height:66px;background:#ffe3a3;border:2px solid var(--line);flex:none}.cv b{font-weight:400}.cv .id b{font-size:20px}.cv p{margin:2px 0 0;font-size:15px;color:var(--soft);word-break:keep-all}
+.gs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:15px}.gs i{height:10px;border-radius:9px;background:#f5e8d5;overflow:hidden}.gs u{display:block;height:100%;background:var(--mint);border-radius:9px}
+.cv footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:15px;color:var(--soft);line-height:1.45}.cv footer b{font-size:18px;color:var(--ink)}
 #open{margin:8px 16px calc(12px + env(safe-area-inset-bottom,0px));height:56px;border-radius:18px;background:var(--red);color:#fff;font-size:23px;box-shadow:0 5px 0 var(--deep);flex:none}#open:active{transform:translateY(3px);box-shadow:0 2px 0 var(--deep)}
 
 #modal{position:fixed;inset:0;z-index:20;background:#43231a99;display:grid;place-items:center;padding:16px;overflow-y:auto}

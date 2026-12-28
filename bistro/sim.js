@@ -20,7 +20,7 @@ const DISH = {
 };
 const ST = { grill: { n: '불판', verb: '굽기', base: 60000, lv: 1 }, pot: { n: '냄비', verb: '끓이기', base: 60000, lv: 1 }, fry: { n: '튀김기', verb: '튀기기', base: 110000, lv: 2 }, oven: { n: '화덕', verb: '화덕 굽기', base: 380000, lv: 4 } };
 // [가로, 테이블 줄 수, 알바 정원, 하루 월세, 넓히는 값]
-const SIZE = [[8, 2, 2, 6000, 0], [8, 3, 3, 13000, 140000], [12, 3, 5, 28000, 360000], [12, 4, 7, 60000, 900000], [16, 4, 9, 110000, 2200000], [16, 5, 12, 180000, 5000000]];
+const SIZE = [[8, 2, 2, 10000, 0], [8, 3, 3, 17000, 140000], [12, 3, 5, 28000, 360000], [12, 4, 7, 60000, 900000], [16, 4, 9, 110000, 2200000], [16, 5, 12, 180000, 5000000]];
 const SIZE_N = ['골목 분식집', '동네 밥집', '소문난 식당', '번화가 레스토랑', '유명 맛집', '전설의 대식당'];
 const UP = {
   fire:   { n: '센 불',       d: '요리가 9% 빨리 익어요',            base: 50000,  g: 1.9, max: 5, lv: 1 },
@@ -43,19 +43,21 @@ const EVENT = {
   blog:   { n: '맛집 블로거 방문', d: '블로거의 별점은 다섯 배로 쳐요', m: 1 },
   fest:   { n: '동네 축제', d: '들뜬 손님들이 팁을 두 배로 줘요', m: 1.15 },
 };
-const NAMES = ['민지', '도윤', '하루', '서아', '지호', '보리', '유나', '태오', '솔이', '다온', '은찬', '수빈', '라희', '재이', '콩이', '나래', '준서', '별이', '로운', '초롱'];
+const NAMES = ['민지', '도윤', '하루', '서아', '지호', '보리', '유나', '태오', '솔이', '다온', '은찬', '수빈', '라희', '재이', '콩이', '나래', '준서', '별이', '로운', '초롱', '하준', '예나', '시우', '가을', '지안', '봄이', '유찬', '소율', '건우', '아라', '동하', '미소', '현우', '채린', '바다', '윤슬', '정우', '단비', '찬희', '루아'];
 const DAY_T = 135, TASK_N = { order: '주문받기', cook: '요리하기', take: '불에서 꺼내기', burnt: '탄 냄비 닦기', serve: '서빙하기', clear: '테이블 치우기', wash: '설거지', calm: '손님 달래기' };
 
 /* ───── 저장되는 상태 ───── */
 const mkStaff = (o = {}) => ({ id: Math.random().toString(36).slice(2, 8), name: pick(NAMES), cook: 1, speed: 1, hand: 1, role: 'all', look: Math.random() * 1e6 | 0, ...o });
 function fresh() {
   const s = { v: 1, day: 1, money: 60000, rating: 3, lv: 1, tables: 3, st: { grill: 1, pot: 1, fry: 0, oven: 0 }, up: {}, menu: { ramen: 1, pork: 1 }, off: {},
-    staff: [mkStaff({ name: '민지' })], boss: { cook: 3, speed: 3, hand: 3, look: 7 }, cands: [], ev: 'normal', hist: [], total: 0, best: 0 };
+    staff: [mkManager()], boss: { cook: 3, speed: 3, hand: 3, look: 7 }, cands: [], ev: 'normal', hist: [], total: 0, best: 0 };
   for (const k in UP) s.up[k] = 0;
-  newCands(s); return s;
+  s.cands = [mkCand(s), mkCand(s)]; return s;
 }
-const wage = p => 7500 + (p.cook + p.speed + p.hand) * 1200;
-const hireFee = p => 10000 + (p.cook + p.speed + p.hand) * 6000;
+// 매니저는 가족 같은 사이라 일당이 없고 계약 기간도 없다. 알바는 이력서에 적힌 일당(pay)과 일할 날(days)을 따른다
+const mkManager = () => mkStaff({ name: '민지', cook: 4, speed: 4, hand: 4, mgr: true });
+const wage = p => p.mgr ? 0 : p.pay;
+const fair = p => 5500 + [p.cook, p.speed, p.hand].reduce((a, v) => a + 1050 * Math.pow(v, 1.18), 0);
 const trainCost = l => Math.round(14000 * Math.pow(1.5, l - 1) / 1000) * 1000;
 const upCost = (k, l) => Math.round(UP[k].base * Math.pow(UP[k].g, l) / 1000) * 1000;
 const tableCost = n => Math.round(35000 * Math.pow(1.24, n - 3) / 1000) * 1000;
@@ -69,9 +71,27 @@ const plates = s => 6 + s.up.plate * 3;
 const menuOn = s => Object.keys(s.menu).filter(id => !s.off[id] && (!DISH[id].st || s.st[DISH[id].st] > 0));
 const staffMax = s => SIZE[s.lv - 1][2];
 const expect = s => Math.max(4, Math.round((1.5 + s.tables * 1.9) * (.25 + .25 * s.rating) * (1 + Math.min(s.day, 50) * .012) * (1 + s.up.ad * .1) * EVENT[s.ev].m));
+const TERMS = [3, 5, 7, 7, 10, 10, 14, 14, 20, 20, 30], KEEP = 2, BOX = 6; // 이력서는 이틀 동안, 여섯 장까지 둔다
+const INTRO = {
+  cook: ['라면 하나는 기가 막히게 끓여요', '요리 학원에 다니고 있어요', '집에서 밥은 제가 다 해요', '불 앞이 제일 편해요'],
+  speed: ['학교 계주 대표였어요', '걸음이 빨라서 배달도 해 봤어요', '가만히 있는 걸 못 견뎌요', '매일 아침 달리기를 해요'],
+  hand: ['손이 야무지다는 말을 자주 들어요', '카페에서 설거지를 맡았어요', '정리 정돈이 취미예요', '접시 네 장을 한 번에 들어요'],
+  low: ['처음이지만 열심히 할게요', '일찍 오고 늦게 갈게요', '이 집 단골이라 지원했어요', '용돈을 모으고 있어요'],
+};
+function mkCand(s) { // 실력도 부르는 일당도 제각각이라 잘 골라야 한다
+  const used = [...s.staff, ...(s.cands || [])].map(p => p.name), f = NAMES.filter(n => !used.includes(n)), t = Math.min(5.2, 1.2 + s.day / 13), r = () => clamp(Math.round(t + rnd(-1.4, 1.9) * (1 + t * .14)), 1, 9);
+  const p = mkStaff({ name: pick(f.length ? f : NAMES), cook: r(), speed: r(), hand: r(), days: pick(TERMS), keep: KEEP }), top = ['cook', 'speed', 'hand'].sort((a, b) => p[b] - p[a])[0];
+  p.pay = Math.round(fair(p) * rnd(.7, 1.4) / 500) * 500; p.intro = pick(INTRO[p[top] >= 2 && p[top] > (p.cook + p.speed + p.hand) / 3 ? top : 'low']); return p;
+}
+const applyP = s => clamp(.02 + .16 * s.rating, .1, .85); // 하루 세 번의 기회마다 이력서가 올 확률. 평점 1이면 18%, 3이면 50%, 5면 82%
 function newCands(s) {
-  const t = Math.min(6, 1 + s.day / 7), used = s.staff.map(p => p.name);
-  s.cands = [0, 1, 2].map(() => { const f = NAMES.filter(n => !used.includes(n)), name = pick(f.length ? f : NAMES); used.push(name); const r = () => clamp(Math.round(rnd(.6, t + .6)), 1, 7); return mkStaff({ name, cook: r(), speed: r(), hand: r() }) });
+  s.cands = s.cands.filter(p => --p.keep > 0); s.fresh = 0;
+  for (let i = 0; i < 3; i++) if (Math.random() < applyP(s)) { if (s.cands.length >= BOX) s.cands.shift(); s.cands.push(mkCand(s)); s.fresh++ }
+}
+function migrate(s) { // 매니저와 이력서가 없던 때의 저장
+  if (!s.staff.some(p => p.mgr)) { const m = s.staff[0]; if (m) { m.mgr = true; for (const k in STAT) m[k] = Math.max(4, m[k]) } else s.staff.push(mkManager()) }
+  for (const p of s.staff) if (!p.mgr && !p.pay) { p.pay = Math.round(fair(p) / 500) * 500; p.days = 20 }
+  if (s.cands.some(p => !p.pay)) { s.cands = []; newCands(s) } return s;
 }
 
 /* ───── 가게 배치. 칸 (x,z), z=0이 주방 벽, z=D-1이 문 쪽 ───── */
@@ -127,7 +147,7 @@ class Day {
     this.over = true; const s = this.s, l = this.led; l.wage = s.staff.reduce((a, p) => a + wage(p), 0); l.rent = SIZE[s.lv - 1][3];
     l.net = l.sales + l.tips - l.ing - l.wage - l.rent; s.money += l.net; s.total += l.sales + l.tips; s.best = Math.max(s.best, l.net);
     l.day = s.day; l.r1 = s.rating; s.hist.push([s.day, l.net, +s.rating.toFixed(2)]); if (s.hist.length > 30) s.hist.shift();
-    s.day++; const r = Math.random(); s.ev = s.day % 7 === 6 || s.day % 7 === 0 ? 'week' : s.day < 3 ? 'normal' : r < .14 ? 'rain' : r < .26 ? 'blog' : r < .36 ? 'fest' : 'normal'; newCands(s); this.emit('over', {});
+    s.day++; const r = Math.random(); s.ev = s.day % 7 === 6 || s.day % 7 === 0 ? 'week' : s.day < 3 ? 'normal' : r < .14 ? 'rain' : r < .26 ? 'blog' : r < .36 ? 'fest' : 'normal'; l.bye = []; for (const p of s.staff) if (!p.mgr && --p.days <= 0) l.bye.push(p.name); s.staff = s.staff.filter(p => p.mgr || p.days > 0); newCands(s); this.emit('over', {});
   }
 
   /* 손님 */
@@ -280,5 +300,5 @@ class Day {
   }
   moveBoss(x, z) { const b = this.boss, L = this.L; x = clamp(x, 0, L.W - 1); z = clamp(z, 0, L.D - 1); if (b.job || b.q.length || L.block.has(L.key(Math.round(x), Math.round(z)))) return false; b.path = route(L, [b.x, b.z], [x, z]); b.face = null; return true }
 }
-root.SIM = { DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, fresh, wage, hireFee, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
+root.SIM = { DISH, ST, SIZE, SIZE_N, UP, STAT, STAT_D, ROLE, EVENT, DAY_T, TASK_N, Day, fresh, migrate, applyP, wage, trainCost, upCost, tableCost, tableMax, stCost, slotMax, slotUsed, recipeCost, price, plates, menuOn, staffMax, expect, layout, clamp, mkStaff };
 })(typeof window === 'undefined' ? globalThis : window);

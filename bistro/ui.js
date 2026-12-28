@@ -7,7 +7,7 @@ let s, day = null, tab = 'shop', speed = 1, paused = false, view, moneyNow = 0, 
 
 /* ───── 저장: 하루 단위. 장사 중에 끄면 그날 아침부터 다시 ───── */
 const ok = o => o && o.v === 1 && o.staff && o.st && o.menu;
-function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (ok(o)) { const f = S.fresh(); return { ...f, ...o, up: { ...f.up, ...o.up }, st: { ...f.st, ...o.st } } } } catch (e) {} const h = window.claude?.hot?.data?.s; return ok(h) ? h : null }
+function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (ok(o)) { const f = S.fresh(); return S.migrate({ ...f, ...o, up: { ...f.up, ...o.up }, st: { ...f.st, ...o.st } }) } } catch (e) {} const h = window.claude?.hot?.data?.s; return ok(h) ? S.migrate(h) : null }
 function save() { if (!day) try { localStorage.setItem(KEY, JSON.stringify(s)) } catch (e) {} }
 let dawn = null; try { window.claude?.hot?.snapshot(() => ({ s: day ? dawn : s })) } catch (e) {}
 
@@ -26,6 +26,7 @@ const buyBtn = (act, cost, label = '사기', dis) => `<button class="buy" data-a
 const row = (ic, n, lv, d, btn) => `<div class="row"><img src="${view.icons[ic]}" alt=""><div><b>${n}${lv ? `<i>${lv}</i>` : ''}</b><p>${d}</p></div>${btn}</div>`;
 const upRow = (k, ic) => { const u = S.UP[k], l = s.up[k]; return row(ic, u.n, l ? l + '단계' : '', u.d, buyBtn('up:' + k, S.upCost(k, l), l ? '강화' : '사기', s.lv < u.lv ? `가게 ${u.lv}단계부터` : l >= u.max ? '최고예요' : '')) };
 const statBtns = (p, id) => `<div class="st">${Object.keys(S.STAT).map(k => { const l = p[k], c = S.trainCost(l); return `<button data-a="train:${id}:${k}" ${l >= 10 || s.money < c ? 'disabled' : ''} title="${S.STAT_D[k]}">${S.STAT[k]} ${l}<small>${l >= 10 ? '최고예요' : '↑ ' + short(c)}</small></button>` }).join('')}</div>`;
+const face = p => view.face(p.look, p.mgr ? 'mgr' : 'staff');
 const PAGE = {
   shop() { const L = s.lv, nx = S.SIZE[L], mx = S.tableMax(s);
     return (nx ? `<div class="row big"><div><b>${jo(S.SIZE_N[L], S.SIZE_N[L].endsWith('실') ? '로' : '으로', '로')} 넓히기</b><p>테이블 ${nx[0] / 4 * nx[1]}개까지, 알바 ${nx[2]}명까지. 월세는 하루 ${short(nx[3])}</p></div>${buyBtn('expand', nx[4], '넓히기')}</div>` : `<div class="row big"><div><b>전설의 대식당</b><p>더 넓힐 곳이 없어요. 동네에서 제일 큰 가게예요</p></div></div>`)
@@ -36,22 +37,23 @@ const PAGE = {
   menu() { return Object.entries(S.DISH).map(([id, d]) => { const l = s.menu[id], need = d.st && !s.st[d.st];
       if (!l) return row(id, d.n, '', `${won(d.price)}에 팔아요. 재료비 ${won(d.cost)}${d.st ? ', ' + S.ST[d.st].n + ' 필요' : ', 불이 필요 없어요'}`, buyBtn('learn:' + id, d.buy, '배우기', s.lv < d.lv ? `가게 ${d.lv}단계부터` : ''));
       const on = !s.off[id] && !need; return `<div class="pr">${row(id, d.n, l + '단계', `${won(S.price(s, id))}에 팔아요. 재료비 ${won(d.cost)}${need ? `. ${S.ST[d.st].n}부터 놓아 주세요` : ''}`, buyBtn('recipe:' + id, S.recipeCost(id, l), '연구', l >= 6 ? '최고예요' : ''))}<button class="buy ${on ? 'on' : 'alt'}" style="width:100%;margin-top:6px" data-a="off:${id}" ${need ? 'disabled' : ''}>${on ? '메뉴판에 있어요' : '메뉴판에서 뺐어요'}</button></div>` }).join('') },
-  crew() { const full = s.staff.length >= S.staffMax(s);
-    return `<h3>우리 알바 <small>${s.staff.length}/${S.staffMax(s)}명</small></h3>` + s.staff.map(p => `<div class="pr"><div class="row"><img src="${view.face(p.look, 'staff')}" alt=""><div><b>${p.name}</b><p>하루 일당 ${won(S.wage(p))}</p></div><button class="buy alt" data-a="fire:${p.id}" ${s.staff.length < 2 ? 'disabled' : ''}>${seen.fire === p.id ? '정말요?' : '내보내기'}</button></div>${statBtns(p, p.id)}<div class="rl">${Object.entries(S.ROLE).map(([k, n]) => `<button class="${p.role === k ? 'on' : ''}" data-a="role:${p.id}:${k}">${n}</button>`).join('')}</div></div>`).join('')
-      + `<h3>오늘 찾아온 지원자 <small>${full ? '가게를 넓히면 더 뽑을 수 있어요' : '매일 바뀌어요'}</small></h3>` + s.cands.map(p => `<div class="pr"><div class="row"><img src="${view.face(p.look, 'staff')}" alt=""><div><b>${p.name}</b><p>하루 일당 ${won(S.wage(p))}</p></div>${buyBtn('hire:' + p.id, S.hireFee(p), '뽑기', full ? '자리 없음' : '')}</div><div class="st">${Object.keys(S.STAT).map(k => `<div>${S.STAT[k]} ${p[k]}</div>`).join('')}</div></div>`).join('') },
+  crew() { const full = s.staff.length >= S.staffMax(s), left = p => p.days <= 1 ? '<span class="dn">오늘이 마지막 날</span>' : `${p.days}일 남음`, sum = s.staff.reduce((a, p) => a + S.wage(p), 0);
+    return `<h3>우리 식구 <small>${s.staff.length}/${S.staffMax(s)}명, 오늘 나갈 일당 ${won(sum)}</small></h3>` + s.staff.map(p => `<div class="pr"><div class="row"><img src="${face(p)}" alt=""><div><b>${p.name}${p.mgr ? '<i>매니저</i>' : ''}</b><p>${p.mgr ? '늘 함께하는 든든한 매니저. 일당이 없어요' : `일당 ${won(p.pay)}, ${left(p)}`}</p></div>${p.mgr ? '' : `<button class="buy alt" data-a="fire:${p.id}">${seen.fire === p.id ? '정말요?' : '해고'}</button>`}</div>${statBtns(p, p.id)}<div class="rl">${Object.entries(S.ROLE).map(([k, n]) => `<button class="${p.role === k ? 'on' : ''}" data-a="role:${p.id}:${k}">${n}</button>`).join('')}</div></div>`).join('')
+      + `<h3>들어온 이력서 <small>${s.cands.length}장</small></h3><p class="note">${full ? '정원이 꽉 찼어요. 가게를 넓히거나 자리를 비워야 뽑을 수 있어요.' : s.rating < 2.5 ? '평점이 낮아서 지원하는 사람이 적어요.' : s.rating >= 4 ? '평점이 좋아서 일하고 싶어 하는 사람이 많아요.' : '평점이 오르면 이력서가 더 많이 들어와요.'}</p>`
+      + (s.cands.length ? s.cands.map(p => `<article class="cv"><header>이력서<small>${p.keep <= 1 ? '오늘까지만 기다려요' : `${p.keep}일 동안 기다려요`}</small></header><div class="id"><img src="${face(p)}" alt=""><div><b>${p.name}</b><p>“${p.intro}”</p></div></div><div class="gs">${Object.keys(S.STAT).map(k => `<span>${S.STAT[k]}</span><i><u style="width:${p[k] * 10}%"></u></i><b>${p[k]}</b>`).join('')}</div><footer><div>일당 <b>${won(p.pay)}</b><br>일할 날 <b>${p.days}일</b></div><button class="buy" data-a="hire:${p.id}" ${full ? 'disabled' : ''}>${full ? '자리 없음' : '뽑기'}</button></footer></article>`).join('') : '<p class="note">오늘은 들어온 이력서가 없어요. 내일 다시 확인해 보세요.</p>') },
   me() { return `<div class="pr"><div class="row"><img src="${view.face(s.boss.look, 'boss')}" alt=""><div><b>사장님</b><p>일당이 없어요. 말풍선을 누르면 직접 가서 일해요</p></div></div>${statBtns(s.boss, 'boss')}</div>`
       + Object.keys(S.STAT).map(k => `<p style="margin:6px 0;font-size:15px">${S.STAT[k]}: ${S.STAT_D[k]}</p>`).join('') + `<h3>지금까지</h3><p style="margin:4px 0 10px">번 돈 ${short(s.total)}, 하루 최고 순이익 ${short(s.best)}</p>
       <div class="rl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-a="help">하는 법</button><button data-a="mute">소리 ${SFX.on ? '끄기' : '켜기'}</button><button data-a="reset">${seen.reset ? '다 지울까요?' : '처음부터'}</button></div>` },
 };
 function page(keep) { const p = $('page'), y = p.scrollTop; p.innerHTML = PAGE[tab](); p.scrollTop = keep ? y : 0; for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === tab);
-  const e = S.EVENT[s.ev], n = Math.round(S.expect(s) * 1.65); $('fore').innerHTML = `<b>${e.n}</b><span>${e.d}</span><span>예상 손님 ${n}명쯤</span>`; $('open').textContent = `${s.day}일차 장사 시작` }
+  const e = S.EVENT[s.ev], n = Math.round(S.expect(s) * 1.65); for (const b of $('tabs').children) if (b.dataset.t === 'crew') b.innerHTML = '알바' + (s.cands.length ? `<em>${s.cands.length}</em>` : ''); $('fore').innerHTML = `<b>${e.n}</b><span>${e.d}</span><span>예상 손님 ${n}명쯤</span>`; $('open').textContent = `${s.day}일차 장사 시작` }
 const ACT = {
   expand() { pay(S.SIZE[s.lv][4], () => { s.lv++; toast(`${jo(S.SIZE_N[s.lv - 1], '이', '가')} 됐어요!`) }, 1) }, table() { pay(S.tableCost(s.tables), () => s.tables++, 1) },
   up(k) { pay(S.upCost(k, s.up[k]), () => s.up[k]++, k === 'deco' || k === 'washer') }, st(k) { pay(S.stCost(k, s.st[k]), () => s.st[k]++, 1) },
   learn(k) { pay(S.DISH[k].buy, () => { s.menu[k] = 1; toast(`${S.DISH[k].n}, 이제 팔 수 있어요!`) }) }, recipe(k) { pay(S.recipeCost(k, s.menu[k]), () => s.menu[k]++) },
   off(k) { if (s.off[k]) delete s.off[k]; else if (S.menuOn(s).length > 1) s.off[k] = 1; else return toast('메뉴가 하나는 있어야 해요'); done() },
   train(id, k) { const p = id === 'boss' ? s.boss : s.staff.find(p => p.id === id); pay(S.trainCost(p[k]), () => p[k]++) }, role(id, k) { s.staff.find(p => p.id === id).role = k; done() },
-  hire(id) { const p = s.cands.find(p => p.id === id); pay(S.hireFee(p), () => { s.staff.push(p); s.cands = s.cands.filter(c => c !== p); toast(`${p.name} 알바가 들어왔어요!`) }) },
+  hire(id) { const p = s.cands.find(p => p.id === id); if (!p || s.staff.length >= S.staffMax(s)) return; s.cands = s.cands.filter(c => c !== p); s.staff.push(p); SFX.play('buy'); toast(`${p.name} 알바가 오늘부터 ${p.days}일 동안 일해요!`); done() },
   fire(id) { if (seen.fire !== id) { seen.fire = id; page(1); return } seen.fire = 0; s.staff = s.staff.filter(p => p.id !== id); done() },
   help() { intro() }, mute() { SFX.toggle(); page(1) }, reset() { if (!seen.reset) { seen.reset = 1; page(1); return } seen = {}; s = S.fresh(); moneyNow = s.money; tab = 'shop'; view.buildShop(s); save(); prep(); intro() },
 };
@@ -62,11 +64,11 @@ function prep() { day = null; document.body.classList.add('p'); $('prep').hidden
 /* ───── 장사 ───── */
 function start() {
   if (!S.menuOn(s).length) return toast('메뉴판에 올린 음식이 없어요'); dawn = JSON.parse(JSON.stringify(s)); view.clearDyn(); day = new S.Day(s); paused = false; ctl(); document.body.classList.remove('p'); $('prep').hidden = true; $('work').hidden = false; crew(1); size(); SFX.play('open');
-  if (s.day === 1) hints = [[1, '손님이 와요. 알바가 알아서 일하지만 혼자라 바빠요'], [14, '말풍선을 누르면 사장님이 대신 가서 해요. 한번 눌러 보세요!'], [45, '불 위 음식은 빨리 꺼내야 해요. 늦으면 타서 재료비를 날려요'], [75, '기다리다 지친 손님을 누르면 사장님이 달래 줘요']]; else hints = [];
+  if (s.day === 1) hints = [[1, '손님이 와요. 매니저가 알아서 일하지만 혼자라 바빠요'], [14, '말풍선을 누르면 사장님이 대신 가서 해요. 한번 눌러 보세요!'], [45, '불 위 음식은 빨리 꺼내야 해요. 늦으면 타서 재료비를 날려요'], [75, '기다리다 지친 손님을 누르면 사장님이 달래 줘요']]; else hints = [];
 }
 let hints = [], ch = '';
 function crew(force) { const h = day.actors.map(a => (a.job ? S.TASK_N[a.job.type] : a.boss ? '눌러서 시켜 주세요' : '할 일 찾는 중') + (a.boss && a.q.length ? ` +${a.q.length}` : '')); const k = h.join(); if (!force && k === ch) return; ch = k;
-  if (force) $('crew').innerHTML = day.actors.map(a => `<div class="cr ${a.boss ? 'boss' : ''}"><img src="${view.face(a.p.look, a.boss ? 'boss' : 'staff')}" alt=""><span>${a.boss ? '사장님' : a.p.name}<small></small></span></div>`).join(''); [...$('crew').querySelectorAll('small')].forEach((e, i) => e.textContent = h[i]) }
+  if (force) $('crew').innerHTML = day.actors.map(a => `<div class="cr ${a.boss ? 'boss' : ''}"><img src="${a.boss ? view.face(a.p.look, 'boss') : face(a.p)}" alt=""><span>${a.boss ? '사장님' : a.p.name}<small></small></span></div>`).join(''); [...$('crew').querySelectorAll('small')].forEach((e, i) => e.textContent = h[i]) }
 const ctl = () => { $('pause').textContent = paused ? '계속' : '멈춤'; $('pause').classList.toggle('on', paused); $('spd').textContent = speed + '배속' };
 const SAY = { stove: '비어 있는 조리대가 없어요', plate: '깨끗한 그릇이 없어요. 설거지부터!', taken: '알바가 벌써 하고 있어요', full: '할 일이 너무 많이 밀렸어요', mine: '지금 하고 있어요' };
 function order(k) { if (!day || !k) return; const r = day.command(k); if (r === 'ok') { SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); toast(SAY[r]) } }
@@ -106,14 +108,14 @@ function settle() {
   $('modal').innerHTML = `<div role="dialog" aria-modal="true" aria-label="하루 정산"><h2>${l.day}일차 정산</h2><p>손님 ${l.guests}명 가운데 ${l.served}명이 먹고 갔어요.${lose ? ` ${lose}명은 기다리다 떠났어요.` : ''}${left > 0 ? ` ${left}명은 마감 때문에 못 들어왔어요.` : ''}</p>
   <div class="stars">${svg('star')}<b>${l.r1.toFixed(2)}</b><span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}</span></div><div class="rv">${rv.map(r => `<div>${r[2] ? '블로거: ' : ''}${r[1]}${stars(r[0])}</div>`).join('')}</div>
   <div class="bill"><div>음식 판 돈<b>${won(l.sales)}</b></div><div>팁<b>${won(l.tips)}</b></div><div class="m"><span>재료비${l.waste ? ` <small>태우거나 버린 것 ${won(l.waste)}</small>` : ''}</span><b>${won(-l.ing)}</b></div><div class="m">알바비<b>${won(-l.wage)}</b></div><div class="m">가게 월세<b>${won(-l.rent)}</b></div><div class="sum ${l.net < 0 ? 'm' : ''}">오늘 남은 돈<b>${won(l.net)}</b></div></div>
-  ${s.money < 0 ? `<p class="dn">빚이 ${won(-s.money)} 있어요. 갚을 때까지는 새로 살 수 없어요. 알바비를 줄이고 직접 뛰어 보세요.</p>` : ''}<button class="cta" id="next">${s.day}일차 준비하기</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.play('tap'); $('modal').hidden = true; view.clearDyn(); prep() }; $('next').focus({ preventScroll: true });
+  ${l.bye.length ? `<p>${l.bye.join(', ')} 알바가 약속한 날을 다 채우고 떠났어요.</p>` : ''}${s.fresh ? `<p>새 이력서가 ${s.fresh}장 들어왔어요.</p>` : '<p>오늘은 새 이력서가 없어요.</p>'}${s.money < 0 ? `<p class="dn">빚이 ${won(-s.money)} 있어요. 갚을 때까지는 새로 살 수 없어요. 알바비를 줄이고 직접 뛰어 보세요.</p>` : ''}<button class="cta" id="next">${s.day}일차 준비하기</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.play('tap'); $('modal').hidden = true; view.clearDyn(); prep() }; $('next').focus({ preventScroll: true });
 }
 function intro() {
-  $('modal').innerHTML = `<div role="dialog" aria-modal="true" aria-label="하는 법"><h2>사장님, 어서 오세요!</h2><p>작은 분식집과 알바 한 명으로 시작해요. 알바는 스스로 일하고, 바쁠 때는 사장님이 도와주면 돼요.</p><div class="how"><div>${svg('order')}<span>말풍선을 누르면 사장님이 가서 그 일을 해요. 여러 개를 미리 눌러 둘 수도 있어요</span></div><div>${svg('take')}<span>다 익은 음식은 얼른 꺼내요. 타면 재료비가 날아가요</span></div><div>${svg('wash')}<span>깨끗한 그릇이 없으면 요리를 못 해요</span></div><div style="color:#ffb21f">${svg('star')}<span style="color:var(--ink)">맛있고 빠르면 평점이 올라 손님이 늘어요. 손님이 늘면 그만큼 바빠져요</span></div></div><button class="cta" id="next">시작할게요</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.wake(); SFX.play('tap'); $('modal').hidden = true };
+  $('modal').innerHTML = `<div role="dialog" aria-modal="true" aria-label="하는 법"><h2>사장님, 어서 오세요!</h2><p>작은 분식집과 솜씨 좋은 매니저 한 명으로 시작해요. 매니저와 알바는 스스로 일하고, 바쁠 때는 사장님이 도와주면 돼요.</p><div class="how"><div>${svg('order')}<span>말풍선을 누르면 사장님이 가서 그 일을 해요. 여러 개를 미리 눌러 둘 수도 있어요</span></div><div>${svg('take')}<span>다 익은 음식은 얼른 꺼내요. 타면 재료비가 날아가요</span></div><div>${svg('wash')}<span>깨끗한 그릇이 없으면 요리를 못 해요</span></div><div style="color:#ffb21f">${svg('star')}<span style="color:var(--ink)">맛있고 빠르면 평점이 올라 손님이 늘어요. 손님이 늘면 그만큼 바빠져요</span></div></div><button class="cta" id="next">시작할게요</button></div>`; $('modal').hidden = false; $('next').onclick = () => { SFX.wake(); SFX.play('tap'); $('modal').hidden = true };
 }
 
 /* ───── 조작 ───── */
-$('tabs').onclick = e => { const t = e.target.dataset.t; if (t) { tab = t; seen = {}; page(); SFX.play('tap') } };
+$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { tab = t; seen = {}; page(); SFX.play('tap') } };
 $('page').onclick = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); ACT[a](...r) };
 $('open').onclick = start; $('pause').onclick = () => { paused = !paused; ctl() }; $('spd').onclick = () => { speed = speed % 3 + 1; ctl() };
 addEventListener('pointerdown', () => SFX.wake(), true);
