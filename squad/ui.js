@@ -193,9 +193,12 @@ ${oth && !S.hs[r].fr ? `<p class="cost${can ? '' : ' no'}">강화석 ${C.fmt(cos
 <div class="acts stick">${oth ? `<button class="pick" data-a="cswap" ${can && !busyT ? '' : 'disabled'}>${busyT ? '시련 중이에요' : S.hs[r].fr ? '무료로 바꾸기' : can ? '이 클래스로 바꾸기' : '재화가 모자라요'}</button>` : t ? `<button class="pick" data-a="tgo" data-r="${r}" ${ok && !busyT ? '' : 'disabled'}>${busyT ? '시련 중이에요' : ok ? j ? '혼자 도전하기' : nm(1) + ' 도전하기' : 'Lv ' + C.JOB.CUT[t] + '부터'}</button>` : ''}<button data-a="close">닫기</button></div>`;
   const c = $('towc'); if (c && window.LandArt) { const L = new LandArt.Land(); L.build(LandArt.scene(1e6 + t), 300, 84, 66, 7); L.draw(30, 1); c.width = 300; c.height = 84; c.getContext('2d').drawImage(L.c, 0, 0) }
 }
+/* 전직 시련 동안에는 메뉴와 화면 아래쪽을 잠근다. 그만하기·지도·배속만 누를 수 있다 */
+const inJob = () => !!B.trial && !B.trial.climb && !B.trial.hour;
+function jobLock() { const on = inJob(); if ($('tabs').inert === on) return; ['team', 'cool', 'tabs', 'page'].forEach(i => $(i).inert = on); $('app').classList.toggle('jl', on) }
 /* 시련을 시작하고, 끝나면 하던 사냥으로 돌아간다 */
 function tryJob(r) {
-  if (B.trial || !C.canTry(S, r)) return; ACTS.close(); B0 = B; B = new C.Trial(S, r); B.trial.cl = S.hs[r].job ? C.clsOf(S, r) : tcl; acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log(`${C.jobName(S, r)}의 시련! 혼자 이겨야 해요`, 5000); dirty = true; hud();
+  if (B.trial || !C.canTry(S, r)) return; ACTS.close(); B0 = B; B = new C.Trial(S, r); B.trial.cl = S.hs[r].job ? C.clsOf(S, r) : tcl; acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log(`${C.jobName(S, r)}의 시련! 혼자 이겨야 해요`, 5000); speedBox(false); draw(); hud();
 }
 /* 무한의 탑: 지거나 그만할 때까지 오른다 */
 function goClimb() { if (B.trial || !C.towerOpen(S)) return; ACTS.close(); B0 = B; B = new C.Climb(S); acc = 0; $('quit').hidden = false; SD.music(S.stage, true); log('무한의 탑! 질 때까지 올라가요', 5000); draw(); hud() }
@@ -207,7 +210,7 @@ function endClimb(stop) {
 }
 function onClimb(e) {
   const n = B.floor, boss = n % 10 === 0;
-  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = '무한의 탑'; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>무한의 탑</small><b>${n}층</b><span>질 때까지 올라가요</span>`; c.className = 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1000) }
+  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = '무한의 탑'; banOff(); const c = $('card'); c.innerHTML = `<small>무한의 탑</small><b>${n}층</b><span>질 때까지 올라가요</span>`; c.className = 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1000) }
   if (e.e === 'wave' && boss) { banner(`${n}층 보스!`, '#ffb1a0', 1000); snd('last') }
   if (e.e === 'floor') { banner(e.up ? `${e.n}층! 모두 +1%` : e.jump > 1 ? `${e.jump}층 점프! ${e.n}층` : `${e.n}층 통과`, e.up ? '#8dffb0' : '#ffe36e', 900); snd(e.up ? 'level' : 'wave') }
   if (e.e === 'fail') banner(e.late ? '시간 초과' : '쓰러졌어요', '#ff9a8a');
@@ -222,7 +225,7 @@ function endHour(stop) {
 }
 const sandHud = () => { const t = Math.ceil(B.sand), e = $('waves').querySelector('.sand i'); $('round').textContent = B.phase === 'end' ? B.won ? '성공!' : '실패' : `${t}초`; $('round').classList.toggle('dn1', t <= 10); if (e) { e.style.width = B.sand / C.SAND[1] * 100 + '%'; $('waves').lastChild.textContent = B.guard ? '파수꾼' : `${Math.min(B.killed, B.need)}/${B.need}` } };
 function onHour(e) {
-  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `시간의 탑 ${B.floor}층`; $('waves').innerHTML = '<span class="sand"><i></i></span><small></small>'; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>시간의 탑</small><b>${B.floor}층</b><span>잡으면 모래가 차고, 쓰러지면 줄어요</span>`; c.className = 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1800) }
+  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `시간의 탑 ${B.floor}층`; $('waves').innerHTML = '<span class="sand"><i></i></span><small></small>'; banOff(); const c = $('card'); c.innerHTML = `<small>시간의 탑</small><b>${B.floor}층</b><span>잡으면 모래가 차고, 쓰러지면 줄어요</span>`; c.className = 'on'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1800) }
   if (e.e === 'guard') { banner('시간의 파수꾼!', '#7ae8e0', 1400); snd('last') }
   if (e.e === 'sand') banner(`모래 -${e.d}초`, '#ffb1a0', 900);
   if (e.e === 'clear') banner(`${B.floor}층 성공!`, '#8dffb0', 2000);
@@ -411,18 +414,20 @@ const ACTS = {
   cback: () => { let raw, n; try { raw = localStorage.getItem(BKEY); n = C.load(raw) } catch (e) { return ask('되살리기', '남겨 둔 저장을 읽지 못했어요.', '확인', () => { }, '') } ask('이 저장으로 바꿀까요?', `${sumUp(n)}. 지금 저장(${sumUp(S)})은 대신 남겨 둬요.`, '되살리기', () => { backup(JSON.stringify(S)); n.t = Date.now(); begin(n); save(); if (CL) CL.now() }) },
   mno: () => { $('modal').hidden = true }, myes: () => { $('modal').hidden = true; const f = mcb; mcb = null; f && f() }
 };
-document.addEventListener('click', e => { if (spOpen && !e.target.closest('#spbox,#sp')) speedBox(false); const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'), nm = a && !a.disabled && a.dataset.a; if (t) snd('tab'); else if (e.target.id === 'mapw') { snd('close'); ACTS.close() } else if (nm && BTN[nm] !== '') snd(BTN[nm] || 'tap'); if (t) { tab = t.dataset.t; swap = swr = ''; info = ''; mapS = 0; news = false; tow = ''; cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
+document.addEventListener('click', e => { if (inJob() && e.target.id === 'side') return log('시련이 끝나면 누를 수 있어요', 2500); if (spOpen && !e.target.closest('#spbox,#sp')) speedBox(false); const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]'), nm = a && !a.disabled && a.dataset.a; if (t) snd('tab'); else if (e.target.id === 'mapw') { snd('close'); ACTS.close() } else if (nm && BTN[nm] !== '') snd(BTN[nm] || 'tap'); if (t) { tab = t.dataset.t; swap = swr = ''; info = ''; mapS = 0; news = false; tow = ''; cur = 0; sheet(); draw(); $('page').scrollTop = 0 } else if (a && !a.disabled) ACTS[a.dataset.a](a.dataset) });
 document.addEventListener('input', e => { const i = e.target.id; if (i === 'vs' || i === 'vm') { SD.change(i[1], +e.target.value); $('n' + i[1]).textContent = e.target.value } });
 document.addEventListener('change', e => { const i = e.target.id; if (i === 'snd' || i === 'sq') { SD.change(i === 'snd' ? 'on' : 'q', e.target.checked ? 1 : 0); setTimeout(() => { const m = $('smsg'); if (m) m.textContent = SD.set.on ? sndMsg() : ''; ['vs', 'vm'].forEach(k => { if ($(k)) $(k).disabled = !SD.set.on }); document.querySelectorAll('.stest button').forEach(b => b.disabled = !SD.set.on); snd('ok') }, 120); return } else if (i === 'vs') return snd('ok'); else if (i === 'shadow') S.set[i] = e.target.checked ? 1 : 0; else if (i === 'auto') S.set.auto = +e.target.value; else return; save() });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) ACTS.mno(); else if (cur) ACTS.close() } });
 
 /* 전투 소식 */
 let wonAt = 0, cardT; const rounds = done => { const W = B.waves, n = done ? W + 1 : B.wave, boss = B.trial || S.stage % C.AREA === 0; $('round').textContent = done ? '클리어!' : n ? `라운드 ${n}/${W}` : '이동 중'; $('waves').innerHTML = Array.from({ length: W }, (_, i) => `<i class="${i + 1 < n ? 'ok' : i + 1 === n ? 'now' : ''}${i === W - 1 ? boss ? ' end boss' : ' end' : ''}"></i>`).join('') };
-let banT; const banner = (t, c, ms = 1400) => { const b = $('banner'); b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), ms) };
+let banT; const cardOff = () => { const k = $('card'); clearTimeout(cardT); k.classList.add('cut'); k.classList.remove('on'); void k.offsetWidth; k.classList.remove('cut') }, banOff = () => { const b = $('banner'); clearTimeout(banT); b.classList.add('cut'); b.classList.remove('on'); void b.offsetWidth; b.classList.remove('cut') }; const banner = (t, c, ms = 1400) => { const b = $('banner'), k = $('card');
+  if (k.classList.contains('on')) { if (k.classList.contains('tw')) return; cardOff() } // 제목과 알림이 겹치지 않게: 탑 결과는 끝까지 보여 주고, 다른 제목은 바로 치운다
+  b.textContent = t; b.style.color = c; b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), ms) };
 function onTrial(e) {
   if (B.trial.climb) return onClimb(e); if (B.trial.hour) return onHour(e);
   const { r, t } = B.trial, nm = C.JOB.nm(r, t, B.trial.cl);
-  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `${nm} 시련`; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>전직 시련</small><b>${C.JOB.TRIAL[t].n}</b><span>${nm}에 도전</span>`; c.className = 'on boss'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1450) }
+  if (e.e === 'start') { $('stage').textContent = '탑'; $('land').textContent = `${nm} 시련`; banOff(); const c = $('card'); c.innerHTML = `<small>전직 시련</small><b>${C.JOB.TRIAL[t].n}</b><span>${nm}에 도전</span>`; c.className = 'on boss'; clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), 1450) }
   if (e.e === 'wave') banner(B.wave === B.waves ? C.JOB.TRIAL[t].boss[0] + ' 등장!' : `라운드 ${B.wave}`, B.wave === B.waves ? '#ffb1a0' : '#fff6e6', 1100); if (e.e === 'clear') banner('시련 통과!', '#ffe36e', 1900); if (e.e === 'fail') banner(e.late ? '시간 초과' : '쓰러졌어요', '#ff9a8a'); if (e.e === 'roar' && e.rage) banner(e.txt, '#ff8a7a', 1500);
   if (e.e === 'wave' || e.e === 'start' || e.e === 'clear') rounds(e.e === 'clear'); if (e.e === 'wave') snd(B.wave === B.waves ? 'last' : 'wave'); SD.ev(e, C.MELEE);
 }
@@ -432,7 +437,7 @@ function on(e) {
   if (e.e === 'level') { { const n = e.sk || []; log(n.length ? `<span class="up1">${C.ROLE[e.r].name} Lv ${e.lv}! 새 스킬: ${n.map(k => k.n).join(', ')}</span>` : `<span class="up1">${C.ROLE[e.r].name} 레벨 업! 이제 Lv ${e.lv}</span>`, n.length ? 7000 : 4000); } B.refresh(); dirty = true }
   if (e.e === 'clear') { banner(`${C.stageName(e.stage)} 클리어!`, '#ffe36e', 1700); save(); wonAt = e.stage }
   if (e.e === 'fail') { banner(e.late ? '시간 초과, 다시 도전!' : '전멸, 다시 도전!', '#ff9a8a') }
-  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; $('banner').classList.remove('on'); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
+  if (e.e === 'start') { if (wonAt && e.stage === wonAt + 1) { save(); CL && CL.soon() } wonAt = 0; const s = e.stage, boss = s % C.AREA === 0, nm = window.LandArt ? LandArt.scene(s).n : C.theme(s).n; $('stage').textContent = C.stageName(s); $('land').textContent = nm; banOff(); const c = $('card'); c.innerHTML = `<small>${C.lost(S) ? `다시 도전 ${C.lost(S) + 1}번째` : boss ? '보스 스테이지' : '스테이지'}</small><b>${C.stageName(s)}</b><span>${nm}</span>`; c.className = boss ? 'on boss' : 'on'; const ce = climbEnd; climbEnd = ''; if (ce) { c.innerHTML = ce; c.className = 'on tw' } clearTimeout(cardT); cardT = setTimeout(() => c.classList.remove('on'), ce ? 2600 : 1450) }
   if (e.e === 'wave') { const last = B.wave === C.WAVES, boss = S.stage % C.AREA === 0; banner(last ? boss ? '보스 등장!' : '마지막 라운드' : `라운드 ${B.wave}`, last ? '#ffb1a0' : '#fff6e6', 1000); if (B.mon.some(m => m.gold)) { banner('황금 젤리 등장!', '#ffe36e', 1500); snd('level') } }
   if (e.e === 'gold') { log(`<span class="up1">황금 젤리! 강화석 ${C.fmt(e.stones)}, 가루 ${C.fmt(e.dust)}, 장비</span>`, 4500); snd('reward') }
   if (mapS && e.e === 'start') { if (mapS === e.stage - 1) { mapS = e.stage; mapA = C.tierOf(mapS) } sheet() }
@@ -442,7 +447,7 @@ function on(e) {
   if (e.e === 'start') SD.music(e.stage, false); else if (e.e === 'roar') SD.music(S.stage, true); else if (e.e === 'wave') snd(B.wave === C.WAVES ? 'last' : 'wave'); else if ((e.e === 'clear' || e.e === 'fail') && SD.boss) SD.music(e.stage || S.stage, false);
   SD.ev(e, C.MELEE);
 }
-let hudT = 0; const hud = () => { $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); speedBtn(); tabs(); if (B.trial && B.trial.hour) sandHud(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=try]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower(); if ($('modal').hidden && B.phase !== 'end') callHour() } };
+let hudT = 0; const hud = () => { jobLock(); $('stones').textContent = C.fmt(S.stones); $('dust').textContent = C.fmt(S.dust); team(); cool(); speedBtn(); tabs(); if (B.trial && B.trial.hour) sandHud(); needs(); dmLive(); if (tab === 'skill') cds(); if (mapS && $('mapnow')) $('mapnow').textContent = nowTxt(); document.querySelector('#tabs [data-t=try]').classList.toggle('new', C.opened(S).some(r => C.canTry(S, r))); if (!halt && !busy && !mapS && !B.trial && !tow && !cur && !info && $('modal').hidden) { meet(); if ($('modal').hidden && B.phase !== 'end') callJob(); if ($('modal').hidden && B.phase !== 'end') callTower(); if ($('modal').hidden && B.phase !== 'end') callHour() } };
 /* 위쪽 줄: 싸우는 동료마다 얼굴, 레벨, 경험치 */
 /* 전투 화면 아래: 동료마다 낀 스킬 아이콘. 쓰면 어두워졌다가 대기 시간이 지난 만큼 아래부터 다시 차오른다 */
 let coolK = ''; function cool() {

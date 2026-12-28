@@ -297,3 +297,6 @@ body{font-size:16px}button{font-size:16px}#log{font-size:14.500px;line-height:21
 @media(max-width:480px){.opt.now button{padding-inline:7px}.opt.now button span{letter-spacing:-1px}.opt.now button small{font-size:11px}.lk{margin-right:3px}}
 @container (max-height:100px){#anvil h2{font-size:14px!important;line-height:1.15;letter-spacing:-.6px;inset:auto 6px 42% 44%!important;padding-bottom:1px}#anvil #res{inset:60% 6px auto 44%;font-size:13px!important;line-height:1.2;padding-top:0}}
 @media(max-width:480px) and (max-height:700px){.rng.lkd>span:first-child,.rng.lkd br{display:none}#app[data-tab=forge] #page{gap:5px;padding-block:6px}.opt.now button small{display:none}}
+#card.cut,#banner.cut{transition:none!important}
+.jl :is(#tabs,#page){opacity:.4}
+@media(max-width:374px) and (max-aspect-ratio:1/1){.jl:not([data-tab=forge],[data-tab=skill]) #card{padding-top:14px!important}}
