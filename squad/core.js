@@ -96,7 +96,7 @@ function fresh() {
   const eq = {}; ROLES.forEach(r => { eq[r] = {}; SLOTS.forEach(s => eq[r][s] = null) });
   const sk = {}; ROLES.forEach(r => sk[r] = [SLIST[r][0].id]);
   const hs = {}; ROLES.forEach(r => hs[r] = { lv: 1, exp: 0, job: 0, free: 0 });
-  return { v: 1, bal: 4, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, tt: 0, sp: 0, htn: 0, kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, gear: 1, safe: 0, snd: 1, shadow: 1 } };
+  return { v: 1, bal: 4, sk, hs, sq: ['tank', 'bow'], met: ['tank', 'bow'], all4: 0, lv: 1, stage: 1, stones: 0, dust: 0, bag: [], eq, nid: 1, dry: 0, tower: 0, twn: 0, tt: 0, sp: 0, htn: 0, ns: [], kps: 0, kills: 0, broken: 0, t: Date.now(), set: { auto: -1, gear: 1, safe: 0, snd: 1, shadow: 1 } };
 }
 /* 지금까지 함께하는 캐릭터. all4: 네 명으로 시작했던 옛 저장은 그 넷을 그대로 쓴다. kept: 합류가 늦춰지기 전에 이미 함께하던 동료 */
 const isOpen = (S, r) => S.stage >= OPEN[r] || !!S.all4 && ROLE4.includes(r) || !!S.kept && S.kept.includes(r), opened = S => ROLES.filter(r => isOpen(S, r)), lvOf = (S, r) => S.hs[r].lv;
@@ -252,7 +252,9 @@ const learned = (S, r) => SLIST[r].filter(k => canUse(S, k));
 const passive = (S, r) => { const p = { au: {} }, ci = clsInfo(S, r); if (ci) for (const q in ci.ps || {}) p[q] = ci.ps[q]; learned(S, r).forEach(k => { for (const q in k.ps || {}) if (q === 'au') for (const a in k.ps.au) p.au[a] = (p.au[a] || 0) + k.ps.au[a]; else p[q] = (p[q] || 0) + k.ps[q] }); return p };
 /* 주력기는 캐릭터마다 하나만 낀다. mainAt: 지금 낀 주력기의 칸(없으면 -1) */
 const mainAt = (S, r) => S.sk[r].findIndex(id => SKILL[id].main);
-function learn(S, r, had) { const n = learned(S, r).filter(k => !had.includes(k)); n.forEach(k => { if (!k.ps && S.sk[r].length < SMAX && !S.sk[r].includes(k.id) && !(k.main && mainAt(S, r) >= 0)) S.sk[r].push(k.id) }); return n }
+function learn(S, r, had) { const n = learned(S, r).filter(k => !had.includes(k)); n.forEach(k => { if (!k.ps && S.sk[r].length < SMAX && !S.sk[r].includes(k.id) && !(k.main && mainAt(S, r) >= 0)) S.sk[r].push(k.id); if (!S.ns.includes(k.id)) S.ns.push(k.id) }); return n }
+/* 새로 배웠는데 스킬 탭에서 아직 안 본 스킬. r 은 직업, ps 는 패시브만(1) 또는 쓰는 스킬만(0) */
+const unseen = (S, r, ps) => S.ns.filter(id => { const k = SKILL[id]; return k && isOpen(S, k.job) && canUse(S, k) && (!r || k.job === r) && (ps === undefined || !!k.ps === !!ps) });
 /* 전직: 다음 차수(없으면 0), 도전할 수 있는지, 이름 */
 const nextJob = (S, r) => S.hs[r].job < 4 ? S.hs[r].job + 1 : 0, canTry = (S, r) => { const t = nextJob(S, r); return !!t && isOpen(S, r) && lvOf(S, r) >= JOB.CUT[t] }, jobName = (S, r) => JOB.nm(r, S.hs[r].job, S.hs[r].cl);
 /* 전직시키고 새로 배운 스킬을 돌려준다. 주력기는 칸이 꽉 차 있으면 out 과 바꾸라고 알려 준다 */
@@ -264,7 +266,7 @@ function promote(S, r, cl) { // 1차 전직 때 고른 갈래(cl)가 끝까지 �
 const swapCost = (S, r) => { if (S.hs[r].fr) return { stones: 0, dust: 0 }; const m = Math.pow(1.06, lvOf(S, r) - 15) * JOB.SWAP[S.hs[r].job], q = x => { const z = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); return Math.round(x / z) * z }; return { stones: q(SWAPC[0] * m), dust: q(SWAPC[1] * m) } };
 function swapClass(S, r, cl) {
   const h = S.hs[r], c = swapCost(S, r); if (!h.job || !JOB.CLS[r][cl] || cl === clsOf(S, r) || S.stones < c.stones || S.dust < c.dust) return false;
-  S.stones -= c.stones; S.dust -= c.dust; delete h.fr; h.cl = cl; S.sk[r] = S.sk[r].map(id => SKILL[id].cl === undefined ? id : id.slice(0, 3) + (cl || '')); return true;
+  S.stones -= c.stones; S.dust -= c.dust; delete h.fr; h.cl = cl; const mv = id => SKILL[id].job !== r || SKILL[id].cl === undefined ? id : id.slice(0, 3) + (cl || ''); S.sk[r] = S.sk[r].map(mv); S.ns = S.ns.map(mv); return true;
 }
 function setSkill(S, id, at) { // 넣기·빼기. at 이 있으면 그 칸과 바꾼다
   const k = SKILL[id]; if (!k || k.ps || !canUse(S, k)) return false; const a = S.sk[k.job], i = a.indexOf(id);
@@ -629,6 +631,7 @@ function load(raw) {
     const a = S.sk[r], ms = a.filter(id => SKILL[id].main); if (ms.length < 2) return; const best = ms.reduce((x, y) => SKILL[y].lv > SKILL[x].lv ? y : x), L = learned(S, r).filter(k => !k.ps && !k.main && !a.includes(k.id)).sort((x, y) => y.lv - x.lv);
     S.sk[r] = a.map(id => SKILL[id].main && id !== best ? (L.shift() || {}).id : id).filter(Boolean);
   });
+  if (Array.isArray(d.ns)) S.ns = [...new Set(d.ns)].filter(id => SKILL[id] && canUse(S, SKILL[id]));
   const t = d.set || {}; S.set = { auto: I(num(t.auto, -1, 2, -1)), gear: t.gear ? 1 : 0, safe: t.safe ? 1 : 0, snd: t.snd ? 1 : 0, shadow: t.shadow === 0 ? 0 : 1 };
   if (d.grit && typeof d.grit === 'object') S.grit = { s: I(num(d.grit.s, 1, 9999, 1)), n: I(num(d.grit.n, 0, 9999, 0)) };
   if (d.bal >= 2 && d.bal <= 4) { const z = d.ez; if (z && typeof z === 'object') S.ez = { s: I(num(z.s, 1, 9999, 1)), h: num(z.h, .02, 1, 1), a: num(z.a, .02, 1, 1) }; if (d.bal === 2 && S.stage > 30) { const e = ease(S, S.stage); S.ez = { s: S.stage, h: e[0] * SOFT, a: e[1] * SOFT } } } else S.ez = easeFor(S); // 2.20까지의 저장: 보통 스테이지가 세진 만큼 덜어 주고 100 스테이지에 걸쳐 돌아온다
@@ -641,6 +644,6 @@ function fmt(n) {
   const u = ['', '만', '억', '조', '경', '해', '자', '양']; let i = 0, x = n; while (x >= 1e4 && i < u.length - 1) { x /= 1e4; i++ }
   return x >= 1e4 ? n.toExponential(1).replace('e+', 'e') : (x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x)) + u[i];
 }
-const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, golden, GOLD, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
+const api = { SPDS, HOUR_AT, HOUR_OPEN, HPOW, HFL, SAND, hourOpen, hourMax, speedOf, setSpeed, Hour, CURVE, EDGE, edge, lost, bonus, MSK, passive, Climb, towerUp, towerOpen, TOWER_OPEN, JOB, canUse, nextJob, canTry, KPOW, clsOf, clsInfo, lookOf, jobSk, skList, swapCost, swapClass, jobName, promote, Trial, TPOW, ROLE4, OPEN, SQUAD, MELEE, formation, isOpen, opened, lvOf, setSquad, BOSS, SKILL, SLIST, SMAX, SICON: SK.SICON, unseen, learned, setSkill, mainAt, ROLES, ROLE, SLOTS, SLOT, RAR, TIER, TCOL, NOUN, innate, OPT, optMul, optMax, GRADE, OK, BOOM, MAXP, BAG, AREA, WAVES, LIMIT, GAP, THEMES, POS, mlv, tierOf, tierLv, theme, tierName, stageName, fresh, itemName, itemStats, score, better, tidy, SAFE, upCost, reinCost, enchCost, scrap, refund, salvage, makeItem, addItem, dismantle, canWear, equip, autoEquip, reinforce, enchant, choose, heroStats, needExp, addExp, catchUp, reward, golden, GOLD, offline, ACT, Battle, load, encode, decode, fmt, equipped, find, owner };
 if (typeof module !== 'undefined') module.exports = api; else g.Core = api;
 })(this);

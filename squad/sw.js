@@ -1,5 +1,5 @@
 /* 블록 스쿼드 오프라인 저장. 파일을 고치면 N과 index.html의 ?v= 숫자를 함께 올린다 */
-const N = 57, V = 'squad-' + N, v = '?v=' + N;
+const N = 58, V = 'squad-' + N, v = '?v=' + N;
 const CORE = ['index.html', 'style.css' + v, '../three.min.js', ...['skills', 'bosses', 'jobs', 'classes', 'core', 'rig', 'gear', 'land', 'world', 'patch', 'view', 'mini', 'cloud-config', 'cloud', 'audio', 'ui'].map(f => f + '.js' + v), 'font/Galmuri11-Bold.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))) });
 // 같은 주소의 다른 게임 저장분은 건드리지 않는다
