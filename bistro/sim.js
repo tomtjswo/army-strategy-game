@@ -620,26 +620,26 @@ class Day {
     const table = (it, x) => ({ at: () => cnt(L.counter[it.slot = D.freeSlot(x())]), face: 'c', n: '그릇에 담기', act: 'plate', dur: 1.2, fn: () => { it.state = 'counter'; a.carry = a.carry2 = null; it.slot = D.freeSlot(D.slotX(it.slot)); D.emit('ready', {}) } });
     if (k.type === 'cook') {
       const d = DISH[r.dish], kind = firstSt(r.dish), v = kind && this.stoves.find(v => v.kind === kind && !v.item && !v.held); r.claimed = true; if (v) v.held = true; this.clean--; let done = false; job.steps = []; r.added = [];
-      const pay = () => { D.led.ing += Math.round(costOf(s, r.dish) * (a.p.trait === 'frugal' ? .85 : a.p.trait === 'eater' ? 1.12 : 1) * (s.ev === 'sale' ? .7 : 1) / 100) * 100; r.state = 'prep'; r.skill = a.p.cook + (a.p.trait === 'chef' ? 3 : 0); r.lag = Math.random(); r.by = a.id; done = true };
+      const pay = () => { if (!r.paid) D.led.ing += Math.round(costOf(s, r.dish) * (a.p.trait === 'frugal' ? .85 : a.p.trait === 'eater' ? 1.12 : 1) * (s.ev === 'sale' ? .7 : 1) / 100) * 100; r.paid = 1; r.state = 'prep'; r.skill = a.p.cook + (a.p.trait === 'chef' ? 3 : 0); r.lag = Math.random(); r.by = a.id; done = true };
       for (let i = 0; i < d.steps.length; i++) { const p = d.steps[i]; job.steps.push(...fetch(p, 0, i ? null : pay)); if (!p.to) continue;
         job.steps.push({ ...st(v.x), dur: .6, n: '불에 올리기', act: 'put', x: v.x, fn: () => { r.ph = i; r.state = 'cook'; r.claimed = false; r.heat = 0; r.prog = 0; r.added = got.slice(); v.item = r; v.held = false; a.carry = null; D.emit('sizzle', { x: v.x }) } }, ...stir(v)); break }
       if (!v) job.steps.push({ ...table(r, () => a.x), n: '그릇에 담기', fn: () => { r.done = 1; r.state = 'counter'; r.slot = D.freeSlot(D.slotX(r.slot)); a.carry = null; D.emit('ready', {}) } });
-      job.valid = () => done || (r.state === 'wait' && !r.dead && D.tickets.includes(r)); job.release = () => { if (!done) { r.claimed = false; if (v) v.held = false; D.clean++ } };
+      job.valid = () => done || (r.state === 'wait' && !r.dead && D.tickets.includes(r)); job.release = () => { if (!done) { r.claimed = false; if (v) v.held = false; D.clean++ } }; job.left = () => { if (done && r.state === 'prep') { if (v) v.held = false; D.redo(r) } };
     }
     if (k.type === 'add') { // 익는 중인 요리에 다음 재료를 넣거나, 뒤집거나, 다른 조리대로 옮긴다
       const v = this.stoves.find(v => v.item === r), p = DISH[r.dish].steps[r.ph + 1], ph = r.ph + 1; if (!v || !p) { job.valid = () => false; job.steps = []; return job } let mv = false; const w = p.to === v.kind ? v : this.stoves.find(q => q.kind === p.to && !q.item && !q.held); if (w && w !== v) w.held = true; r.claimed = true;
       const put = () => { put1 = true; r.ph = ph; r.state = 'cook'; r.heat = 0; r.prog = 0; r.over = 0; r.danger = 0; r.claimed = false; r.added = [...r.added, ...got]; r.by = a.id; r.skill = r.skill * .6 + (a.p.cook + (a.p.trait === 'chef' ? 3 : 0)) * .4; w.item = r; w.held = false; a.carry = a.carry2 = null; D.emit('sizzle', { x: w.x }) }, ripe = () => r.state === 'next', n = p.flip ? '뒤집기' : '재료 넣기'; let put1 = false;
       job.steps = [...fetch(p, 1)]; if (w === v) job.steps.push({ ...st(v.x), dur: p.flip ? 1.3 : .8, n, act: p.flip ? 'flip' : 'put', x: v.x, wait: ripe, fn: put }); else if (w) job.steps.push({ ...st(v.x), dur: .5, n: '옮겨 담기', act: 'flip', x: v.x, wait: ripe, fn: () => { mv = true; v.item = null; r.state = 'prep'; a.carry = 'in:' + r.added.join() } }, { ...st(w.x), dur: .7, n, act: 'put', x: w.x, fn: put });
-      if (w) job.steps.push(...stir(w)); job.valid = () => put1 || mv || (!!w && v.item === r && r.state !== 'burnt'); job.release = () => { if (put1) return; r.claimed = false; if (w && w !== v) w.held = false };
+      if (w) job.steps.push(...stir(w)); job.valid = () => put1 || mv || (!!w && v.item === r && r.state !== 'burnt'); job.release = () => { if (put1) return; r.claimed = false; if (w && w !== v) w.held = false }; job.left = () => { if (mv && !put1) D.redo(r) };
     }
-    if (k.type === 'take') { const it = r.item, d = DISH[it.dish]; let up = false; job.valid = () => up || (r.item === it && it.state !== 'burnt');
+    if (k.type === 'take') { const it = r.item, d = DISH[it.dish]; let up = false; job.left = () => { if (up && it.state === 'plate') D.toCounter(it, a.x) }; job.valid = () => up || (r.item === it && it.state !== 'burnt');
       job.steps = [{ ...st(r.x), dur: .45, wait: () => it.state === 'ready', fn: () => { up = true; it.done = 1 - .3 * it.danger; r.item = null; it.state = 'plate'; a.carry = it.dish } }, ...d.steps.slice(d.last + 1).flatMap(p => fetch(p, 1)), table(it, () => a.x)] }
     if (k.type === 'burnt') { job.valid = () => r.item && r.item.state === 'burnt'; job.steps = [{ ...st(r.x), dur: 3.5, fn: () => { const it = r.item; r.item = null; D.clean++; if (it.orphan) it.dead = true; else { it.state = 'wait'; it.claimed = false; it.heat = 0; it.danger = 0; it.ph = 0 } } }] }
-    if (k.type === 'serve') { let ks = null; job.valid = () => ks || D.tickets.some(t => t.party === r && t.state === 'counter' && !t.held);
+    if (k.type === 'serve') { let ks = null; job.left = () => { for (const t of ks || []) if (t.state === 'carry') D.toCounter(t, a.x) }; job.valid = () => ks || D.tickets.some(t => t.party === r && t.state === 'counter' && !t.held);
       const f = D.tickets.find(t => t.party === r && t.state === 'counter' && !t.held);
       job.steps = [{ at: () => cnt(D.slotX(f.slot)), face: 'c', dur: .25, fn: () => { ks = D.tickets.filter(t => t.party === r && t.state === 'counter' && !t.held); ks.forEach(t => { t.held = true; t.state = 'carry' }); a.carry = ks[0].dish; a.carry2 = ks[1] && ks[1].dish; if (D.slip(a, .1)) { const m = L.nav.snap([(a.x + r.table.x) / 2, Math.max(KZ + .8, (a.z + r.table.z) / 2)]); job.steps[1] = { at: () => m, face: [r.table.x, r.table.z], n: '떨어뜨렸어요', dur: 1.8, start: () => { a.carry = a.carry2 = null; D.dropFood(a, ks) }, fn() {} } } } },
         { ...tb(r.table), dur: .4, fn: () => { a.carry = a.carry2 = null; if (a.p.trait === 'smile') r.tipx = .1; D.serve(r, ks) } }] }
-    if (k.type === 'clear') { let n = 0; job.valid = () => n || r.dirty > 0; job.steps = [{ ...tb(r), dur: 1.7, fn: () => { n = r.dirty; r.dirty = 0; a.carry = 'dirty'; D.emit('wipe', { x: r.x, z: r.z }) } }, { ...tap, dur: .3, fn: () => { if ((a.p.trait === 'clumsy' && Math.random() < .14 || D.slip(a, .07)) && D.led.broke / PLATE < plates(s) / 3) { n--; D.led.broke += PLATE; D.emit('crash', { x: a.x, z: a.z }) } D.dirty += n; a.carry = null } }] }
+    if (k.type === 'clear') { let n = 0; job.left = () => { D.dirty += n }; job.valid = () => n || r.dirty > 0; job.steps = [{ ...tb(r), dur: 1.7, fn: () => { n = r.dirty; r.dirty = 0; a.carry = 'dirty'; D.emit('wipe', { x: r.x, z: r.z }) } }, { ...tap, dur: .3, fn: () => { if ((a.p.trait === 'clumsy' && Math.random() < .14 || D.slip(a, .07)) && D.led.broke / PLATE < plates(s) / 3) { n--; D.led.broke += PLATE; D.emit('crash', { x: a.x, z: a.z }) } D.dirty += n; a.carry = null } }] }
     if (k.type === 'wash') { job.n = 0; const w = () => ({ ...st(r.x), dur: 1.5 / (a.p.trait === 'tidy' ? 1.6 : 1) / (1 + .25 * s.up.sink), fn: () => { if (D.dirty > 0) { D.dirty--; D.clean++ } if (++job.n < 4 && D.dirty > 0) job.steps.push(w()) } }); job.valid = () => D.dirty > 0; job.steps = [w()] }
     return job;
   }
@@ -666,13 +666,16 @@ class Day {
 
   /* 일꾼 */
   assign(a, k, j) { a.job = j || this.mkJob(a, k); a.path = []; a.say = k.type }
-  drop(a) { if (a.job) a.job.release(); a.job = null; a.path = []; a.carry = a.carry2 = a.cut = a.wt = null; a.hold = 0; a.wrong = 0; a.think = .15 }
+  // 만들던 요리를 놓으면 다른 사람이 처음부터 다시 만들 수 있게 돌려 놓는다. 재료값은 한 번만 낸다
+  redo(k) { this.clean++; if (k.orphan || k.dead) k.dead = true; else Object.assign(k, { state: 'wait', claimed: false, heat: 0, ph: 0, prog: 0, over: 0, danger: 0, done: 0, added: [] }) }
+  toCounter(k, x) { k.state = 'counter'; k.held = false; k.slot = this.freeSlot(x) }
+  drop(a) { if (a.job) { a.job.release(); if (a.job.left) a.job.left() } a.job = null; a.path = []; a.carry = a.carry2 = a.cut = a.wt = null; a.hold = 0; a.wrong = 0; a.think = .15 }
   /* 일 나누기. 손이 빈 사람 모두와 남은 일 모두를 한꺼번에 견줘 제일 잘 맞는 짝부터 정한다.
      그래서 둘이 같은 일로 몰리지 않고, 가까운 사람이나 담당이 먼저 맡는다 */
   fit(a, k) { // 이 사람이 이 일을 하면 얼마나 좋은가
     const lead = this.leads(a) && URG.includes(k.type); if (k.type === 'pet' || !lead && (k.type === 'scold' || k.type === 'chase')) return null; // 사장이나 지점장만 한다
     if (k.type === 'take') { const it = k.ref.item, lag = a.p.trait === 'careful' ? 0 : Math.max(0, 6.5 - a.p.cook) * 1.5 * (1 - .2 * this.s.perk.eye); if (!it || (it.state !== 'ready' && a.p.cook < 4) || (it.state === 'ready' && it.over < it.lag * lag)) return null }
-    const it = k.type === 'take' ? k.ref.item : k.type === 'add' ? k.ref : null, near = it ? 2.4 : 1.3; if (it && it.by !== a.id && (it.danger || 0) < .3 && this.keeper(it)) return null; // 하던 사람이 곧 온다
+    const it = k.type === 'take' ? k.ref.item : k.type === 'add' ? k.ref : null, near = it ? 2.4 : 1.3; if (it && it.by !== a.id && (it.danger || 0) < (this.keeper(it)?.job ? .1 : .3) && this.keeper(it)) return null; // 하던 사람이 곧 온다. 그 사람이 다른 일로 바쁘면 덜 기다린다
     if (!lead && !does(a.p, k.type)) return null; const skill = k.type === 'cook' || k.type === 'add' ? a.p.cook : a.p.hand;
     return k.pri - (Math.abs(k.x - a.x) + Math.abs(k.z - a.z)) * near + skill * .8 + (it && it.by === a.id ? 40 : 0) + (lead ? 45 : 0); // 하던 요리는 하던 사람이 이어서 한다
   }
@@ -701,7 +704,7 @@ class Day {
       else { a.think -= dt; if (a.think <= 0 && a.p.trait === 'phone' && !a.p.chief && a.awe <= 0 && this.t > (a.telT || 8)) { a.telT = this.t + rnd(60, 90); a.tel = 1; a.daze = rnd(4, 6); a.path = []; return } a.tel = 0; if (a.think <= 0 && this.slip(a, .028)) { a.daze = rnd(1.5, 3.5); a.path = []; return } if (a.think <= 0) { const k = this.choose(a); if (k) { this.assign(a, k); a.think = rnd(.1, .5) * (1.3 - a.p.hand * .08) + (a.p.trait === 'lazy' ? rnd(.5, 2) : 0) } else { a.think = .25; a.say = ''; if (this.minding(a)) a.idle = 0 } } }
     }
     const fast = a.boss ? 1 : this.mood * (this.away && chiefOf(this.s) ? 1.12 : 1) * (this.cheerT > 0 ? 1.6 : 1) * (this.dark ? .7 : 1), v = (2.65 + a.p.speed * .19 + (a.boss ? .5 : 0)) * fast; a.work = 0;
-    if (!a.job) { a.idle += dt; if (!a.boss && !a.path.length && a.idle > a.rest) { a.idle = 0; a.rest = rnd(3, 8); const in1 = (a.p.role !== 'all' ? does(a.p, 'cook') : Math.random() < .3) && this.actors.filter(o => o !== a && o.z < KZ).length < 2; a.path = route(this.L, [a.x, a.z], [rnd(.6, this.L.W - 1.6), in1 ? 2.6 : rnd(KZ + .8, KZ + 1.3)]) } this.walk(a, a.boss ? v : v * .5, dt); if (a.boss) a.say = ''; return } a.idle = 0; // 할 일이 없으면 슬슬 거닌다
+    if (!a.job) { a.idle += dt; if (!a.boss && !a.path.length && a.idle > a.rest) { a.idle = 0; a.rest = rnd(6, 14); if (this.tasks.some(k => k.type !== 'pet' && k.type !== 'scold')) return; /* 밀린 일이 있으면 돌아다니지 않고 바로 맡을 수 있게 선다 */ const in1 = (a.p.role !== 'all' ? does(a.p, 'cook') : Math.random() < .3) && this.actors.filter(o => o !== a && o.z < KZ).length < 2; a.path = route(this.L, [a.x, a.z], [rnd(.6, this.L.W - 1.6), in1 ? 2.6 : rnd(KZ + .8, KZ + 1.3)]) } this.walk(a, a.boss ? v : v * .5, dt); if (a.boss) a.say = ''; return } a.idle = 0; // 할 일이 없으면 슬슬 거닌다
     const j = a.job; if (!j.valid()) { a.wrong = 0; this.drop(a); return }
     if (a.wrong) { if (a.path.length) { this.walk(a, v * .8, dt); return } a.wrong = 0 } // 엉뚱한 데까지 갔다가 되돌아온다
     if (j.go == null && !j.sure) { j.sure = 1; if (this.slip(a, .08)) { a.wrong = 1; a.path = route(this.L, [a.x, a.z], [rnd(.6, this.L.W - 1.6), a.z > KZ ? rnd(1.4, KZ - 1) : rnd(KZ + .8, KZ + 1.3)]); return } }

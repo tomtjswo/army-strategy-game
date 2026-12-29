@@ -190,7 +190,7 @@ const RIDE = (f, n, A, f2) => { const k = Object.keys(S.AREA).find(k => S.AREA[k
 const SAY = { stove: '비어 있는 조리대가 없어요', plate: '깨끗한 그릇이 없어요. 설거지부터!', taken: '알바가 벌써 하고 있어요', full: '할 일이 너무 많이 밀렸어요', mine: '지금 하고 있어요' };
 let downT = -1e4, lastK = '', lastT = 0; // 두 번 톡톡 눌러도 맡긴 일이 취소되지 않게 한다
 function ring(x, y) { const e = document.createElement('i'); e.className = 'tap'; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e); setTimeout(() => e.remove(), 380) }
-function order(k) { if (!day || !k) return; const n = performance.now(); if (k.key === lastK && n - lastT < 450) return; lastK = k.key; lastT = n; const r = day.command(k); if (r === 'ok') { SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); toast(SAY[r]) } }
+function order(k) { if (!day || !k) return; const n = performance.now(); if (k.key === lastK && n - lastT < 450) return; lastK = k.key; lastT = n; const r = day.command(k); if (r === 'ok') { SFX.play('tap'); seen.cmd = 1 } else if (r !== 'cancel') { SFX.play('no'); const o = r === 'taken' && day.owner(k.key); toast(o ? `${o.p.name}: 지금 ${S.TASK_N[k.type]} 중이에요` : SAY[r]) } }
 
 /* 말풍선: 화면 좌표로 옮긴 단추 */
 const els = new Map(); function clearBub() { els.clear(); talks = []; lineup = []; $('bub').innerHTML = '' }
@@ -250,7 +250,7 @@ const ord = new Map(); let ordK = ''; function tickets() { // 주문서: 누르�
   if (k !== ordK) { ordK = k; o.innerHTML = l.map(t => `<button class="${t.state === 'wait' ? '' : t.state === 'counter' || t.state === 'carry' ? 'done' : t.state === 'burnt' || t.state === 'next' ? 'hot' : 'go'}" data-id="${t.id}" aria-label="${S.DISH[t.dish].n}"><img src="${view.icons[t.dish]}" alt="">${{ wait: '대기', prep: '손질', cook: HV[S.DISH[t.dish].steps[t.ph].to] || '조리', next: '재료!', plate: '담기', ready: '꺼내요', burnt: '탔어요', counter: '완성', carry: '나가요' }[t.state]}<u><i></i></u></button>`).join('') }
   [...o.children].forEach((e, i) => { const p = l[i].party.pat, b = e.lastChild.firstChild; b.style.width = Math.max(0, p * 100) + '%'; b.style.background = p > .55 ? '#4cc07f' : p > .28 ? '#ffb21f' : '#ff4b33' });
 }
-$('ord').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !day) return; const t = day.tickets.find(t => t.id === +b.dataset.id); if (!t) return; const k = day.tasks.find(k => k.ref === t || (k.ref.item === t) || k.ref === t || (k.type === 'serve' && t.state === 'counter' && k.ref === t.party)); k ? order(k) : toast(t.state === 'cook' ? '아직 익는 중이에요' : SAY.taken) });
+$('ord').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !day) return; const t = day.tickets.find(t => t.id === +b.dataset.id); if (!t) return; const k = day.tasks.find(k => k.ref === t || (k.ref.item === t) || k.ref === t || (k.type === 'serve' && t.state === 'counter' && k.ref === t.party)); k ? order(k) : toast(t.state === 'cook' ? '아직 익는 중이에요' : t.state === 'carry' ? '지금 가져가는 중이에요' : t.state === 'plate' ? '지금 그릇에 담고 있어요' : t.state === 'prep' ? '지금 만들고 있어요' : '곧 이어서 할 거예요') });
 /* 대사: 말한 사람 머리 위에 붙어 따라다닌다. who는 'g' 손님, 's' 일하는 사람, 'c' 고양이 */
 let talks = [];
 function speak(txt, who, x, z, id, amb) {
@@ -384,7 +384,7 @@ function autoUp() { if (mode !== 'title' || !$('modal').hidden || !upNow()) retu
 // 패치를 받은 뒤에는 하던 가게로 바로 돌아온다
 const comeBack = () => { if (mode === 'play') try { sessionStorage.setItem('bistro-go', JSON.stringify([slot, tab, VER])) } catch (e) {} };
 function resume() { let g; try { g = JSON.parse(sessionStorage.getItem('bistro-go')); sessionStorage.removeItem('bistro-go') } catch (e) {} if (!g || !readSlot(g[0])) return false; enter(g[0]); if (!tut && Object.values(GRP).some(o => g[1] in o)) { tab = g[1]; page() } if (!tut && g[2] < VER) toast(`저장하고 패치했어요! 지금은 버전 ${VER}이에요`, 4000); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['주방이 벅차면 손님을 덜 받아서 하루가 끝없이 길어지지 않아요', '한 가지 요리에만 주문이 몰리지 않아요', '요리가 조금 빨리 익고 손님도 조금 빨리 걸어요', '요리가 밀린 까닭을 정산에서 알려줘요', '오늘의 목표가 가게에서 할 수 있는 만큼으로 나와요', '정산에서 다음 날 버튼이 늘 보여요']], ['지난번에 바뀐 것', ['치장할 때 가게가 훨씬 크게 보여요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['아무도 안 하는데 하고 있다고 나오던 버그를 고쳤어요', '밀린 일이 있으면 알바가 돌아다니지 않아요', '아래 직원 칸에서 하는 일 글씨를 없앴어요']], ['지난번에 바뀐 것', ['하루가 끝없이 길어지지 않아요', '정산에서 다음 날 버튼이 늘 보여요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); comeBack(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
