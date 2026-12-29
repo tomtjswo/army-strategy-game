@@ -2,11 +2,11 @@
 <html lang="ko"><head><meta charset="utf-8">
 <title>꼬마 식당</title>
 <meta name="claude:search" content="위에서 가게 전체를 내려다보는 아기자기한 3D 음식점 타이쿤 게임. 플레이어는 사장이 되어 든든한 매니저와 함께 이력서를 보고 기간제 알바를 뽑으며, 말풍선을 눌러 주문, 요리, 서빙, 청소, 설거지를 직접 돕는다. 평점에 따라 손님 수가 달라지고 매일 밤 재료비와 알바비를 정산하는 식당 경영 시뮬레이션.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#c8402f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="꼬마 식당">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="font-b.woff2">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 </head><body>
 <canvas id="gl"></canvas>
 <div id="bub"></div><div id="spots"></div>
@@ -17,13 +17,15 @@
   <div id="cash"><b id="mn"></b><span id="td"></span></div>
   <button id="gear" aria-label="메뉴와 설정"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
 </header>
+<div id="side">
 <div id="ord" aria-label="주문서"></div>
 <div id="goal" hidden></div><button id="cheer" hidden>힘내자!</button>
-<div id="toast" role="status"></div>
 <section id="work" hidden>
   <div id="crew"></div>
   <div id="ctl" hidden><button id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l3-1 2-4h7l3 4 3 1v4h-2a2.500 2.500 0 0 1-5 0H9a2.500 2.500 0 0 1-5 0z" fill="currentColor"/></svg>다른 점포</button></div>
 </section>
+</div>
+<div id="toast" role="status"></div>
 <section id="prep" hidden>
   <div id="shops" hidden></div>
   <div id="fore"></div>
@@ -42,7 +44,7 @@
 <div id="modal" hidden></div>
 <p id="load">가게 문 여는 중</p>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="wake" viewBox="0 0 24 24"><path d="M4 5h9L5 14h9M15 11h5l-5 7h5" fill="none" stroke="#4a6fc0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="chase" viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2.5" fill="#43231a"/><path d="M13 8l-3 6 4 3-1 5M10 14l-3 4H3M8 10l4-2 4 4h4" fill="none" stroke="#e2473c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="pet" viewBox="0 0 24 24"><path d="M4 4l5 3h6l5-3v10a8 7 0 0 1-16 0z" fill="#f0a45a"/><circle cx="9" cy="12" r="1.4" fill="#43231a"/><circle cx="15" cy="12" r="1.4" fill="#43231a"/><path d="M10 16q2 2 4 0" fill="none" stroke="#43231a" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="fuse" viewBox="0 0 24 24"><path d="M14 2L5 13h6l-1 9 9-12h-6z" fill="#ffb21f" stroke="#43231a" stroke-width="1.4" stroke-linejoin="round"/></symbol><symbol id="star" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100 1-5.200 4.900 1.300 7.100L12 17.900l-6.300 3.400L7 14.200 1.800 9.300l7.100-1z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></symbol>
+<symbol id="flip" viewBox="0 0 24 24"><path d="M4 10a8 6.500 0 0 1 13-3.500" fill="none" stroke="#e2473c" stroke-width="2.800" stroke-linecap="round"/><path d="M20.500 3.500v7h-7z" fill="#e2473c"/><rect x="2" y="15" width="13" height="4.500" rx="2.200" fill="#3f322c"/><path d="M14 17h8" stroke="#8a5230" stroke-width="3" stroke-linecap="round"/></symbol><symbol id="water" viewBox="0 0 24 24"><path d="M12 2c4 5.500 7 9 7 12.500a7 7 0 0 1-14 0C5 11 8 7.500 12 2z" fill="#4aa8e0" stroke="#2c7fc0" stroke-width="1.600"/><path d="M8.500 14.500a3.500 3.500 0 0 0 3 3.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/></symbol><symbol id="wake" viewBox="0 0 24 24"><path d="M4 5h9L5 14h9M15 11h5l-5 7h5" fill="none" stroke="#4a6fc0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="chase" viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="2.5" fill="#43231a"/><path d="M13 8l-3 6 4 3-1 5M10 14l-3 4H3M8 10l4-2 4 4h4" fill="none" stroke="#e2473c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="pet" viewBox="0 0 24 24"><path d="M4 4l5 3h6l5-3v10a8 7 0 0 1-16 0z" fill="#f0a45a"/><circle cx="9" cy="12" r="1.4" fill="#43231a"/><circle cx="15" cy="12" r="1.4" fill="#43231a"/><path d="M10 16q2 2 4 0" fill="none" stroke="#43231a" stroke-width="1.6" stroke-linecap="round"/></symbol><symbol id="fuse" viewBox="0 0 24 24"><path d="M14 2L5 13h6l-1 9 9-12h-6z" fill="#ffb21f" stroke="#43231a" stroke-width="1.4" stroke-linejoin="round"/></symbol><symbol id="star" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100 1-5.200 4.900 1.300 7.100L12 17.900l-6.300 3.400L7 14.200 1.800 9.300l7.100-1z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></symbol>
 <symbol id="seat" viewBox="0 0 24 24"><path d="M6 2v11h11v9M6 13v9" fill="none" stroke="#c23f33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 7h9M17 3.500L20.500 7 17 10.500" fill="none" stroke="#2f9e78" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="order" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="2.500" fill="#fff" stroke="#6b3a24" stroke-width="2"/><rect x="8" y="1" width="8" height="4.500" rx="1.500" fill="#e2473c"/><path d="M8 10h8M8 14h8M8 18h5" stroke="#6b3a24" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="cook" viewBox="0 0 24 24"><path d="M3 16L16 3c4 2 5 6 3 9l-9 8z" fill="#dfe8ee" stroke="#50606c" stroke-width="1.800" stroke-linejoin="round"/><path d="M9 14l-5.500 5.500" stroke="#8a5230" stroke-width="5" stroke-linecap="round"/></symbol>
@@ -57,5 +59,5 @@
 <symbol id="calm" viewBox="0 0 24 24"><path d="M12 21C4 15.500 2 11.500 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3.500-2 7.500-10 13z" fill="#ff6f8a"/></symbol>
 <symbol id="wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#ffd9b8" stroke="#6b3a24" stroke-width="1.600"/><circle cx="8.500" cy="10.500" r="1.400" fill="#3a2a26"/><circle cx="15.500" cy="10.500" r="1.400" fill="#3a2a26"/><path d="M8.500 16h7" stroke="#3a2a26" stroke-width="1.800" stroke-linecap="round"/></symbol>
 </svg>
-<script src="../three.min.js"></script><script src="sim.js?v=44"></script><script src="city.js?v=44"></script><script src="skin.js?v=44"></script><script src="view.js?v=44"></script><script src="story.js?v=44"></script><script src="talk.js?v=44"></script><script src="audio.js?v=44"></script><script src="../squad/cloud-config.js"></script><script src="cloud.js?v=44"></script><script src="ui.js?v=44"></script>
+<script src="../three.min.js"></script><script src="sim.js?v=45"></script><script src="city.js?v=45"></script><script src="skin.js?v=45"></script><script src="view.js?v=45"></script><script src="story.js?v=45"></script><script src="talk.js?v=45"></script><script src="audio.js?v=45"></script><script src="../squad/cloud-config.js"></script><script src="cloud.js?v=45"></script><script src="ui.js?v=45"></script>
 </body></html>
