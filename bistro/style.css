@@ -260,3 +260,6 @@ html,body{touch-action:pan-x pan-y}
 .wk #goal{word-break:keep-all}.wk #day span{overflow:hidden;white-space:nowrap}
 .cr s{text-decoration:none}.wk .cr s{display:none}
 .talk,.say,.pop,.pb{transform-origin:50% 100%}
+/* 세로 화면 정산: 카드가 내용만큼 길어지고, 다음 버튼은 내리지 않아도 늘 보인다 */
+@media (max-width:759px) and (orientation:portrait){#modal:has(>.day){display:block}#modal>.day{box-sizing:border-box;margin:0 auto;height:auto}#modal>.day>*,.day .dl>*,.day .dr>*{flex-shrink:0}}
+@media (orientation:portrait){#modal .day #next{position:sticky;bottom:6px;z-index:2;box-shadow:0 0 0 6px var(--paper)}}
