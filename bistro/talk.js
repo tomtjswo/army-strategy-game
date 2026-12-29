@@ -1186,7 +1186,7 @@ const fill = (t, d, o) => t.replace(/\{([do])(?::([^/}]+)\/([^}]+))?\}/g, (_, k,
 // 이 손님들이 지금 나눌 만한 대화. [[몇째 손님, 말], …]
 function chat(p, st, name, on) {
   const r = rel(p), two = p.n > 1, nm = i => name(p.guests[i] && p.guests[i].dish); let l;
-  if (st === 'rude') l = SAY.rude; else if (st === 'sleep') l = SAY.sleep; else if (st === 'dash') l = SAY.dash; else if (st === 'togo') l = SAY.togo; else if (st === 'late') l = ANY.late; else if (st === 'cat' || st === 'dark') l = ANY[st];
+  if (st === 'rude') l = SAY.rude; else if (st === 'sleep') l = SAY.sleep; else if (st === 'dash') l = SAY.dash; else if (st === 'togo') l = SAY.togo; else if (st === 'late') l = ANY.late; else if (st === 'cat' || st === 'dark' || st === 'leak' || st === 'celeb') l = ANY[st];
   else if (st === 'queue') l = two ? ANY.queue : ANY.queue1; else if (st === 'menu') l = ANY.menu; else if (st === 'served') l = ANY.served;
   else if (p.kind === 'hurry' && st !== 'eat' && Math.random() < .4) l = SAY.hurry;
   else if (st === 'eat' && Math.random() < .35) { const i = Math.random() * p.n | 0, g = p.guests[i], q = DISHY[g.dish]; if (q) return [[i, pick(q.split('|'))]] }
@@ -1198,5 +1198,68 @@ function order(p, d) { // 주문하는 말. 한 사람씩 자기 것을 말한�
   const [a, b] = d, kid = p.n > 1 && p.guests[1].kid, one = pick([`${a} 주세요!`, `${a} 하나요!`, `저는 ${a}요`, `${a} 부탁해요`]); if (!b) return [one];
   if (a === b) return [pick([`${a} 2개요!`, `둘 다 ${a}요`, `${a} 두 개 주세요`])]; return [one, pick(kid ? [`나는 ${b}!`, `저는 ${b}요!`, `${b} 먹을래요!`] : [`저는 ${b}요`, `${b}도 주세요`, `난 ${b}!`])];
 }
+ANY.leak = L(`어, 물 떨어져!
+    비가 안에도 오네?
+    앗 차가워!
+    바닥 조심해, 미끄러워
+    우산을 펴야 하나
+    수영장이 생기겠다`); ANY.celeb = L(`우와, 진짜 연예인이다!
+    실물이 훨씬 멋있어
+    사인받아도 될까?
+    나랑 눈 마주쳤어!
+    같은 음식 시켰다!
+    오늘 일기에 써야지
+    손 흔들어 줬어!`);
+SAY.hbd = L(`생일 축하합니다~ 짝짝!
+    촛불 끄고 소원 빌어!
+    태어나 줘서 고마워
+    올해도 많이 웃자!
+    짜잔, 고깔도 준비했어!`); SAY.hbd2 = L(`고마워, 감동이야!
+    소원은 비밀이야
+    오늘 최고로 행복해!
+    후~ 불었다!
+    한 살 더 맛있어졌네`); SAY.clap2 = L(`생일 축하해요!
+    우리도 박수 쳐 주자!
+    노래 같이 불러요!
+    좋은 날이네요`); SAY.celeb = L(`쉿, 알아봐 주셔서 고마워요
+    여기 맛있다고 소문났던데요?
+    사인은 밥 먹고 해 드릴게요
+    매니저 몰래 왔어요
+    다음 노래에 이 맛을 넣어야지`);
+Object.assign(EVT, {
+  soccer: L(`몇 시에 시작해?|벌써 심장 떨려
+    오늘 이기면 한 그릇 더!|지면?|그래도 한 그릇 더
+    골 넣으면 소리 질러도 돼?|밥은 뿜지 마
+    응원 머리띠 가져왔어|두 개?|당연하지`),
+  payday: L(`월급 들어왔다!|스쳐 지나가겠지
+    오늘은 내가 낸다!|꿈 아니지?
+    통장이 배부르네|우리 배도 채우자
+    한 달 고생했다|건배, 물로!`),
+  tour: L(`버스 몇 시에 떠나?|30분 뒤래, 빨리 먹자
+    여기가 책에 나온 집이야|사진부터!
+    기념품 샀어?|냉장고 자석 세 개
+    우리 가이드님 어디 갔지?|저기서 드시네`),
+  elder: L(`어르신들 신나셨네|노래자랑 하셨대
+    잔칫날엔 배불러야지|두 그릇은 기본이지
+    우리도 저렇게 늙자|손잡고 밥 먹으러`),
+  dear: L(`배추가 금값이래|금추네, 금추
+    장보기 무섭더라|그래서 외식했지
+    파 한 단에 놀랐어|키워 볼까?`),
+  gour: L(`저 테이블 사람들 뭔가 달라|숟가락도 챙겨 왔어
+    냄새만으로 재료를 맞힌대|나는 이름만 맞혀
+    나도 미식가야|뭐든 맛있다잖아`),
+  rush: L(`점심시간 몇 분 남았어?|20분… 뛰자!
+    오늘 회사 행사래|그래서 넥타이가 많구나
+    커피는 들고 가자|국은 못 들고 가`),
+  dust: L(`하늘이 노랗다|마스크 챙겼어?
+    먼지 먹은 날엔 고기지|핑계 좋다!
+    오늘은 창문 닫자|환기는 내일 해`),
+  snow: L(`눈 온다!|강아지처럼 뛰지 마
+    눈사람 만들까?|밥 먹고, 손 시려
+    길 미끄럽더라|내 손 잡고 가
+    첫눈에 소원 빌었어?|배부르게 해 달라고`),
+  sweet: L(`단 게 당기는 날이야|매일 그러잖아
+    케이크 배는 따로 있지|나는 두 개 있어
+    한 입만!|그 한 입이 제일 커`) });
 root.TALK = { chat, order, rel, fill, say: (k, d) => fill(pick(SAY[k]), d), any: k => pick(ANY[k]), mate: b => pick(MATE[b ? 'b' : 'a']).split('|'), quirk: t => TRY[t] ? pick(TRY[t]) : '', argue: (id, n) => ARGUE[id % ARGUE.length][n - 1], all: { CHAT, SOLO, ANY, SAY, DISHY, ARGUE, EVT, MATE, TRY } };
 })(typeof window === 'undefined' ? globalThis : window);
