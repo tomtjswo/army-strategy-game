@@ -396,7 +396,7 @@ function autoUp() { if (mode !== 'title' || !$('modal').hidden || !upNow()) retu
 // 패치를 받은 뒤에는 하던 가게로 바로 돌아온다
 const comeBack = () => { if (mode === 'play') try { sessionStorage.setItem('bistro-go', JSON.stringify([slot, tab, VER])) } catch (e) {} };
 function resume() { let g; try { g = JSON.parse(sessionStorage.getItem('bistro-go')); sessionStorage.removeItem('bistro-go') } catch (e) {} if (!g || !readSlot(g[0])) return false; enter(g[0]); if (!tut && Object.values(GRP).some(o => g[1] in o)) { tab = g[1]; page() } if (!tut && g[2] < VER) toast(`저장하고 패치했어요! 지금은 버전 ${VER}이에요`, 4000); return true }
-const NOTES = [['지금 버전에서 바뀐 것', ['외식왕 도전이 생겼어요. 손님 260명을 대접하면 열려요', '카톡 안에서 열면 구글 로그인이 안 보이던 버그를 고쳤어요', '라이벌 8명과 겨뤄 이기면 상금과 영원히 남는 힘을 받아요', '모두 이기면 외식왕이 되는 장면이 나와요']], ['지난번에 바뀐 것', ['아무도 안 하는데 하고 있다고 나오던 버그를 고쳤어요', '밀린 일이 있으면 알바가 돌아다니지 않아요']]]; // 버전을 올릴 때 같이 고친다
+const NOTES = [['지금 버전에서 바뀐 것', ['구글 저장 창에서 연결된 계정의 이름과 이메일을 볼 수 있어요']], ['지난번에 바뀐 것', ['외식왕 도전이 생겼어요. 손님 260명을 대접하면 열려요', '카톡 안에서 열면 구글 로그인이 안 보이던 버그를 고쳤어요']]]; // 버전을 올릴 때 같이 고친다
 const latest = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => +(t.match(/const N = (\d+)/) || [])[1] || 0).catch(() => 0); // 인터넷이 없으면 0
 async function update() { // 저장분을 비우고 새로 받는다. 가게 저장은 다른 곳에 있어서 그대로 남는다
   save(); comeBack(); try { for (const k of await caches.keys()) if (k.startsWith('bistro-') && k !== 'bistro-font') await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.update() } catch (e) {} (INNER ? window.parent : window).location.reload() }
@@ -458,9 +458,9 @@ function elsewhere() {
   on('cp', () => { location.href = /KAKAOTALK/i.test(UA) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(HOME) : /Android/i.test(UA) ? 'intent://' + HOME.slice(8) + '#Intent;scheme=https;end' : HOME; $('cs').textContent = '안 열리면 주소를 복사해서 브라우저에 붙여 넣어 주세요.' });
   on('co', () => { const bad = () => { getSelection().selectAllChildren($('adr')); $('cs').textContent = '위 주소를 길게 눌러 복사해 주세요.' }; try { navigator.clipboard.writeText(HOME).then(() => { $('cs').textContent = '복사했어요. 브라우저 주소 칸에 붙여 넣어 주세요.' }, bad) } catch (e) { bad() } }); on('next', title);
 }
-function account() { if (!WEB || INAPP && !acct) return elsewhere(); const C = BCLOUD, n = store.get('bistro-un') || '사장님';
-  if (!acct) { modal(box('구글 로그인', `<p>로그인하면 가게가 구글 아이디에 저장돼요. 다른 기기에서도 같은 아이디로 이어서 할 수 있어요.</p><p>지금 이 기기에 있는 가게도 같이 옮겨 가요.</p><p class="note" id="cs" role="status"></p><button class="cta" id="cp">구글로 로그인</button><button class="sub" id="next">돌아가기</button>`)); $('cs').textContent = C.say || (C.ready ? '' : '준비하는 중이에요'); $('cp').disabled = !C.ready; on('cp', () => C.login()); on('next', title); return }
-  modal(box('내 저장', `<p>${n} 님으로 저장하고 있어요.</p><p class="note" id="cs" role="status"></p><button class="cta" id="cp">${C.user ? '지금 맞추기' : '다시 로그인'}</button><button class="cta alt" id="co">로그아웃</button><button class="sub" id="next">돌아가기</button>`)); $('cs').textContent = C.user ? C.say : C.ready ? '로그인이 풀렸어요. 다시 로그인하면 이어서 저장해요.' : C.say || '연결하는 중이에요'; $('cp').disabled = !C.ready;
+function account(u) { u = u || window.BCLOUD?.user; if (!WEB || INAPP && !acct && !u) return elsewhere(); const C = BCLOUD, n = u && u.displayName || store.get('bistro-un') || '사장님';
+  if (!acct && !u) { modal(box('구글 로그인', `<p>로그인하면 가게가 구글 아이디에 저장돼요. 다른 기기에서도 같은 아이디로 이어서 할 수 있어요.</p><p>지금 이 기기에 있는 가게도 같이 옮겨 가요.</p><p class="note" id="cs" role="status"></p><button class="cta" id="cp">구글로 로그인</button><button class="sub" id="next">돌아가기</button>`)); $('cs').textContent = C.say || (C.ready ? '' : '준비하는 중이에요'); $('cp').disabled = !C.ready; on('cp', () => C.login()); on('next', title); return }
+  modal(box('연결된 구글 계정', `<div class="gacc"><i aria-hidden="true"></i><div><b></b><span></span></div></div><p class="note" id="cs" role="status"></p><button class="cta" id="cp">${C.user ? '지금 맞추기' : '다시 로그인'}</button><button class="cta alt" id="co">로그아웃</button><button class="sub" id="next">돌아가기</button>`)); { const g = $('modal').querySelector('.gacc'); g.querySelector('i').textContent = [...n][0]; g.querySelector('b').textContent = n; g.querySelector('span').textContent = u ? u.email || '' : '이메일은 연결되면 보여요' } $('cs').textContent = C.user ? C.say : C.ready ? '로그인이 풀렸어요. 다시 로그인하면 이어서 저장해요.' : C.say || '연결하는 중이에요'; $('cp').disabled = !C.ready;
   on('cp', () => C.user ? C.sync() : C.login()); on('next', title); on('co', async e => { e.disabled = true; e.textContent = '저장하는 중이에요'; const all = await C.logout(); acct = ''; store.del('bistro-uid'); store.del('bistro-un'); title(); toast(all ? '로그아웃했어요. 가게는 구글 아이디에 저장돼 있어요' : '로그아웃했어요. 서버에 못 올린 저장은 이 기기에 남아 있어요', 4500) }) }
 const CH = { same: (a, b) => bare(JSON.stringify(a)) === bare(JSON.stringify(b)), store, v: VER, key: UK, busy: () => !!day,
   redraw() { if (mode !== 'title') return; front(); if ($('modal').hidden) return; if ($('cs') && !$('adr')) account(); else if ($('modal').querySelector('.slot')) slots() },
@@ -477,7 +477,7 @@ function title() { document.body.classList.remove('look');
   front(); if (autoUp()) return; root = s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function front() { // 메인 화면의 버튼들
-  const last = +store.get(LK()), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); on('tpat', () => patch(title)); const C = window.BCLOUD, on1 = !WEB || C?.on; $('tacc').hidden = !on1; $('tacc').textContent = acct ? `${store.get('bistro-un') || '사장님'} 님${C?.say ? ', ' + C.say : ''}` : '구글로 로그인하고 저장하기'; on('tacc', account); appBtn();
+  const last = +store.get(LK()), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); on('tpat', () => patch(title)); const C = window.BCLOUD, on1 = !WEB || C?.on; $('tacc').hidden = !on1; $('tacc').textContent = acct ? `${store.get('bistro-un') || '사장님'} 님${C?.say ? ', ' + C.say : ''}` : '구글로 로그인하고 저장하기'; on('tacc', () => account()); appBtn();
 }
 function fresh1() { demo = new S.Day(s); for (let i = 0; i < 1300; i++) demo.step(1 / 20); demo.ev.length = 0 }
 
@@ -554,5 +554,5 @@ function boot(h) {
   catch (e) { $('load').textContent = '이 기기에서는 3D 화면을 열 수 없어요'; console.error(e) }
 }
 if (PHONE) phone(); else { const h = window.claude?.hot; h?.ready ? h.ready(boot) : boot(h?.data ?? {}) }
-window.BISTRO = { elsewhere, get s() { return s }, get root() { return root }, get day() { return day }, get days() { return days }, get mode() { return mode }, set speed(v) { warp = v }, drive, look, order, start, toCode, fromCode, enter, save, rebuild() { view.buildShop(s); prep() }, get view() { return view }, get film() { return film } }; // 시험용
+window.BISTRO = { elsewhere, account, get s() { return s }, get root() { return root }, get day() { return day }, get days() { return days }, get mode() { return mode }, set speed(v) { warp = v }, drive, look, order, start, toCode, fromCode, enter, save, rebuild() { view.buildShop(s); prep() }, get view() { return view }, get film() { return film } }; // 시험용
 }
