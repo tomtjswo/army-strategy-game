@@ -2,6 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    // 개발자 계정. 진짜 이메일은 파이어베이스 콘솔에만 적고 이 파일에는 적지 않는다
+    function dev() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == '개발자 이메일'; }
     function good(d) {
       return d.keys().hasOnly(['data', 'at', 'sid', 'v'])
         && d.data is string && d.data.size() < 200000
@@ -16,8 +18,9 @@ service cloud.firestore {
     }
     // 꼬마 식당
     match /bistro/{uid} {
-      allow read: if mine(uid);
-      allow create, update: if mine(uid) && good(request.resource.data);
+      allow read: if mine(uid) || dev();
+      allow create: if mine(uid) && good(request.resource.data);
+      allow update: if (mine(uid) || dev()) && good(request.resource.data);
     }
   }
 }

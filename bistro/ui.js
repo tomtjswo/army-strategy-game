@@ -392,7 +392,7 @@ function hello() { // 처음 온 사람에게만. 저장이 있거나 이미 앱
 // 웹 주소는 ?v=, 미리보기 링크는 data-v에 버전이 적혀 있다
 const VER = (t => +(t?.src.match(/v=(\d+)/) || [])[1] || +t?.dataset.v || 0)(document.querySelector('script[src*="ui.js"]')); let newV = 0; const news = () => { $('newp').hidden = !(newV > VER) || mode !== 'play' };
 const upNow = () => { if (!(newV > VER)) return false; try { if (+sessionStorage.getItem('bistro-up') === newV) return false; sessionStorage.setItem('bistro-up', newV); return true } catch (e) { return false } }; // 새 버전마다 한 번만 저절로 다시 연다. 덜 올라온 때에 계속 다시 여는 일을 막는다
-function autoUp() { if (mode !== 'title' || !$('modal').hidden || !upNow()) return false; location.reload(); return true }
+function autoUp() { if (mode !== 'title' || !$('modal').hidden || window.DEVUI?.on || !upNow()) return false; location.reload(); return true }
 // 패치를 받은 뒤에는 하던 가게로 바로 돌아온다
 const comeBack = () => { if (mode === 'play') try { sessionStorage.setItem('bistro-go', JSON.stringify([slot, tab, VER])) } catch (e) {} };
 function resume() { let g; try { g = JSON.parse(sessionStorage.getItem('bistro-go')); sessionStorage.removeItem('bistro-go') } catch (e) {} if (!g || !readSlot(g[0])) return false; enter(g[0]); if (!tut && Object.values(GRP).some(o => g[1] in o)) { tab = g[1]; page() } if (!tut && g[2] < VER) toast(`저장하고 패치했어요! 지금은 버전 ${VER}이에요`, 4000); return true }
@@ -477,7 +477,7 @@ function title() { document.body.classList.remove('look');
   front(); if (autoUp()) return; root = s = DEMO(); view.buildShop(s); fresh1(); size();
 }
 function front() { // 메인 화면의 버튼들
-  const last = +store.get(LK()), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); on('tpat', () => patch(title)); const C = window.BCLOUD, on1 = !WEB || C?.on; $('tacc').hidden = !on1; $('tacc').textContent = acct ? `${store.get('bistro-un') || '사장님'} 님${C?.say ? ', ' + C.say : ''}` : '구글로 로그인하고 저장하기'; on('tacc', () => account()); appBtn();
+  const last = +store.get(LK()), g = SLOTS.includes(last) && readSlot(last) ? last : SLOTS.find(n => readSlot(n)), o = g && readSlot(g); $('tgo').innerHTML = o ? `이어하기<small>${o.name}, ${o.day}일차</small>` : '새로 시작하기'; on('tgo', () => o ? enter(g) : naming(SLOTS.find(n => !readSlot(n)) || 1)); on('tslot', () => slots()); on('tset', () => settings(title)); on('tapp', install); on('tpat', () => patch(title)); const C = window.BCLOUD, on1 = !WEB || C?.on; $('tacc').hidden = !on1; $('tacc').textContent = acct ? `${store.get('bistro-un') || '사장님'} 님${C?.say ? ', ' + C.say : ''}` : '구글로 로그인하고 저장하기'; on('tacc', () => account()); $('tdev').hidden = !C?.dev?.on; on('tdev', async e => { try { if (!window.DEVUI) await C.load('dev.js?v=' + VER); DEVUI.open() } catch (x) { console.warn(x); toast('개발자 화면을 열지 못했어요. 인터넷을 확인해 주세요') } }); appBtn();
 }
 function fresh1() { demo = new S.Day(s); for (let i = 0; i < 1300; i++) demo.step(1 / 20); demo.ev.length = 0 }
 
