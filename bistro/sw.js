@@ -1,5 +1,5 @@
 /* 꼬마 식당 오프라인 저장. 파일을 고치면 N과 index.html의 ?v= 숫자를 함께 올린다 */
-const N = 56, V = 'bistro-' + N, v = '?v=' + N;
+const N = 57, V = 'bistro-' + N, v = '?v=' + N;
 const CORE = ['index.html', 'style.css' + v, '../three.min.js', '../squad/cloud-config.js', '../squad/fb/firebase-app-compat.js', '../squad/fb/firebase-auth-compat.js', ...['sim', 'city', 'skin', 'view', 'story', 'talk', 'audio', 'cloud', 'ui'].map(f => f + '.js' + v), 'font-r.woff2', 'font-b.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))) });
 // 같은 주소의 다른 게임 저장분은 건드리지 않는다

@@ -289,3 +289,7 @@ body:not(.wk) .cr small{display:none}
 .plc .buy{white-space:nowrap;padding-left:6px;padding-right:6px}.row.big .need{flex:1 0 100%}
 /* 접시대와 싱크대의 숫자 */
 .num{width:0;height:0;pointer-events:none;z-index:0}.num span{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:1px;height:18px;padding:0 4px;border-radius:7px;background:#fffaf0;color:var(--ink);font-size:13px;font-weight:700;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #42231a66}.num svg{width:14px;height:14px}.num .zr{background:#d8432f;color:#fff}
+/* 배달 주문: 포스기 알림과 주문표 표시 */
+.call{width:0;height:0;pointer-events:none;z-index:6}.call span{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:3px;height:calc(30px*var(--k));padding:0 9px 0 4px;border-radius:10px;background:#1f7f60;color:#fff;font-weight:700;font-size:calc(14px*var(--k));white-space:nowrap;box-shadow:0 2px 6px #42231a66;animation:say .16s ease-out}.call span:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#1f7f60}.call img{width:calc(24px*var(--k));height:calc(24px*var(--k));background:#fff;border-radius:7px}
+#ord s{position:absolute;right:-1px;top:0;width:calc(19px*var(--k));height:calc(19px*var(--k));border-radius:0 0 0 8px;background:#1f7f60;text-decoration:none}#ord s svg{width:78%;height:78%;display:block;margin:10% auto 0}
+@media(max-height:500px){#ord s{width:15px;height:15px;border-radius:0 8px 0 6px;right:0}}
