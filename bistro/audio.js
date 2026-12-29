@@ -40,28 +40,33 @@ window.SFX = (() => {
     const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((x, i) => d.setUint8(o + i, x.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
     hush = new Audio(URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }))); hush.loop = true; hush.setAttribute('playsinline', '');
   }
+  // 게임을 안 볼 때는 소리 장치를 아예 재운다. 숨김 신호가 안 오는 기기도 있어서, 화면이 더 안 그려지면 안 보는 것으로 친다
+  let away = document.hidden ? 'hide' : '', seen = performance.now(), miss = 0;
+  function nap(why) { away = away || why; if (hush) hush.pause(); if (c && c.state === 'running') c.suspend()?.catch?.(() => {}) }
+  function rise() { away = ''; miss = 0; seen = born = performance.now(); still = 0; if (hush && hush.paused) hush.play().catch(() => {}); if (c && c.state !== 'closed') c.resume()?.catch?.(() => {}) }
+  (function look() { seen = performance.now(); miss = 0; if (away === 'still' && !document.hidden) rise(); requestAnimationFrame(look) })();
   let c, fx, bg, timer, song = null, pos = 0, next = 0, vol = { sfx: .7, bgm: .4 }; const last = {}, curve = v => v * v * 1.1, soft = v => v ** 1.4 * .5; // 음악은 끝까지 올려도 찢어지지 않게
   function wire(ctx) { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .15; lim.connect(ctx.destination); const a = ctx.createGain(), b = ctx.createGain(); a.gain.value = curve(vol.sfx); b.gain.value = soft(vol.bgm); a.connect(lim); b.connect(lim); return [a, b] }
-  function pump() { if (c && c.state === 'running' && !document.hidden) { still = c.currentTime === clock ? still + 1 : 0; clock = c.currentTime } if (!c || c.state !== 'running' || !song || document.hidden || !vol.bgm) { if (c) next = c.currentTime + .1; return } const u = TUNE[song], e = 30 / u.bpm; if (next < c.currentTime) next = c.currentTime + .05; while (next < c.currentTime + .35) { beat({ c, o: bg, t: next, g: BG }, u, pos++, e); next += e } }
+  function pump() { if (!away && performance.now() - seen > 3000 && ++miss > 2) nap('still'); if (away) { if (c && c.state === 'running') nap(away); return } if (c && c.state === 'running' && !document.hidden) { still = c.currentTime === clock ? still + 1 : 0; clock = c.currentTime } if (!c || c.state !== 'running' || !song || document.hidden || !vol.bgm) { if (c) next = c.currentTime + .1; return } const u = TUNE[song], e = 30 / u.bpm; if (next < c.currentTime) next = c.currentTime + .05; while (next < c.currentTime + .35) { beat({ c, o: bg, t: next, g: BG }, u, pos++, e); next += e } }
   return {
     NAME, names: Object.keys(S), tunes: Object.keys(TUNE),
     // 폰은 손가락을 떼거나 눌렀을 때만 소리를 켜게 해 준다. 막힌 채로 만들어진 것은 되살아나지 않을 수 있어서, 누를 때 안 켜져 있으면 바로 새로 만든다
     wake(e) { try {
-      const real = !e || ['click', 'touchend', 'keydown'].includes(e.type) || e.pointerType === 'mouse'; if (!real) return; const now = performance.now();
+      const real = !e || ['click', 'touchend', 'keydown'].includes(e.type) || e.pointerType === 'mouse'; if (!real || document.hidden) return; if (away) rise(); const now = performance.now();
       const dead = c && (c.state === 'closed' || c.state !== 'running' && now - born > 800 || still > 12);
       if (!c || dead && (!e || e.type !== 'touchend')) this.make();
       if (hush && hush.paused) hush.play().catch(() => {});
       if (c.state !== 'running') { const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); c.resume()?.catch?.(() => {}) }
     } catch (x) {} },
-    first() { try { if (!c || c.state !== 'running') { this.make(); this.wake() } } catch (x) {} }, // 시작 화면을 눌렀을 때. 아직 안 켜졌으면 이 누름으로 새로 켠다
+    first() { try { if (away && !document.hidden) rise(); if (!c || c.state !== 'running') { this.make(); this.wake() } } catch (x) {} }, // 시작 화면을 눌렀을 때. 아직 안 켜졌으면 이 누름으로 새로 켠다
     make() {
       if (c) { c.onstatechange = null; try { c.close()?.catch?.(() => {}) } catch (x) {} } loud(); born = performance.now(); still = 0; clock = -1; const m = c = new (window.AudioContext || window.webkitAudioContext)(); [fx, bg] = wire(c); next = 0;
-      c.onstatechange = () => { if (m === c && c.state === 'running') { if (late && performance.now() - late[1] < 700) this.play(late[0]); late = null } }; clearInterval(timer); timer = setInterval(pump, 100);
+      c.onstatechange = () => { if (m === c && away && c.state === 'running') nap(away); else if (m === c && c.state === 'running') { if (late && performance.now() - late[1] < 700) this.play(late[0]); late = null } }; clearInterval(timer); timer = setInterval(pump, 100);
     },
     // 켜자마자 소리를 내도 되는 기기(설치한 앱 등)에서는 누르지 않아도 나온다
-    auto() { try { if (!c && !/iP(hone|ad|od)/.test(navigator.userAgent)) { this.make(); c.resume()?.catch?.(() => {}) } } catch (x) {} },
-    back() { if (document.hidden) { if (hush) hush.pause() } else if (c && c.state !== 'running') c.resume()?.catch?.(() => {}) },
-    play(k) { if (S[k] && c && c.state !== 'running') late = [k, performance.now()]; if (!S[k] || !c || c.state !== 'running' || !vol.sfx || performance.now() - (last[k] || 0) < (GAP[k] || 90)) return false; last[k] = performance.now(); S[k]({ c, o: fx, t: c.currentTime, g: G[k] }); return true },
+    auto() { try { if (!c && !away && !/iP(hone|ad|od)/.test(navigator.userAgent)) { this.make(); c.resume()?.catch?.(() => {}) } } catch (x) {} },
+    rest(why) { nap(why) }, back() { document.hidden ? nap('hide') : rise() }, get away() { return away },
+    play(k) { if (away) return false; if (S[k] && c && c.state !== 'running') late = [k, performance.now()]; if (!S[k] || !c || c.state !== 'running' || !vol.sfx || performance.now() - (last[k] || 0) < (GAP[k] || 90)) return false; last[k] = performance.now(); S[k]({ c, o: fx, t: c.currentTime, g: G[k] }); return true },
     music(k) { if (song !== k) { song = k; pos = 0 } }, get song() { return song }, get state() { return c ? c.state : 'none' },
     volume(v) { vol = { ...vol, ...v }; if (c) { fx.gain.setTargetAtTime(curve(vol.sfx), c.currentTime, .02); bg.gain.setTargetAtTime(soft(vol.bgm), c.currentTime, .02) } },
     // 시험용: 실제로 어떤 소리가 나는지 녹음해 크기를 잰다
