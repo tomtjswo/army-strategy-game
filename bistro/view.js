@@ -470,10 +470,14 @@ class View {
     if (pk) P.splice(0, 9, ...pk === 'sign' ? [[W / 2 - (ph ? 3.6 : 6.5), 2.4, -1], [W / 2 + (ph ? 2.6 : 5.5), 2.4, -1], [W / 2, 4.6, -1]] : pk === 'top' ? [[-.4, .3, 0], [W - .6, .3, 0], [W / 2, 4.1, -1]] : pk === 'roof' ? [[W / 2 - 1, 2, -1], [W - .4, 4.3, -1], [W - .4, 1.2, 0]] : pk === 'door' ? [[dx0 - 3.7, 0, D + 1], [dx0 + 1.8, 0, D + 1], [dx0 - 3, 2, D]] : pk === 'boss' || pk === 'mgr' || pk === 'crew' ? (([x, z]) => pk === 'crew' ? [[.2, 0, z], [W - 1.2, 0, z], [W / 2, 2.1, z]] : [[x - 1.15, -.25, z], [x + 1.15, -.25, z], [x, 1.95, z]])(SIM.standAt(this.L, pk === 'mgr' ? 1 + Math.max(0, this.S0.staff.findIndex(p => p.mgr)) : 0, this.S0.staff.length + 1)) : pk === 'bay' ? [[-1.6, 0, 3], [-1.6, 1.8, 7], [2, 0, 7]] : [[t1.x - 1.9, 0, t1.z + 1.2], [t1.x + 1.9, 0, t1.z + 1.2], [t1.x, 1.3, t1.z - .8]]);
     let X = W / 2 - .5, Z = D / 2, R = 20;
     for (let i = 0; i < 50; i++) { let u0 = 9, u1 = -9, r0 = 9, r1 = -9; for (const [x, y, z] of P) { const dx = x - X, dz = z - Z, f = dx * sy + dz * cy, dep = R - (y * S + f * K), u = (y * K - f * S) / dep / F, q = (dx * cy - dz * sy) / dep / tx; u0 = Math.min(u0, u); u1 = Math.max(u1, u); r0 = Math.min(r0, q); r1 = Math.max(r1, q) } const a = (r0 + r1) / 2 * R * tx * .8, e = -(u0 + u1) / 2 * R * F / S * .8; X += a * cy + e * sy; Z += -a * sy + e * cy; R *= 1 + (Math.max(r1 - r0, u1 - u0) / 2 - .985) * .7 }
-    this.pk = clamp(this.w / (this.w - l - r) * 21 / (w / (2 * R * tx)), 1, 1.25); this.base = { X, Z, R, S, K, sy, cy }; // 작은 화면에서 큰 가게를 볼 때는 사람을 조금 크게 그린다
+    // 폰에서 가게가 커지면 전체를 다 담느라 너무 작아진다. 장사할 때는 사람이 잘 보이는 크기까지 다가가고, 나머지는 밀어서 본다
+    const px = w / (2 * R * tx), want = ph ? clamp(w * .077, 25, 31) : Math.min(this.w, this.h) < 500 ? 27 : 0; this.z0 = this.near === 2 && px < want / 1.1 ? Math.min(2, want / px) : 1; const zn = this.whole ? 1 : this.z0;
+    this.pk = clamp(this.w / (this.w - l - r) * 21 / (px * zn), zn > 1 ? 1.08 : 1, 1.25); this.base = { X, Z, R, S, K, sy, cy }; // 작은 화면에서 큰 가게를 볼 때는 사람을 조금 크게 그린다
     c.aspect = w / h; c.setViewOffset(w, h, -l, -t, this.w, this.h); if (this.side) { this.side[0].scale.y = this.yaw < -.05 ? .3 : 1; this.side[1].scale.y = this.yaw > .05 ? .3 : 1 } this.place(); // 카메라 쪽 벽은 낮춘다
   }
-  close() { if (this.base && !this.own) { this.pan = [0, 0]; this.zoom = 1; this.place() } } // 언제나 가게 전체가 기준이다. 직접 확대했으면 그대로 둔다
+  close() { if (this.base && !this.own) { this.aim = null; this.pan = [0, 0]; this.zoom = this.whole ? 1 : this.z0 || 1; this.place() } } // 언제나 가게가 기준이다. 직접 밀거나 확대했으면 그대로 둔다
+  goto(x, z) { this.own = true; this.aim = [x == null ? this.pan[0] : x - this.base.X, z == null ? this.pan[1] : z - this.base.Z] } // 그쪽으로 스르르 옮겨 간다
+  glide(dt) { const a = this.aim; if (!a) return; const k = 1 - Math.exp(-dt * 9), o = this.pan.slice(); this.pan[0] += (a[0] - o[0]) * k; this.pan[1] += (a[1] - o[1]) * k; this.place(); if (Math.hypot(this.pan[0] - o[0], this.pan[1] - o[1]) < .004) this.aim = null }
   turn(a, b) { this.yaw = clamp(this.yaw + a, -1.05, 1.05); this.tilt = clamp(this.tilt + b, .62, 1.35); this.fit() }
   home() { this.yaw = this.yaw0; this.tilt = this.tilt0; this.own = false; this.pan = [0, 0]; this.fit(); this.close() }
   slide(dx, dy) { const { sy, cy, S } = this.base, k = 1 / this.cell(); dx *= k; dy *= k / S; this.pan[0] -= dx * cy + dy * sy; this.pan[1] -= -dx * sy + dy * cy; this.place() }
@@ -490,6 +494,7 @@ class View {
   who(id, look, kind, v) { let p = this.people.get(id); if (!p) { p = new Person(look, kind, v); p.dynT = this.dyn; this.people.set(id, p); this.dyn.add(p.g); p.fresh = true } p.seen = true; return p }
   item(key, id, x, y, z, k = 1) { let m = this.items.get(key); if (!m || m.userData.id !== id) { if (m) this.dyn.remove(m); m = food(id); m.userData.id = id; this.items.set(key, m); this.dyn.add(m) } m.position.set(x, y, z); m.scale.setScalar(k); m.userData.seen = true; return m }
   sync(day, dt, now) {
+    this.glide(dt);
     for (const p of this.people.values()) p.seen = false; for (const m of this.items.values()) m.userData.seen = false;
     for (const a of day.actors) { const p = this.who(a.id, a.p.look, a.boss ? 'boss' : a.p.mgr ? 'mgr' : a.p.chief ? 'chief' : 'staff', { k: wearOf(day.s, a.p, a.boss) }), f = a.face && a.job && !a.path.length; p.setCarry(a.carry, a.carry2); if (a.cut) { const w = a.work || 0, m = this.item('k' + a.id, a.cut.id, a.cut.x + (a.x - a.cut.x) * .08, .83, .08, .95); m.scale.set(.95 + w * .35, .95 - w * .5, .95 + w * .2) } const act = day.act(a); this.sparks(day, a, act, dt);
       const side = SIDE.has(act) && f && a.face[1] < .1; p.pose(dt, { act, done: a.work, tx: side ? a.face[0] : null, x: a.x, z: a.z, ang: side ? Math.atan2(a.face[0] - a.x, -a.z) : f ? Math.atan2(a.face[0] - a.x, a.face[1] - a.z) : a.moving ? a.dir : a.job ? p.ang : 0, v: a.v, move: a.moving && a.path.length, cut: a.cut, work: a.work > 0 && !a.carry || a.work > 0 && !!a.carry && a.job.type !== 'serve' }) }
