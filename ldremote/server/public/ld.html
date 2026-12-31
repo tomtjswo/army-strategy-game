@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>LD 리모컨 도우미</title><link rel="stylesheet" href="/app.css"><link rel="icon" href="/icon.png">
+</head>
+<body>
+<main class="page">
+  <h1>도우미 설치</h1>
+  <p>이 페이지는 <b>LDCloud 안에서</b> 여는 곳이에요.</p>
+  <ol>
+    <li>도우미 앱을 받아 설치합니다.<a class="btn" href="/ldremote.apk" download>도우미 앱 받기</a></li>
+    <li>아이폰에 보이는 코드 12자를 적습니다.<input id="c" autocomplete="off" autocapitalize="characters" placeholder="예: ABCD-2345-WXYZ" aria-label="연결 코드"></li>
+    <li>연결을 누르면 도우미 앱이 열립니다.<button id="go" class="main" style="width:100%">도우미에 연결</button></li>
+  </ol>
+  <p id="m" role="status"></p>
+</main>
+<script type="module">
+import { clean, valid } from './common.js';
+document.getElementById('go').onclick = () => {
+  const c = clean(document.getElementById('c').value);
+  if (!valid(c)) { document.getElementById('m').textContent = '코드 12자를 다시 확인해 주세요.'; return; }
+  document.getElementById('m').textContent = '도우미 앱이 열리지 않으면 먼저 설치했는지 확인해 주세요.';
+  location.href = `ldremote://pair?server=${encodeURIComponent(location.origin)}&code=${c}`;
+};
+</script>
+</body>
+</html>

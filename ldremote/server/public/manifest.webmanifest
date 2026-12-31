@@ -1,0 +1,2 @@
+{ "name": "LD 리모컨", "short_name": "LD 리모컨", "start_url": "/", "display": "standalone", "background_color": "#101318", "theme_color": "#101318", "lang": "ko",
+  "icons": [{ "src": "/icon.png", "sizes": "512x512", "type": "image/png" }] }

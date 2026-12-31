@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LD 리모컨 도우미</string>
+    <string name="service_help">이 화면을 연결한 아이폰에 보내고, 아이폰에서 누른 것과 저장한 매크로를 실행합니다.</string>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#FFB340</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <color name="bg">#101318</color>
+</resources>
