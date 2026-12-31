@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">프리셋 매니저</string>
+    <string name="service_help">고른 게임의 화면을 읽어 층수에 맞는 프리셋으로 바꿉니다. 화면은 이 기기 안에서만 처리합니다.</string>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#5CC8A1</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <color name="bg">#14181F</color>
+</resources>
