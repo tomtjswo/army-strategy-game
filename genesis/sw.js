@@ -1,5 +1,5 @@
 /* 창세 오프라인 저장. 파일을 고치면 N과 index.html의 ?v= 숫자를 함께 올린다 */
-const N = 7, V = 'genesis-' + N, FONT = 'genesis-font', v = '?v=' + N;
+const N = 8, V = 'genesis-' + N, FONT = 'genesis-font', v = '?v=' + N;
 const CORE = ['index.html', 'style.css' + v, 'three.min.js', ...['core', 'audio', 'models', 'view', 'keep', 'ui'].map(f => f + '.js' + v), 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))); });
 // 같은 주소의 다른 게임 저장분은 건드리지 않는다
