@@ -16,6 +16,16 @@ service cloud.firestore {
       allow read: if mine(uid);
       allow create, update: if mine(uid) && good(request.resource.data);
     }
+    // 창세: 머리 문서 하나와 큰 저장을 나눠 담은 조각들
+    match /genesis/{uid} {
+      allow read: if mine(uid);
+      allow create, update: if mine(uid) && good(request.resource.data);
+      match /part/{id} {
+        allow read, delete: if mine(uid);
+        allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+      }
+    }
     // 꼬마 식당
     match /bistro/{uid} {
       allow read: if mine(uid) || dev();
