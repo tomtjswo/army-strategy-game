@@ -1,7 +1,7 @@
 /* 창세: 짙은 숲빛 판에 상아색 글씨, 강조는 금빛 하나 */
 :root{--ink:#f6f0df;--dim:#b9c2b4;--bg:#14231fe8;--up:#22362fd9;--ln:#f6f0df26;--gold:#f1c65b;--ui:"IBM Plex Sans KR",system-ui,sans-serif;--ti:"Gowun Batang",serif}
 *{box-sizing:border-box;margin:0}html,body{height:100%;word-break:keep-all;overflow-wrap:break-word;overflow:hidden;background:#14231f;color:var(--ink);font:400 14px/1.5 var(--ui);overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-#gl,#ink{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#ink{pointer-events:none}
+#gl,#ink{position:fixed;left:0;top:0;width:100%;height:var(--vh,100%);touch-action:none;display:block}#ink{pointer-events:none}
 #ui{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}#ui>div{position:absolute}[hidden]{display:none!important}.title>div:not(#sheet){display:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;pointer-events:auto;text-align:left}button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -63,3 +63,5 @@ dl{display:flex;justify-content:space-between;margin:10px 0;gap:6px}dt{font-size
 @media(max-height:480px){.undo{justify-self:start}}
 /* 힘을 고른 동안에는 소식이 손가락을 막지 않는다 */
 #ui.cast #toast,#ui.cast #toast button{pointer-events:none}#ui.cast #toast.big em{display:none}
+@media(display-mode:standalone){html{height:100vh}}
+.full #toast{visibility:hidden}
