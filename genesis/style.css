@@ -66,3 +66,6 @@ dl{display:flex;justify-content:space-between;margin:10px 0;gap:6px}dt{font-size
 @media(display-mode:standalone){html{height:100vh}}
 .full #toast{visibility:hidden}
 .pop{font:600 13px/1.4 var(--ui);font-variant-numeric:tabular-nums}.pop i{font-style:normal;color:var(--gold)}
+#ctl{display:grid;gap:3px;justify-items:end}#ctl [data-a=fight]{background:#8e2b20;color:#fff}
+@media(min-width:700px) and (max-width:1120px) and (min-height:481px){#ui:has(#side:not([hidden])) #toast{left:calc((100vw - 304px)/2);max-width:calc(100vw - 330px)}#toast.big button{min-width:0}}
+@media(min-width:700px) and (min-height:481px){#ui:has([data-a=fight]) #side{top:calc(max(8px,env(safe-area-inset-top)) + 242px);max-height:calc(100% - 262px - var(--bar))}}
