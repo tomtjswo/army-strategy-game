@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>LD 리모컨</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LD 리모컨">
+<meta name="theme-color" content="#101318">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main id="setup" class="page" hidden>
+  <h1>LD 리모컨 연결하기</h1>
+  <p id="homeTip">먼저 Safari의 공유 버튼에서 <b>홈 화면에 추가</b>를 누르고, 생긴 아이콘으로 다시 열어 주세요. 연결은 그 앱에서 해야 저장됩니다.</p>
+  <ol>
+    <li>LDCloud 화면 안의 인터넷 앱에서 이 주소를 엽니다.<br><span class="addr" id="addr"></span></li>
+    <li>거기서 도우미 앱을 받아 설치하고, 아래 코드를 적습니다.
+      <div class="code" id="code"></div></li>
+    <li>연결되면 이 화면이 게임 화면으로 바뀝니다.</li>
+  </ol>
+  <p id="setupMsg" role="status">도우미를 기다리는 중</p>
+  <button id="hasCode">이미 쓰던 코드가 있어요</button>
+  <button id="toLive">화면으로 가기</button>
+  <p>코드를 아는 사람은 화면을 보고 누를 수 있으니 남에게 보여 주지 마세요.</p>
+</main>
+
+<main id="live" hidden>
+  <div id="bar"><span id="dot"></span><span id="msg" role="status">연결 중</span><button id="more">설정</button></div>
+  <div id="stage"><canvas id="screen" width="720" height="1280" aria-label="LDCloud 화면"></canvas><div id="wait">연결 중</div></div>
+  <div id="keys"><button id="back">뒤로</button><button id="home">홈</button><button id="rec">● 녹화</button><button id="macros" class="main">매크로</button></div>
+</main>
+
+<dialog id="list"><h2>매크로</h2><div id="items"></div><button id="listClose" style="width:100%;margin-top:10px">닫기</button></dialog>
+
+<dialog id="save"><h2>녹화 저장</h2><p id="saveInfo"></p><input id="name" maxlength="20" placeholder="이름 (예: 무료 영입)" aria-label="매크로 이름">
+  <div class="row" style="margin-top:12px"><button id="drop">버리기</button><button id="keep" class="main">저장</button></div></dialog>
+
+<dialog id="opt"><h2>설정</h2><p id="info"></p>
+  <button id="reset" style="width:100%">연결 코드 보기 / 다시 연결</button>
+  <button id="optClose" style="width:100%;margin-top:8px">닫기</button></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
