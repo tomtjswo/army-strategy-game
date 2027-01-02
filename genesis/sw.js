@@ -1,6 +1,6 @@
 /* 창세 오프라인 저장. 파일을 고치면 N과 index.html의 ?v= 숫자를 함께 올린다 */
-const N = 11, V = 'genesis-' + N, FONT = 'genesis-font', v = '?v=' + N;
-const CORE = ['index.html', 'style.css' + v, 'three.min.js', ...['core', 'audio', 'models', 'view', 'keep', 'ui'].map(f => f + '.js' + v), 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const N = 12, V = 'genesis-' + N, FONT = 'genesis-font', v = '?v=' + N;
+const CORE = ['index.html', 'style.css' + v, 'three.min.js', '../squad/cloud-config.js', '../squad/fb/firebase-app-compat.js', '../squad/fb/firebase-auth-compat.js', ...['core', 'chief', 'audio', 'models', 'view', 'keep', 'chiefui', 'cloud', 'ui'].map(f => f + '.js' + v), 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))); });
 // 같은 주소의 다른 게임 저장분은 건드리지 않는다
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('genesis-') && x !== V && x !== FONT).map(x => caches.delete(x)))).then(() => self.clients.claim())));
